@@ -308,7 +308,7 @@ Replies use 404 for a record that doesn't exist, 422 for a failed check (with a 
 - `deals`: id, organization_id (nullable), contact_id (nullable), name, stage, value, probability, close_date, position, lost_at_stage (nullable, set only while the deal is Lost), created_at, updated_at
 - `activities`: id, contact_id (nullable), deal_id (nullable), type (`note`, `call`, `email`, `stage_change`), description, occurred_at, follow_up_date (nullable), done, from_stage and to_stage (stage changes only), created_at, updated_at
 
-Indexes on every foreign key and on `(stage, position)`. The tables are created when the backend starts, if they don't exist.
+Indexes on every foreign key and on `(stage, position)`. The tables are created and changed through migrations (Alembic), which the backend runs when it starts, so a later change to a table keeps the data already in it.
 
 ### Layout
 
