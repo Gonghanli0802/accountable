@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accountable mockup 1: Calm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #073B4C; --ink-2: #5B7680; --page: #F0F4F5; --panel: #fff; --line: #E6ECEE;
+    --green: #06D6A0; --green-dark: #037A5B; --green-tint: #E1F9F1;
+    --blue: #118AB2; --rasp: #EF476F; --rasp-dark: #D62C55; --rasp-tint: #FDE7EC;
+    --marigold-tint: #FFF3D6; --marigold-dark: #8F6200;
+    --shadow: 0 1px 2px rgba(7, 59, 76, .06), 0 4px 16px rgba(7, 59, 76, .04);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 'Instrument Sans', sans-serif; color: var(--ink); background: var(--page); }
+  .mono, .num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+  a { color: inherit; text-decoration: none; }
+  .app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+
+  /* sidebar */
+  .side { background: var(--panel); padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; padding: 0 10px 24px; letter-spacing: -.01em; }
+  .mark { width: 30px; height: 30px; border-radius: 9px; background: var(--green); display: grid; place-items: center; color: var(--ink); font-weight: 700; font-size: 16px; }
+  .nav a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; color: var(--ink-2); font-weight: 500; }
+  .nav a:hover { background: var(--page); color: var(--ink); }
+  .nav a.on { background: var(--green-tint); color: var(--green-dark); font-weight: 600; }
+  .side .foot { margin-top: auto; padding: 12px; font-size: 12px; color: var(--ink-2); }
+
+  /* main */
+  main { padding: 28px 32px 40px; min-width: 0; }
+  .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  h1 { font-size: 28px; font-weight: 600; margin: 0; letter-spacing: -.015em; }
+  .sub { color: var(--ink-2); margin-top: 2px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 10px; font: 600 14px 'Instrument Sans'; border: 0; cursor: pointer; }
+  .btn.primary { background: var(--green); color: var(--ink); }
+  .btn.ghost { background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px #CDD8DB; }
+  .panel { background: var(--panel); border-radius: 12px; box-shadow: var(--shadow); padding: 20px 22px; }
+  .panel h2 { font-size: 16px; font-weight: 600; margin: 0 0 2px; }
+  .panel .cap { color: var(--ink-2); font-size: 12px; margin-bottom: 12px; }
+  .tick { font: 11px 'JetBrains Mono'; fill: var(--ink-2); }
+  .axis-title { font: 500 11px 'Instrument Sans'; fill: var(--ink-2); }
+  .direct { font: 600 12px 'JetBrains Mono'; fill: var(--ink); }
+
+  /* dashboard */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+  .kpi .label { color: var(--ink-2); font-weight: 500; font-size: 13px; }
+  .kpi .val { font: 600 26px 'JetBrains Mono'; letter-spacing: -.02em; margin: 6px 0 4px; }
+  .kpi .val small { font-size: 13px; font-weight: 500; color: var(--ink-2); margin-left: 4px; }
+  .kpi .note { font-size: 12px; color: var(--ink-2); }
+  .up { color: var(--green-dark); font-weight: 600; }
+  .kpi.alert .val { color: var(--rasp-dark); }
+  .grid2 { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-2); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .row-head { display: flex; justify-content: space-between; align-items: flex-start; }
+
+  .funnel { display: grid; gap: 10px; margin-top: 8px; }
+  .f-row { display: grid; grid-template-columns: 190px 1fr 210px; align-items: center; gap: 14px; }
+  .f-name { font-weight: 500; }
+  .f-track { height: 22px; background: var(--page); border-radius: 6px; overflow: hidden; }
+  .f-bar { height: 100%; border-radius: 6px; }
+  .f-fig { display: flex; gap: 12px; justify-content: flex-end; font-size: 12px; color: var(--ink-2); }
+  .f-fig b { color: var(--ink); font: 600 13px 'JetBrains Mono'; }
+  .share { font-family: 'JetBrains Mono'; }
+  .share.worst { color: var(--rasp-dark); font-weight: 600; }
+  .callout { margin-top: 14px; padding: 10px 14px; background: var(--rasp-tint); border-radius: 10px; color: var(--ink); font-size: 13px; display: flex; gap: 10px; align-items: center; }
+  .callout .i { color: var(--rasp-dark); flex: none; }
+
+  .lists { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .group { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); margin: 14px 0 6px; }
+  .group.overdue { color: var(--rasp-dark); }
+  .fu { display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: start; padding: 9px 0; }
+  .fu + .fu { box-shadow: 0 -1px 0 var(--line); }
+  .box { width: 18px; height: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px #9DB0B6; margin-top: 1px; }
+  .fu .t { font-weight: 500; }
+  .fu .m { font-size: 12px; color: var(--ink-2); }
+  .fu .m a { color: var(--blue); }
+  .fu .d { font: 500 12px 'JetBrains Mono'; color: var(--ink-2); white-space: nowrap; }
+  .fu .d.late { color: var(--rasp-dark); }
+  .act { display: grid; grid-template-columns: 32px 1fr auto; gap: 12px; padding: 10px 0; align-items: start; }
+  .act + .act { box-shadow: 0 -1px 0 var(--line); }
+  .act .ic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--page); color: var(--ink-2); }
+  .act .ic.stage { background: #DDF0F7; color: #0B6383; }
+  .act .m { font-size: 12px; color: var(--ink-2); }
+  .act .m a { color: var(--blue); }
+  .act .w { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+
+  /* pipeline */
+  .totals { display: flex; gap: 12px; }
+  .tot { background: var(--panel); border-radius: 12px; box-shadow: var(--shadow); padding: 10px 16px; }
+  .tot .label { font-size: 12px; color: var(--ink-2); }
+  .tot .val { font: 600 17px 'JetBrains Mono'; }
+  .board-wrap { overflow-x: auto; padding-bottom: 12px; margin: 0 -32px; padding-left: 32px; padding-right: 32px; }
+  .board-wrap::-webkit-scrollbar { height: 10px; }
+  .board-wrap::-webkit-scrollbar-thumb { background: #CDD8DB; border-radius: 10px; }
+  .board { display: grid; grid-auto-flow: column; grid-auto-columns: 280px; gap: 14px; align-items: start; }
+  .col-head { padding: 4px 4px 12px; }
+  .col-title { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .count { margin-left: auto; font: 500 12px 'JetBrains Mono'; color: var(--ink-2); background: var(--panel); border-radius: 20px; padding: 1px 8px; }
+  .col-meta { font-size: 12px; color: var(--ink-2); margin-top: 4px; display: flex; justify-content: space-between; }
+  .col-meta b { font: 600 12px 'JetBrains Mono'; color: var(--ink); }
+  .col-bar { height: 4px; border-radius: 4px; margin-top: 10px; }
+  .card { background: var(--panel); border-radius: 12px; box-shadow: var(--shadow); padding: 14px; margin-bottom: 10px; }
+  .card .n { font-weight: 600; margin-bottom: 2px; }
+  .card .o { font-size: 12px; color: var(--ink-2); margin-bottom: 12px; }
+  .card .r { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-2); }
+  .card .v { font: 600 14px 'JetBrains Mono'; color: var(--ink); }
+  .card .who { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); margin-top: 10px; padding-top: 10px; box-shadow: 0 -1px 0 var(--line); }
+  .av { width: 20px; height: 20px; border-radius: 50%; background: #DDF0F7; color: #0B6383; font-size: 9px; font-weight: 700; display: grid; place-items: center; }
+  .late-badge { background: var(--rasp); color: #fff; font-size: 11px; font-weight: 600; border-radius: 6px; padding: 1px 7px; }
+  .late-date { color: var(--rasp-dark); font-weight: 600; }
+  .add-card { display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 12px; padding: 10px; color: var(--ink-2); font-weight: 500; box-shadow: inset 0 0 0 1.5px #CDD8DB; box-shadow: none; background: rgba(255,255,255,.55); }
+  .card.closed { opacity: .85; }
+  .manual { font-size: 11px; color: var(--marigold-dark); background: var(--marigold-tint); border-radius: 6px; padding: 0 6px; margin-left: 6px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="mark">A</span>Accountable</div>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot">Sample data · 3 Dec 2026</div>
+  </aside>
+  <main id="main"></main>
+</div>
+<script src="data.js"></script>
+<script>
+  document.getElementById('nav').innerHTML = NAV.map(([k, label]) =>
+    `<a href="${k === 'pipeline' ? '#pipeline' : '#'}" class="${k === SCREEN ? 'on' : ''}">${icon(k)}${label}</a>`).join('');
+  window.addEventListener('hashchange', () => location.reload());
+  const main = document.getElementById('main');
+  const initials = (n) => n.split(' ').map((p) => p[0]).slice(0, 2).join('');
+
+  if (SCREEN === 'dashboard') {
+    const f = funnelData();
+    const worst = f.find((r) => r.worst);
+    const actIcon = { stage: 'stage', call: 'call', email: 'email', note: 'note' };
+    main.innerHTML = `
+      <div class="head"><div><h1>Dashboard</h1><div class="sub">Thursday, 3 December 2026</div></div>
+        <button class="btn primary">${icon('plus', 16)}Add deal</button></div>
+      <div class="kpis">
+        <div class="panel kpi"><div class="label">Revenue won this month</div><div class="val">$54,000<small>USD</small></div><div class="note"><span class="up">+$54,000 USD</span> on November</div></div>
+        <div class="panel kpi"><div class="label">Open pipeline</div><div class="val">${usd(OPEN_VALUE).replace(' USD', '')}<small>USD</small></div><div class="note">${openDeals.length} open deals</div></div>
+        <div class="panel kpi"><div class="label">Expected revenue</div><div class="val">${usd(OPEN_EXPECTED).replace(' USD', '')}<small>USD</small></div><div class="note">Value × probability of close</div></div>
+        <div class="panel kpi alert"><div class="label">Overdue follow-ups</div><div class="val">4</div><div class="note">Oldest from 24 Nov</div></div>
+      </div>
+      <div class="grid2">
+        <div class="panel"><h2>Revenue won</h2><div class="cap">Month by month, last six months</div>${lineChart({ w: 680, h: 250 })}</div>
+        <div class="panel"><div class="row-head"><div><h2>Deals won and lost</h2><div class="cap">Number of deals closed each month</div></div>
+          <div class="legend"><span><i style="background:#037A5B"></i>Won</span><span><i style="background:#9DB0B6"></i>Lost</span></div></div>${barChart({ w: 380, h: 250 })}</div>
+      </div>
+      <div class="panel" style="margin-bottom:16px">
+        <div class="row-head"><div><h2>Sales funnel</h2><div class="cap">Deals that reached each stage, lost deals included up to the stage they were lost at</div></div>
+          <button class="btn ghost">Open pipeline</button></div>
+        <div class="funnel">${f.map((r) => `
+          <div class="f-row">
+            <div class="f-name">${r.stage.name}</div>
+            <div class="f-track"><div class="f-bar" style="width:${(r.count / f[0].count) * 100}%;background:${r.stage.color}"></div></div>
+            <div class="f-fig"><span><b>${r.count}</b> deals</span><span class="mono">${usdShort(r.value)}</span>
+              <span>${r.share === null ? 'Start' : `<span class="share ${r.worst ? 'worst' : ''}">${r.share}%</span> of prior`}</span></div>
+          </div>`).join('')}</div>
+        <div class="callout">${icon('alert')}<span><b>Biggest drop: Pilot & Results to Procurement & Contracting.</b> ${worst.share}% got through: 1 deal is still at Pilot & Results and 1 was lost there.</span></div>
+      </div>
+      <div class="lists">
+        <div class="panel"><h2>Follow-ups</h2><div class="cap">Overdue and due in the next 7 days</div>
+          ${['Overdue', 'Today', 'Coming up'].map((g) => `<div class="group ${g === 'Overdue' ? 'overdue' : ''}">${g}</div>` +
+            FOLLOW_UPS.filter((x) => x.group === g).map((x) => `
+              <div class="fu"><div class="box" role="checkbox" aria-label="Mark done"></div>
+                <div><div class="t">${x.text}</div><div class="m">${x.type} · <a href="#">${x.on}</a></div></div>
+                <div class="d ${g === 'Overdue' ? 'late' : ''}">${fmtDate(x.date, false)}</div></div>`).join('')).join('')}
+        </div>
+        <div class="panel"><h2>Recent activity</h2><div class="cap">The latest 10 across all records</div>
+          ${RECENT.map((a) => `<div class="act"><div class="ic ${a.kind === 'stage' ? 'stage' : ''}">${icon(actIcon[a.kind], 16)}</div>
+            <div><div>${a.text}</div><div class="m"><a href="#">${a.on}</a></div></div><div class="w">${a.when}</div></div>`).join('')}
+        </div>
+      </div>`;
+  } else {
+    main.innerHTML = `
+      <div class="head"><div><h1>Pipeline</h1><div class="sub">Drag a card to change its stage or its place</div></div>
+        <div class="totals">
+          <div class="tot"><div class="label">Open pipeline</div><div class="val">${usd(OPEN_VALUE)}</div></div>
+          <div class="tot"><div class="label">Expected revenue</div><div class="val">${usd(OPEN_EXPECTED)}</div></div>
+          <div class="tot"><div class="label">Open deals</div><div class="val">${openDeals.length}</div></div>
+        </div></div>
+      <div class="board-wrap"><div class="board">${STAGES.map((s, i) => {
+        const ds = DEALS.filter((d) => d.stage === i);
+        const tv = ds.reduce((t, d) => t + d.value, 0);
+        const te = ds.reduce((t, d) => t + d.value * d.prob / 100, 0);
+        return `<div class="col">
+          <div class="col-head"><div class="col-title"><span class="dot" style="background:${s.color}"></span>${s.name}<span class="count">${ds.length}</span></div>
+            <div class="col-meta"><span>${s.prob}% usual</span><span><b>${usdShort(tv)}</b> · exp. <b>${usdShort(te)}</b></span></div>
+            <div class="col-bar" style="background:${s.color}"></div></div>
+          ${ds.map((d) => `<div class="card ${s.open ? '' : 'closed'}">
+            <div class="n">${d.name}</div><div class="o">${d.org}</div>
+            <div class="r"><span class="v">${usd(d.value)}</span>
+              ${isLate(d) ? `<span class="late-badge">Late</span>` : `<span class="mono">${d.prob}%${d.manual ? '<span class="manual">set by hand</span>' : ''}</span>`}</div>
+            <div class="who"><span class="av">${initials(d.contact)}</span>${d.contact}<span style="margin-left:auto" class="mono ${isLate(d) ? 'late-date' : ''}">${fmtDate(d.close, false)}</span></div>
+          </div>`).join('')}
+          <div class="add-card">${icon('plus', 16)}Add deal</div>
+        </div>`;
+      }).join('')}</div></div>`;
+  }
+</script>
+</body>
+</html>

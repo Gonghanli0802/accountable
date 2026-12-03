@@ -185,9 +185,9 @@ Each page has its own address (`/organizations/12`, and so on), so a refresh sta
 ### Pipeline
 
 - Eight columns in stage order, all the same width (280px), with a sideways scroll when they don't fit. The page itself doesn't scroll sideways: only the board does.
-- Above the board: the open pipeline's total value, its expected revenue, and the number of open deals.
-- Each column's heading shows the stage, its usual probability, the number of deals, their total value and their expected revenue, and an add button that opens the deal form with that stage.
-- A card shows the deal's name, the organization, the value, the close date and the main contact. A late deal's card shows a "Late" badge and its close date in Raspberry. Clicking a card opens the deal's page.
+- Above the board, on the left: a strip of small white chips, one for each open stage, with a stage-color dot, a short name and the number of deals, joined by "›". On the right: the open pipeline's total value and its expected revenue.
+- Each column is a white panel. Its heading shows the stage name as a pill in the stage's color, the number of deals and the usual probability ("1 · 20%"), and the column's value and expected revenue side by side. An "Add deal" button at the foot of the column opens the deal form with that stage.
+- Cards sit inside the column on a soft grey (`#F6F9FA`). A card shows the deal's name, the organization, the value, the close date with a calendar icon, and the main contact with the probability (marked "set by hand" when it is). A late deal's card shows a "Late" badge and its close date in Raspberry. Clicking a card opens the deal's page.
 - Cards are dragged with the mouse, and with the keyboard (focus a card, Space to lift, arrows to move, Space to drop, Escape to cancel) through the drag-and-drop library's built-in support.
 - When a card is dropped, the board and the column totals change at once, before the server replies. If the server refuses the move, the card goes back and an error message says so.
 
@@ -195,12 +195,14 @@ Each page has its own address (`/organizations/12`, and so on), so a refresh sta
 
 The landing page, at `/`. Everything on it comes from one request, `GET /api/dashboard`, and is fetched again each time the dashboard opens, so it reflects every change made elsewhere.
 
-- **Four figures** at the top: revenue won this month, open pipeline value, expected revenue of the open pipeline, and overdue follow-ups (a count, in Raspberry when it's above zero). The first three show money in USD. Revenue won this month also shows the change from last month.
+The dashboard is laid out in three rows: the four figures across the top; the sales funnel on the left with the two charts stacked on its right; then follow-ups on the left and recent activity on the right.
+
+- **Four figures** at the top, in one white panel, divided into four by thin lines, each with a label, the figure in 32px JetBrains Mono with "USD" under it, and a note: revenue won this month, open pipeline value, expected revenue of the open pipeline, and overdue follow-ups (a count, in Raspberry when it's above zero). The first three show money in USD. Revenue won this month also shows the change from last month.
 - **Revenue won, month by month:** a line chart of the last six months, this month included, with months that had no wins at zero. The line chart.
 - **Deals won and lost, month by month:** a bar chart of the same six months, with won and lost deals side by side. The bar chart.
-- **Sales funnel:** one horizontal bar for each of the six open stages and Won, showing the deals that reached that stage, lost deals included up to the stage they were lost at (concern 1). The bar's length is the number of deals. Beside each bar: the count, the total value in USD, and the share of the previous stage's deals that reached it ("62% of Demo"). The biggest drop between two stages is marked in Raspberry, with the number of deals lost at that step. Hovering over a bar shows how many deals are still at that stage, how many moved on, and how many were lost there. The funnel counts every deal ever recorded, not just recent ones. The visual of the pipeline. Clicking it opens the Pipeline.
-- **Follow-ups:** the follow-ups that aren't done and are overdue, due today or due in the next 7 days, in three groups (Overdue, Today, Coming up), soonest first. Each one shows its date, type, description, and the contact or deal it's on, as a link, with a checkbox to mark it done. It leaves the list when it's checked.
-- **Recent activity:** the 10 newest activities of every type, stage changes included, with when they happened ("2 hours ago", "Yesterday", then the date), and links to their contact or deal.
+- **Sales funnel:** one bar for each of the six open stages and Won, stacked and centred so they form a funnel, showing the deals that reached that stage, lost deals included up to the stage they were lost at (concern 1). The bar's width follows the number of deals, from 40% of the panel for none to 100% for the most, so the labels always fit. Inside each bar: the stage name on the left, the count and total value on the right. Between two bars, a small chip says what share of the deals moved on and how many were lost at that stage ("↓ 92% moved on · 1 lost"). The chip with the biggest drop is in Raspberry and says "biggest drop". Hovering over a bar shows how many deals are still at that stage, how many moved on, and how many were lost there. The funnel counts every deal ever recorded, not just recent ones. The visual of the pipeline. Clicking it opens the Pipeline.
+- **Follow-ups:** the follow-ups that aren't done and are overdue, due today or due in the next 7 days, in three columns (Overdue, Today, Coming up), each with its count (Overdue's in a Raspberry badge), soonest first. Each one is a small soft-grey card that shows its date, description, and the contact or deal it's on, as a link, with a checkbox to mark it done. It leaves the list when it's checked.
+- **Recent activity:** a timeline, with a round icon for each entry on a thin vertical line, Sea Green for stage changes. The 10 newest activities of every type, stage changes included, with when they happened ("2 hours ago", "Yesterday", then the date), and links to their contact or deal.
 
 Each chart has a title and readable labels, and shows the exact figure when hovered. Each part of the dashboard has an empty state (see "Empty states").
 
@@ -234,6 +236,16 @@ Loaded when the database file is first created, and by `npm run seed`. Every dat
 As in `docs/TECH_STACK.md`: `npm run dev`, `npm test`, `npm run seed`, `npm run clear`, with `npm install` once beforehand (concern 8). `seed` and `clear` work whether or not the app is running, and the app shows the new data after a refresh.
 
 ## Design
+
+### Chosen mockup
+
+The look follows **mockup 4**, `docs/mockups/4-combined.html`, with its screenshots beside it (`4-combined-dashboard.png`, `4-combined-pipeline.png` and `4-combined-pipeline-full.png`). It was chosen on 3 Dec 2026 from three mockups and combines two of them:
+
+- **From mockup 2:** the dark navigation rail on the left, the funnel-shaped sales funnel, the two charts stacked beside it, the follow-ups in three columns (Overdue, Today, Coming up), recent activity as a timeline, and the whole pipeline board.
+- **From mockup 3:** the four figures at the top of the dashboard, in one white panel, in place of mockup 2's dark panel. They're clearer and easier to read.
+- **Why:** navigation belongs on the left rather than across the top, and mockup 2's funnel, follow-ups, activity and pipeline were the clearest of the three.
+
+Where the mockup and this spec differ, the spec wins. The mockup's search box in the page header is left out of the MVP, because search is per table. The mockup's sample data is for show, and the real sample data follows "Sample data" above.
 
 ### Architecture
 
@@ -302,9 +314,9 @@ Indexes on every foreign key and on `(stage, position)`. The tables are created 
 
 Designed for a laptop or desktop screen, 1280px wide and up, and still usable at 1024px.
 
-- **Sidebar** on the left, 232px wide, a white panel: the Accountable wordmark at the top (Instrument Sans, semibold, Midnight), then the five sections with Lucide icons: Dashboard, Organizations, Contacts, Deals, Pipeline. The current section has a pale Sea Green background (`#E1F9F1`), with its label and icon in dark Sea Green.
-- **Main area** on the page background `#F0F4F5`, with 32px padding. Each page starts with its title (28px, semibold) and its main action button on the right ("Add deal"). Record pages show a link back to their table above the title ("← Deals").
-- **Panels and cards** are white, with 12px rounded corners and no outline. Depth comes from a very soft shadow (`0 1px 2px rgba(7, 59, 76, 0.06)`), never from a border on one edge. Table rows are separated by a light line inside the panel (`#E6ECEE`).
+- **Navigation rail** on the left, 84px wide, the full height of the window, in Midnight: an "A" mark at the top (a 40px Sea Green rounded square with a Midnight letter), then the five sections, each a Lucide icon with a short label under it: Dashboard, Orgs, Contacts, Deals, Pipeline. Labels and icons are Sea Mist. The current section is a Sea Green rounded block with Midnight text and icon. Each item has the full section name as its accessible label and tooltip.
+- **Main area** on the page background `#F0F4F5`, with 28px padding. Each page starts with its title (28px, semibold), a line under it in secondary text, and its main action button on the right ("Add deal"). The dashboard's title is "Good morning" (or afternoon, or evening), with today's date under it. Record pages show a link back to their table above the title ("← Deals").
+- **Panels and cards** are white, with 14px rounded corners and no outline. Depth comes from a very soft shadow (`0 1px 2px rgba(7, 59, 76, 0.06)`), never from a border on one edge. Table rows are separated by a light line inside the panel (`#E6ECEE`).
 - **Dialogs** open in the middle, 520px wide, over a dimmed page. Forms and delete confirmations use dialogs, so a page never loses its place. Escape or Cancel closes them.
 
 ### Typography
@@ -332,7 +344,8 @@ Numbers use tabular figures, so columns of numbers line up. Money is right-align
 | Danger button | Raspberry `#EF476F`, white text, 600 weight | Delete in dialogs |
 | Links, focus rings, information | Cerulean `#118AB2` | Focus ring 2px |
 | Late deals, overdue follow-ups, errors | Raspberry, darkened to `#D62C55` for small text | |
-| Dark Sea Green for text | `#037A5B` (5.3:1 on white) | Selected nav item, positive change |
+| Navigation rail | Midnight `#073B4C`, Sea Mist `#CDD8DB` text | The current section in Sea Green with Midnight text |
+| Dark Sea Green for text | `#037A5B` (5.3:1 on white) | Positive change |
 | Dark Marigold for text | `#8F6200` (5.4:1 on white) | |
 | Dark Coral for text | `#B4532F` (5.0:1 on white) | |
 
@@ -340,7 +353,7 @@ Sea Green and Marigold are never used for text on light backgrounds; their darke
 
 **Contact status badges**, as small rounded labels: Lead in Marigold tint (`#FFF3D6`) with dark Marigold text, Qualified in Cerulean tint (`#DDF0F7`) with Cerulean-dark text (`#0B6383`), Customer in Sea Green tint (`#D9F8EE`) with dark Sea Green text.
 
-**Stage colors** (concern 5) appear as a small dot and a thin bar in the column heading, on the stage badge in tables, and in the funnel:
+**Stage colors** (concern 5) appear as the stage pill in each column heading, as dots in the stage strip above the board, on the stage badge in tables, and in the funnel:
 
 | Stage | Color |
 |---|---|
@@ -359,7 +372,7 @@ Stage badges with a light background use Midnight text, and the darker ones whit
 
 - **Revenue won:** a line in dark Sea Green (`#037A5B`, 2.5px), with points marked, over a soft Sea Green fill fading to white. The Y axis is titled "Revenue (USD)".
 - **Deals won and lost:** pairs of bars, Won in Sea Green and Lost in `#9DB0B6`, with a legend.
-- **Funnel:** horizontal bars in the stage colors, longest at the top, with the value in USD and the deal count to the right of each bar.
+- **Funnel:** centred bars in the stage colors, widest at the top, with the stage name, deal count and value in USD inside each bar, and the "moved on" chips between them, as in mockup 4.
 - Grid lines are light (`#E6ECEE`), axis text is 12px secondary text, and tooltips are white panels with the exact figure in USD. Animations are short (300ms) and turned off when the computer asks for reduced motion.
 
 ### Tone
