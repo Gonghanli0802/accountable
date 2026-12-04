@@ -1,0 +1,63 @@
+/* Every color, font, size, radius and shadow from docs/spec.md, as CSS variables. */
+:root {
+  /* Ink */
+  --ink: #073b4c; /* Midnight */
+  --ink-2: #5b7680; /* secondary text, 4.8:1 on white */
+  --mist: #cdd8db; /* Sea Mist: ink on dark, secondary button outline */
+  --muted: #9db0b6; /* checkbox outlines, the Lost stage, arrows */
+
+  /* Surfaces */
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --soft: #f6f9fa; /* cards inside panels */
+  --line: #e6ecee; /* table rows, chart grid */
+
+  /* Brand */
+  --green: #06d6a0; /* Sea Green */
+  --green-dark: #037a5b; /* Sea Green for text, 5.3:1 */
+  --green-tint: #d9f8ee;
+  --marigold: #ffc145;
+  --marigold-dark: #8f6200;
+  --marigold-tint: #fff3d6;
+  --coral: #f78c6b;
+  --coral-dark: #b4532f;
+  --blue: #118ab2; /* Cerulean: links, focus, information */
+  --blue-dark: #0b6383;
+  --blue-tint: #ddf0f7;
+  --rasp: #ef476f; /* Raspberry: alerts */
+  --rasp-dark: #d62c55; /* Raspberry for small text */
+  --rasp-tint: #fde7ec;
+
+  /* Type */
+  --font-sans: 'Instrument Sans', system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --text-title: 28px;
+  --text-section: 18px;
+  --text-panel: 15px;
+  --text-body: 14px;
+  --text-small: 12px;
+  --text-figure: 32px;
+
+  /* Shape */
+  --radius-panel: 14px;
+  --radius-control: 10px;
+  --radius-pill: 20px;
+  --shadow: 0 1px 2px rgba(7, 59, 76, 0.06);
+  --shadow-dialog: 0 12px 40px rgba(7, 59, 76, 0.18);
+  --focus: 0 0 0 2px var(--blue);
+
+  /* Layout */
+  --rail-width: 84px;
+  --main-padding: 28px;
+  --dialog-width: 520px;
+  --column-width: 280px;
+
+  --motion: 300ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0ms;
+  }
+}

@@ -1,0 +1,10 @@
+[
+  { "key": "intro_call", "name": "Intro Call", "short": "Intro", "probability": 5, "open": true, "color": "#BFE3EF" },
+  { "key": "follow_up_intro_call", "name": "Follow-up Intro Call", "short": "Follow-up", "probability": 10, "open": true, "color": "#93CFE3" },
+  { "key": "demo", "name": "Demo", "short": "Demo", "probability": 20, "open": true, "color": "#67BAD6" },
+  { "key": "pilot_planning_pricing", "name": "Pilot Planning & Pricing", "short": "Planning", "probability": 40, "open": true, "color": "#3BA5C9" },
+  { "key": "pilot_results", "name": "Pilot & Results", "short": "Pilot", "probability": 60, "open": true, "color": "#1F94BC" },
+  { "key": "procurement_contracting", "name": "Procurement & Contracting", "short": "Procurement", "probability": 85, "open": true, "color": "#118AB2" },
+  { "key": "won", "name": "Won", "short": "Won", "probability": 100, "open": false, "color": "#06D6A0" },
+  { "key": "lost", "name": "Lost", "short": "Lost", "probability": 0, "open": false, "color": "#9DB0B6" }
+]

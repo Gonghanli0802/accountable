@@ -1,0 +1,25 @@
+{
+  "name": "accountable",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Accountable: a Business OS, starting with the CRM",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "postinstall": "uv sync",
+    "dev": "concurrently --kill-others --names api,web \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "uv run uvicorn accountable.main:app --port 8000 --reload --reload-dir backend",
+    "dev:web": "npm --workspace frontend run dev",
+    "test": "npm run test:backend && npm run test:frontend && npm run test:e2e",
+    "test:backend": "uv run pytest",
+    "test:frontend": "npm --workspace frontend run test",
+    "test:e2e": "playwright test",
+    "seed": "uv run python -m accountable.cli seed",
+    "clear": "uv run python -m accountable.cli clear"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "concurrently": "^10.1.0"
+  }
+}
