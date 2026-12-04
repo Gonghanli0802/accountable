@@ -1035,7 +1035,6 @@ textarea.input {
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   gap: 16px;
   margin-bottom: 16px;
-  align-items: start;
 }
 .dash-stack {
   display: grid;
@@ -1045,7 +1044,6 @@ textarea.input {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 16px;
-  align-items: start;
 }
 @media (max-width: 1180px) {
   .dash-grid,
@@ -1083,6 +1081,17 @@ textarea.input {
   color: var(--ink-2);
   font-size: 13px;
   margin-top: 4px;
+}
+/* Chart ticks are numbers and months, so they use the number font, as in mockup 4. */
+.chart-box .recharts-cartesian-axis-tick-value {
+  font-family: var(--font-mono);
+}
+/* The figure written beside the line chart's latest point. */
+.chart-direct {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--ink);
 }
 .chart-tip {
   background: var(--panel);

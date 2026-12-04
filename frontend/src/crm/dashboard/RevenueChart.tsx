@@ -64,6 +64,18 @@ export function RevenueChart({ rows }: { rows: MonthRow[] }) {
               fill="url(#revenue-fill)"
               dot={{ r: 4, fill: '#037A5B', stroke: '#fff', strokeWidth: 2 }}
               activeDot={{ r: 6, fill: '#037A5B', stroke: '#fff', strokeWidth: 2 }}
+              label={(props: { x?: number | string; y?: number | string; index?: number; value?: unknown }) => {
+                // As in mockup 4: this month's figure, written up and to the left of its point.
+                const value = Number(props.value)
+                if (props.index !== rows.length - 1 || !(value > 0)) return <g />
+                const x = Number(props.x)
+                const y = Number(props.y)
+                return (
+                  <text x={x - 8} y={y < 24 ? y + 20 : y - 12} textAnchor="end" className="chart-direct">
+                    {usd(value)}
+                  </text>
+                )
+              }}
               {...chartAnimation()}
             />
           </AreaChart>
