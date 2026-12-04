@@ -1,5 +1,7 @@
 /** Types for every CRM reply. Dates are `YYYY-MM-DD`; dates with times are ISO 8601 without a zone. */
 
+// TypeScript can't read literal types from shared/stages.json, so the type lists the keys itself.
+// stages.test.ts checks that this list and the JSON file agree.
 export type StageKey =
   | 'intro_call'
   | 'follow_up_intro_call'

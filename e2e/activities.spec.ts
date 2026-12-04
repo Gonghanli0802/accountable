@@ -83,7 +83,7 @@ test('an activity can be edited and deleted', async ({ page }) => {
   await expect(edited).toContainText('Email')
 
   await edited.getByRole('button', { name: 'Delete activity' }).click()
-  await expect(page.getByRole('dialog')).toContainText('Delete this activity?')
+  await expect(page.getByRole('dialog')).toContainText(`Delete the activity "${text} (edited)"?`)
   await page.getByRole('dialog').getByRole('button', { name: 'Delete activity' }).click()
   await expect(page.getByText('Activity deleted')).toBeVisible()
   await expect(page.getByTestId('timeline-entry').filter({ hasText: text })).toHaveCount(0)

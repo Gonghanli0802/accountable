@@ -1,7 +1,7 @@
 import * as Tooltip from '@radix-ui/react-tooltip'
 import { Fragment } from 'react'
 import { useNavigate } from 'react-router'
-import { usdShort } from '../../lib/money'
+import { usdShortWithCurrency } from '../../lib/money'
 import { funnelView } from '../funnel'
 import { stage, stageInk } from '../stages'
 import type { FunnelCount } from '../types'
@@ -47,7 +47,7 @@ export function Funnel({ counts }: { counts: FunnelCount[] }) {
                     >
                       <span>{s.name}</span>
                       <span className="num">
-                        {bar.reached} · {usdShort(bar.value)}
+                        {bar.reached} · {usdShortWithCurrency(bar.value)}
                       </span>
                     </button>
                   </Tooltip.Trigger>

@@ -52,6 +52,11 @@ describe('contact form', () => {
       organization_id: 'Choose an organization',
     })
   })
+  it('accepts the addresses the backend accepts', () => {
+    for (const email of ['josé@example.com', 'a!b@example.com', 'user@例え.jp']) {
+      expect(errors(contactSchema, { ...contact, email })).toEqual({})
+    }
+  })
   it('refuses a bad email address', () => {
     for (const email of ['ana', 'ana@', '@example.org', 'ana example@example.org']) {
       expect(errors(contactSchema, { ...contact, email })).toEqual({ email: 'Enter a valid email address' })

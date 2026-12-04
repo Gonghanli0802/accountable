@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { usd, usdBare, usdShort } from './money'
+import { usd, usdBare, usdShort, usdShortWithCurrency } from './money'
 
 describe('usd', () => {
   it('writes whole dollars with the currency', () => {
@@ -28,5 +28,15 @@ describe('usdShort', () => {
     expect(usdShort(900)).toBe('$900')
     expect(usdShort(2500)).toBe('$2.5k')
     expect(usdShort(611000)).toBe('$611k')
+  })
+  it('moves up a unit instead of writing 1000 of the one below', () => {
+    expect(usdShort(999_499)).toBe('$999k')
+    expect(usdShort(999_500)).toBe('$1M')
+    expect(usdShort(999_999_999)).toBe('$1B')
+    expect(usdShort(-999_500)).toBe('-$1M')
+  })
+  it('adds the currency for column totals and funnel bars', () => {
+    expect(usdShortWithCurrency(96000)).toBe('$96k USD')
+    expect(usdShortWithCurrency(0)).toBe('$0 USD')
   })
 })

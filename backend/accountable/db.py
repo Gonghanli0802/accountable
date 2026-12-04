@@ -1,5 +1,6 @@
 """The shared metadata, the engine and transactions."""
 
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -39,8 +40,20 @@ def dispose_engine(url: str | None = None) -> None:
         engine.dispose()
 
 
+# SQLite doesn't start a transaction until its first write, so the reads before it hold no lock,
+# and two requests that read then write (two moves at once) could each work from the same old rows.
+# The app is one process, so a lock around each transaction makes them run one at a time. It's
+# only taken for SQLite: Postgres isolates transactions itself.
+_sqlite_lock = threading.RLock()
+
+
 @contextmanager
 def transaction(url: str | None = None) -> Iterator[Connection]:
     """A connection inside a transaction: committed on success, rolled back on error."""
-    with get_engine(url).begin() as conn:
+    engine = get_engine(url)
+    if engine.dialect.name != "sqlite":
+        with engine.begin() as conn:
+            yield conn
+        return
+    with _sqlite_lock, engine.begin() as conn:
         yield conn

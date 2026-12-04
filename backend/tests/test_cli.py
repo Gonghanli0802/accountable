@@ -17,7 +17,7 @@ def counts():
 def start_app():
     from accountable.main import app
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://localhost") as client:
         assert client.get("/api/stages").status_code == 200
 
 

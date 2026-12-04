@@ -8,6 +8,15 @@ function list(parts: string[]): string {
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
 }
 
+/** An activity is named by its description, cut short if it's long. */
+function shorten(text: string, limit = 60): string {
+  const oneLine = text.replace(/\s+/g, ' ').trim()
+  if (oneLine.length <= limit) return oneLine
+  const cut = oneLine.slice(0, limit - 1)
+  const lastSpace = cut.lastIndexOf(' ')
+  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).replace(/[\s,.;:]+$/, '')}…`
+}
+
 const BUTTON: Record<RecordKind, string> = {
   organization: 'Delete organization',
   contact: 'Delete contact',
@@ -16,7 +25,7 @@ const BUTTON: Record<RecordKind, string> = {
 }
 
 export function deleteMessage(preview: DeletePreview): { sentence: string; button: string } {
-  const sentences = [preview.kind === 'activity' ? 'Delete this activity?' : `Delete ${preview.name}?`]
+  const sentences = [preview.kind === 'activity' ? `Delete the activity "${shorten(preview.name)}"?` : `Delete ${preview.name}?`]
 
   const deletes = [
     preview.deletes.deals > 0 ? plural(preview.deletes.deals, 'deal', 'deals') : null,

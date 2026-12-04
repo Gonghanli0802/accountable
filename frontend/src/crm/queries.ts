@@ -43,20 +43,26 @@ const PATHS: Record<RecordKind, string> = {
 
 // ---------- queries ----------
 
+/** One record. An id from the address that isn't a whole number above 0 can't name one, so it's not found. */
+function getRecord<T>(path: string, id: number): Promise<T> {
+  if (!Number.isSafeInteger(id) || id < 1) return Promise.reject(new ApiError(404, 'Not found'))
+  return api.get<T>(`/${path}/${id}`)
+}
+
 export const useOrganizations = () =>
   useQuery({ queryKey: keys.organizations, queryFn: () => api.get<OrganizationListItem[]>('/organizations') })
 
 export const useOrganization = (id: number) =>
-  useQuery({ queryKey: keys.organization(id), queryFn: () => api.get<OrganizationDetail>(`/organizations/${id}`) })
+  useQuery({ queryKey: keys.organization(id), queryFn: () => getRecord<OrganizationDetail>('organizations', id) })
 
 export const useContacts = () => useQuery({ queryKey: keys.contacts, queryFn: () => api.get<Contact[]>('/contacts') })
 
 export const useContact = (id: number) =>
-  useQuery({ queryKey: keys.contact(id), queryFn: () => api.get<ContactDetail>(`/contacts/${id}`) })
+  useQuery({ queryKey: keys.contact(id), queryFn: () => getRecord<ContactDetail>('contacts', id) })
 
 export const useDeals = () => useQuery({ queryKey: keys.deals, queryFn: () => api.get<Deal[]>('/deals') })
 
-export const useDeal = (id: number) => useQuery({ queryKey: keys.deal(id), queryFn: () => api.get<Deal>(`/deals/${id}`) })
+export const useDeal = (id: number) => useQuery({ queryKey: keys.deal(id), queryFn: () => getRecord<Deal>('deals', id) })
 
 export const useTimeline = (on: TimelineFor) =>
   useQuery({
@@ -154,7 +160,33 @@ export function useDeleteRecord(kind: RecordKind) {
   })
 }
 
+/**
+ * Drop a deleted record from the cache, so going Back to its page fetches it and finds nothing.
+ * While its page is still open, it waits for the page to close: dropping it sooner makes the page fetch it again.
+ */
+export function useForgetRecord(kind: RecordKind) {
+  const client = useQueryClient()
+  return (id: number) => {
+    const cache = client.getQueryCache()
+    const query = cache.find({ queryKey: ['crm', PATHS[kind], id], exact: true })
+    if (!query) return
+    if (query.getObserversCount() === 0) return cache.remove(query)
+    const stop = cache.subscribe((event) => {
+      if (event.query === query && event.type === 'observerRemoved' && query.getObserversCount() === 0) {
+        stop()
+        cache.remove(query)
+      }
+    })
+  }
+}
+
 type MoveVars = { id: number; stage: StageKey; index: number }
+
+/** A move queued behind one the server refused. Its place was worked out on a board that never existed. */
+class SkippedMove extends Error {}
+
+// Counts refused moves. A queued move remembers the count when it was made, and is skipped if it changed.
+let refusedMoves = 0
 
 /**
  * Move a deal on the pipeline. The cached deals change at once (before the request is even sent), so
@@ -166,8 +198,10 @@ export function useMoveDeal() {
   const mutation = useMutation({
     mutationKey: ['crm', 'move'],
     scope: { id: 'deal-moves' },
-    mutationFn: ({ id, stage, index }: MoveVars & { before?: Deal[] }) => api.post<Deal>(`/deals/${id}/move`, { stage, index }),
-    onMutate: async ({ id, stage, index }) => {
+    mutationFn: ({ id, stage, index, refusedBefore }: MoveVars & { before?: Deal[]; refusedBefore: number }) =>
+      refusedBefore === refusedMoves ? api.post<Deal>(`/deals/${id}/move`, { stage, index }) : Promise.reject(new SkippedMove()),
+    onMutate: async ({ id, stage, index, refusedBefore }) => {
+      if (refusedBefore !== refusedMoves) return
       // A refetch still in flight would overwrite the instant update with the old order.
       await client.cancelQueries({ queryKey: keys.deals, exact: true })
       const current = client.getQueryData<Deal[]>(keys.deals)
@@ -179,6 +213,9 @@ export function useMoveDeal() {
       toast.success(fromStage && fromStage !== deal.stage ? `Moved to ${stageName(deal.stage)}` : 'Deal moved')
     },
     onError: (error, { before }) => {
+      // The refused move already put the board back, to before this one as well.
+      if (error instanceof SkippedMove) return
+      refusedMoves += 1
       if (before) client.setQueryData<Deal[]>(keys.deals, before)
       toast.error(
         error instanceof ApiError && error.status === 409
@@ -194,7 +231,7 @@ export function useMoveDeal() {
   function move(vars: MoveVars) {
     const before = client.getQueryData<Deal[]>(keys.deals)
     if (before) client.setQueryData<Deal[]>(keys.deals, applyMove(before, vars.id, vars.stage, vars.index, todayISO()))
-    mutation.mutate({ ...vars, before })
+    mutation.mutate({ ...vars, before, refusedBefore: refusedMoves })
   }
 
   return { move, isPending: mutation.isPending }

@@ -5,6 +5,7 @@ record with the changes laid over it), so a record left unlinked by a delete can
 not saved until the link is chosen again. The frontend's Zod schemas use the same limits and messages.
 """
 
+import re
 from datetime import date, datetime
 from typing import Any
 from urllib.parse import urlparse
@@ -16,6 +17,7 @@ from pydantic_core import PydanticCustomError
 from accountable.crm import stages
 
 MAX_VALUE = 100_000_000
+MAX_ID = 2**63 - 1  # The largest id SQLite can store. A bigger one can't name a record.
 CONTACT_STATUSES = ("lead", "qualified", "customer")
 ACTIVITY_TYPES = ("note", "call", "email")
 STAGE_CHANGE = "stage_change"
@@ -53,7 +55,16 @@ def link(value: Any, required: str) -> int:
         raise problem(required) from None
     if number != value and str(number) != str(value):
         raise problem(required)
+    if not 1 <= number <= MAX_ID:
+        raise problem(required)
     return number
+
+
+def optional_link(value: Any, required: str) -> int | None:
+    """The id of a linked record that may be left out."""
+    if value is None:
+        return None
+    return link(value, required)
 
 
 def whole_number(value: Any, *, required: str, invalid: str) -> int:
@@ -67,7 +78,7 @@ def whole_number(value: Any, *, required: str, invalid: str) -> int:
         return int(value)
     if isinstance(value, str):
         value = value.strip().replace(",", "")
-        if not value.lstrip("-").isdigit():
+        if not re.fullmatch(r"-?[0-9]+", value):
             raise problem(invalid)
         return int(value)
     if isinstance(value, int):
@@ -261,6 +272,16 @@ class ActivityIn(Checked):
     def _description(cls, value: Any) -> str | None:
         return text(value, limit=5000, required="Enter a description")
 
+    @field_validator("contact_id", mode="before")
+    @classmethod
+    def _contact(cls, value: Any) -> int | None:
+        return optional_link(value, "Choose a contact")
+
+    @field_validator("deal_id", mode="before")
+    @classmethod
+    def _deal(cls, value: Any) -> int | None:
+        return optional_link(value, "Choose a deal")
+
     @field_validator("occurred_at", mode="before")
     @classmethod
     def _occurred_at(cls, value: Any) -> Any:
@@ -341,3 +362,169 @@ class MoveIn(Checked):
         if value is None:
             return 0
         return max(0, whole_number(value, required="Choose a place", invalid="Choose a place"))
+
+
+# ---------- replies ----------
+# Every reply has a model, so its shape is written down in one place and checked on the way out.
+# frontend/src/crm/types.ts mirrors these.
+
+
+class Reply(BaseModel):
+    pass
+
+
+class StageOut(Reply):
+    key: str
+    name: str
+    short: str
+    probability: int
+    open: bool
+    color: str
+
+
+class Stamped(Reply):
+    id: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class OrganizationOut(Stamped):
+    name: str
+    website: str | None
+    industry: str | None
+    notes: str | None
+
+
+class OrganizationListItem(OrganizationOut):
+    contact_count: int
+    open_deal_count: int
+    open_pipeline: int
+
+
+class OrganizationContact(Reply):
+    id: int
+    name: str
+    job_title: str | None
+    status: str
+    email: str
+
+
+class LinkedDeal(Reply):
+    id: int
+    name: str
+    stage: str
+    value: int
+    probability: int
+    close_date: date
+
+
+class OrganizationDetail(OrganizationOut):
+    contacts: list[OrganizationContact]
+    deals: list[LinkedDeal]
+
+
+class ContactOut(Stamped):
+    organization_id: int | None
+    organization_name: str | None
+    name: str
+    email: str
+    phone: str | None
+    job_title: str | None
+    status: str
+
+
+class ContactDeal(LinkedDeal):
+    organization_id: int | None
+    organization_name: str | None
+
+
+class ContactDetail(ContactOut):
+    deals: list[ContactDeal]
+
+
+class DealOut(Stamped):
+    organization_id: int | None
+    contact_id: int | None
+    name: str
+    stage: str
+    value: int
+    probability: int
+    close_date: date
+    position: int
+    lost_at_stage: str | None
+    organization_name: str | None
+    contact_name: str | None
+    contact_organization_id: int | None
+    contact_organization_name: str | None
+
+
+class ActivityOut(Stamped):
+    contact_id: int | None
+    deal_id: int | None
+    type: str
+    description: str
+    occurred_at: datetime
+    follow_up_date: date | None
+    done: bool
+    from_stage: str | None
+    to_stage: str | None
+    contact_name: str | None
+    deal_name: str | None
+
+
+class DeletedCounts(Reply):
+    deals: int
+    activities: int
+
+
+class KeptCounts(Reply):
+    contacts: int
+    deals: int
+
+
+class DeletePreview(Reply):
+    kind: str
+    id: int
+    name: str
+    deletes: DeletedCounts
+    keeps: KeptCounts
+
+
+class Figures(Reply):
+    revenue_won_this_month: int
+    revenue_won_last_month: int
+    open_pipeline: int
+    open_deal_count: int
+    expected_revenue: int
+    overdue_follow_ups: int
+    oldest_overdue: date | None
+
+
+class MonthCount(Reply):
+    month: str
+    revenue_won: int
+    deals_won: int
+    deals_lost: int
+
+
+class FunnelCount(Reply):
+    stage: str
+    reached: int
+    value: int
+    still_here: int
+    lost_here: int
+
+
+class FollowUps(Reply):
+    overdue: list[ActivityOut]
+    today: list[ActivityOut]
+    coming_up: list[ActivityOut]
+
+
+class DashboardOut(Reply):
+    today: date
+    figures: Figures
+    months: list[MonthCount]
+    funnel: list[FunnelCount]
+    follow_ups: FollowUps
+    recent: list[ActivityOut]

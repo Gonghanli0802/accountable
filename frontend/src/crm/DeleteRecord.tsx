@@ -1,7 +1,7 @@
 import { ConfirmDelete } from '../components/ConfirmDelete'
-import { saveErrorMessage } from '../lib/api'
+import { loadErrorMessage, saveErrorMessage } from '../lib/api'
 import { deleteMessage } from './deleteMessage'
-import { useDeleteRecord, useDeletePreview } from './queries'
+import { useDeleteRecord, useDeletePreview, useForgetRecord } from './queries'
 import type { DeletePreview, RecordKind } from './types'
 
 const TITLES: Record<RecordKind, string> = {
@@ -17,18 +17,21 @@ type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   onDeleted?: () => void
+  /** An activity has no preview to name it, so its description is passed in. */
+  name?: string
 }
 
 /** Asks first, with the counts from the backend's preview, then deletes. */
-export function DeleteRecord({ kind, id, open, onOpenChange, onDeleted }: Props) {
+export function DeleteRecord({ kind, id, open, onOpenChange, onDeleted, name = '' }: Props) {
   const preview = useDeletePreview(kind, id, open && kind !== 'activity')
   const remove = useDeleteRecord(kind)
+  const forget = useForgetRecord(kind)
   const counts: DeletePreview | undefined =
     kind === 'activity'
-      ? { kind, id, name: '', deletes: { deals: 0, activities: 0 }, keeps: { contacts: 0, deals: 0 } }
+      ? { kind, id, name, deletes: { deals: 0, activities: 0 }, keeps: { contacts: 0, deals: 0 } }
       : preview.data
   const message = counts ? deleteMessage(counts) : null
-  const loadError = preview.isError ? saveErrorMessage(preview.error) : null
+  const loadError = preview.isError ? loadErrorMessage(preview.error) : null
   return (
     <ConfirmDelete
       open={open}
@@ -46,6 +49,8 @@ export function DeleteRecord({ kind, id, open, onOpenChange, onDeleted }: Props)
           onSuccess: () => {
             onOpenChange(false)
             onDeleted?.()
+            // After leaving its page, so Back can't show the deleted record from the cache.
+            forget(id)
           },
         })
       }

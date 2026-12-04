@@ -95,6 +95,13 @@ for (const [path, table] of [
   })
 }
 
+for (const path of ['/deals/abc', '/contacts/1.5', '/organizations/0']) {
+  test(`an address that can't be an id, ${path}, shows "Not found"`, async ({ page }) => {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Not found')
+  })
+}
+
 test('an unknown address shows "Not found"', async ({ page }) => {
   await page.goto('/no-such-page')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Not found')

@@ -23,6 +23,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const failed = method === 'GET' ? COULDNT_LOAD : COULDNT_SAVE
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
@@ -32,7 +33,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     })
   } catch {
     // The backend can't be reached.
-    throw new ApiError(0, COULDNT_SAVE)
+    throw new ApiError(0, failed)
   }
   if (response.ok) return (await response.json()) as T
 
@@ -43,7 +44,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if ((response.status === 404 || response.status === 409) && typeof data?.detail === 'string') {
     throw new ApiError(response.status, data.detail)
   }
-  throw new ApiError(response.status, COULDNT_SAVE)
+  throw new ApiError(response.status, failed)
 }
 
 export const api = {
@@ -51,6 +52,12 @@ export const api = {
   post: <T>(path: string, body: unknown) => request<T>('POST', path, body),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
   delete: <T>(path: string) => request<T>('DELETE', path),
+}
+
+/** The message to show for a failed load. */
+export function loadErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.status === 404) return 'This record no longer exists. Refresh the page.'
+  return COULDNT_LOAD
 }
 
 /** The message to show for a failed save. */

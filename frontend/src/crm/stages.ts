@@ -29,7 +29,7 @@ export const stageIndex = (key: StageKey) => STAGE_KEYS.indexOf(key)
 const MIDNIGHT = '#073B4C'
 const WHITE = '#FFFFFF'
 
-function luminance(hex: string): number {
+export function luminance(hex: string): number {
   const channel = (i: number) => {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4

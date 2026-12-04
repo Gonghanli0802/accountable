@@ -3,6 +3,8 @@
  * Form values are the strings the inputs hold; each schema turns them into the request's body.
  */
 import { z } from 'zod'
+import { STAGE_KEYS } from './stages'
+import type { StageKey } from './types'
 
 export const MAX_VALUE = 100_000_000
 
@@ -56,23 +58,13 @@ export const organizationSchema = z.object({
 
 export const contactSchema = z.object({
   name: requiredText(200, 'Enter a name'),
-  email: z.string().trim().min(1, 'Enter an email address').max(320, tooLong(320)).pipe(z.email('Enter a valid email address')),
+  email: z.string().trim().min(1, 'Enter an email address').max(320, tooLong(320)).pipe(z.email({ pattern: z.regexes.unicodeEmail, error: 'Enter a valid email address' })),
   phone: optionalText(50),
   job_title: optionalText(100),
   organization_id: link('Choose an organization'),
   status: z.enum(['lead', 'qualified', 'customer'], 'Choose a status'),
 })
 
-const STAGES = [
-  'intro_call',
-  'follow_up_intro_call',
-  'demo',
-  'pilot_planning_pricing',
-  'pilot_results',
-  'procurement_contracting',
-  'won',
-  'lost',
-] as const
 
 const wholeNumber = /^-?\d+$/
 
@@ -80,7 +72,7 @@ export const dealSchema = z.object({
   name: requiredText(200, 'Enter a name'),
   organization_id: link('Choose an organization'),
   contact_id: link('Choose a main contact'),
-  stage: z.enum(STAGES, 'Choose a stage'),
+  stage: z.enum(STAGE_KEYS as [StageKey, ...StageKey[]], 'Choose a stage'),
   value: z
     .string()
     .trim()

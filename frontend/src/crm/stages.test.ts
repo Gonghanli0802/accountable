@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { OPEN_STAGES, STAGES, stageInk, usualProbability } from './stages'
+import { OPEN_STAGES, STAGES, STAGE_KEYS, luminance, stageInk, usualProbability } from './stages'
+import type { StageKey } from './types'
+
+const contrast = (a: string, b: string) => {
+  const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y)
+  return (light + 0.05) / (dark + 0.05)
+}
 
 describe('stages', () => {
   it('has the eight stages in order with their probabilities', () => {
@@ -23,5 +29,22 @@ describe('stages', () => {
     expect(stageInk('procurement_contracting')).toBe('#FFFFFF')
     expect(stageInk('won')).toBe('#073B4C')
     expect(stageInk('lost')).toBe('#073B4C')
+  })
+  it('gives every badge text WCAG AA contrast (4.5:1)', () => {
+    for (const s of STAGES) expect(contrast(s.color, stageInk(s.key))).toBeGreaterThanOrEqual(4.5)
+  })
+  it('has the same keys as the StageKey type', () => {
+    // `satisfies` fails the type check if a key is missing from this object or isn't a StageKey.
+    const everyKey = {
+      intro_call: true,
+      follow_up_intro_call: true,
+      demo: true,
+      pilot_planning_pricing: true,
+      pilot_results: true,
+      procurement_contracting: true,
+      won: true,
+      lost: true,
+    } satisfies Record<StageKey, true>
+    expect(STAGE_KEYS).toEqual(Object.keys(everyKey))
   })
 })

@@ -3,6 +3,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from accountable.cli import load_sample
 from accountable.config import database_path
@@ -29,5 +30,8 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Accountable", lifespan=lifespan)
+# It runs on this computer only. Refusing other Host headers stops a web page from reaching the
+# API through DNS rebinding (a site name that's made to point at 127.0.0.1).
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 install_handlers(app)
 app.include_router(crm_router, prefix="/api")

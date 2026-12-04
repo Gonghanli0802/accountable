@@ -360,9 +360,9 @@ Sea Green and Marigold are never used for text on light backgrounds; their darke
 | Intro Call | `#BFE3EF` |
 | Follow-up Intro Call | `#93CFE3` |
 | Demo | `#67BAD6` |
-| Pilot Planning & Pricing | `#3BA5C9` |
-| Pilot & Results | `#1F94BC` |
-| Procurement & Contracting | Cerulean `#118AB2` |
+| Pilot Planning & Pricing | `#49ACCD` |
+| Pilot & Results | `#1A7EA0` |
+| Procurement & Contracting | Deep Cerulean `#0E7192` |
 | Won | Sea Green `#06D6A0` |
 | Lost | `#9DB0B6` |
 

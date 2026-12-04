@@ -45,7 +45,7 @@ def client(db_path):
     upgrade()
     from accountable.main import app
 
-    with TestClient(app) as test_client:
+    with TestClient(app, base_url="http://localhost") as test_client:
         yield test_client
 
 

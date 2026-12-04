@@ -46,3 +46,35 @@ Other commands:
   Known gaps: the white text on the two darkest stage pills (Pilot & Results, Procurement & Contracting) has a contrast of about 3.5:1 and 4:1, under WCAG AA's 4.5:1 for small text. The stage colors are fixed by the spec, so this needs a decision. Ctrl+C on Windows (plan, risk 1) can't be tested from this WSL machine.
 - 2026-12-04: Checked that `npm test` runs all three suites and exits non-zero if any test fails (a deliberately failing pytest stopped it with exit code 1). Added a Testing section to `AGENTS.md`. `npm test` passed: 132 pytest, 68 Vitest, 55 Playwright.
 - 2026-12-04: Compared the running app with mockup 4 in Chrome through Playwright, at 1440px (dashboard, pipeline, and the full board at 2700px). The pipeline already matched. On the dashboard: the funnel now fills its row beside the two charts, and follow-ups fill theirs beside recent activity; chart ticks use JetBrains Mono; the revenue chart writes this month's figure ("$54,000 USD") beside its latest point. Left as they are, on purpose: the header search box (the spec leaves it out), Won bars in Sea Green (the spec says so; the mockup used a darker green), the "Deals" axis title, short money with one decimal (`$2.4k`, tested), and the Lucide Orgs and Pipeline icons, which differ a little from the mockup's hand-drawn ones. `npm test` passed.
+- 2026-12-04: Walk-through by hand (success criterion 8): the user went through the app in a real browser and judged it acceptable for the MVP. The Phase 8 walk-through above was only the end-to-end tests, which the criterion says isn't enough on its own.
+- 2026-12-04: Review of the `mvp` branch against `docs/review.md` (bugs, security, matches spec and plan). `npm test` passed. Issues found:
+  - Important: STATUS said the walk-through was done through the end-to-end tests; criterion 8 needs a person (now done, above).
+  - Spec and plan: short money without "USD" on the pipeline column totals and funnel bars (`$96k`, `$0`); stage pill contrast under WCAG AA for Pilot Planning & Pricing (4.26:1), Pilot & Results (3.49:1) and Procurement & Contracting (3.96:1); replies aren't Pydantic models; the stage keys written out again in `frontend/src/crm/types.ts` and `schemas.ts` instead of coming from `shared/stages.json`; `migrations/env.py` imports from the `crm` area (only `main.py` and `cli.py` may); the activity delete dialog doesn't name the activity; `.mcp.json` runs `@playwright/mcp@latest` without a fixed version.
+  - Backend: ids too big for SQLite give 500 instead of 404 or 422; a non-text stage on a deal edit gives 500; an empty stage on a deal edit moves the deal to Intro Call and keeps the old probability; reads before the first write in a transaction aren't isolated, so two moves at once can give duplicate positions; `"--5"` as a value gives a Python error message instead of "Enter a whole number of dollars".
+  - Frontend: changing a deal's stage in the form and changing it back still resets the probability and close date; the form refuses emails the backend accepts (`josé@example.com`); `/deals/abc` shows "Couldn't load" instead of "Not found"; logging an activity on a deal or contact deleted in another tab says "Couldn't save. Check that Accountable is running"; a deleted record can show again from the cache on Back; a refused move can misplace the move queued behind it; short money rounds to `$1000k` instead of `$1M`; a failed load says "Couldn't save"; dropping a card on its own column's heading does nothing.
+  - Security: no Important findings. The API doesn't check the Host header (DNS rebinding could reach it from a web page).
+- 2026-12-04: Fixed every issue from the review above.
+  - Money: pipeline column totals and funnel bars now show the currency (`$96k USD`, `$0 USD`), and short money moves up a unit instead of writing `$1000k` (`$1M`, then `$1B`).
+  - Stage colors: Pilot Planning & Pricing `#49ACCD`, Pilot & Results `#1A7EA0` and Procurement & Contracting `#0E7192` (was Cerulean), so every stage badge passes WCAG AA (4.6:1 or more) and the ramp still runs light to dark. `docs/spec.md` updated. A Vitest test checks the contrast of every badge. This closes the contrast gap noted in Phase 8.
+  - Replies: every endpoint has a Pydantic reply model in `crm/schemas.py`.
+  - Stage keys: the deal form's check reads them from `shared/stages.json`. The `StageKey` type still lists them, as TypeScript can't read literal types from JSON, and a test checks the two agree.
+  - `migrations/env.py` gets the tables by importing `cli.py`, which wires in the areas, not `crm` directly.
+  - The activity delete dialog names the activity: `Delete the activity "Called about the pilot"?`, cut short at 60 characters.
+  - `.mcp.json` pins `@playwright/mcp@0.0.86`.
+  - Backend:
+    - An id SQLite can't store gives 404 in the address and "Choose an organization", "Choose a deal" and so on in a request.
+    - An edit with an empty or non-text stage gives 422 "Choose a stage". A new deal with no stage still starts at Intro Call.
+    - `"--5"` gives "Enter a whole number of dollars".
+    - Transactions on SQLite run one at a time, behind a lock in `db.py`, so two moves at once can't undo each other. No new SQL string: the `PRAGMA` is still the only one.
+    - The API refuses Host headers other than `localhost` and `127.0.0.1`.
+  - Frontend:
+    - Choosing a deal's own stage again in the form puts back its probability and close date.
+    - The form accepts any email address the backend accepts.
+    - `/deals/abc` shows "Not found".
+    - Logging an activity on a deal or contact deleted elsewhere says to refresh the page.
+    - A deleted record is dropped from the cache once its page closes, so Back shows "Not found".
+    - A refused move skips the moves queued behind it, rather than sending places worked out on a board that never existed.
+    - Failed loads say "Couldn't load".
+    - Dropping a card on its own column's heading puts it at the bottom, as in other columns.
+  - Tests: new pytest file `test_bad_requests.py`, which includes a test of simultaneous moves that fails without the lock. Added Vitest tests for money, stages, emails and the delete message. Added end-to-end tests for addresses that can't be ids, Back after a delete, and putting back a deal's own stage. `npm test` passed: 160 pytest, 73 Vitest, 59 Playwright.
+  - Not changed: the agent rule in `.claude/settings.json` blocks only `Read(./.env)`. Permission settings are left to the user.

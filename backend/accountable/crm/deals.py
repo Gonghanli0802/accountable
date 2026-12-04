@@ -187,8 +187,11 @@ def update(conn: Connection, deal_id: int, changes: dict[str, Any]) -> dict[str,
     close date when it has them, and goes to the top of its new column."""
     changes = changes if isinstance(changes, dict) else {}
     current = fetch(conn, deals, deal_id, what="Deal")
+    if "stage" in changes and not stages.is_stage(changes["stage"]):
+        # Only a new deal starts at Intro Call when no stage is given. An edit must name one.
+        raise FieldErrors({"stage": "Choose a stage"})
     fields = merged(current, changes, FIELDS)
-    stage_changes = fields["stage"] != current["stage"] and stages.is_stage(fields["stage"] or "")
+    stage_changes = fields["stage"] != current["stage"]
     if stage_changes:
         if "probability" not in changes:
             fields["probability"] = None

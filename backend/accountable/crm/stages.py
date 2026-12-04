@@ -13,8 +13,8 @@ WON = "won"
 LOST = "lost"
 
 
-def is_stage(key: str) -> bool:
-    return key in _BY_KEY
+def is_stage(key: object) -> bool:
+    return isinstance(key, str) and key in _BY_KEY
 
 
 def usual_probability(key: str) -> int:

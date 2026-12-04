@@ -163,9 +163,15 @@ function DealFields({
                 onChange={(value) => {
                   field.onChange(value)
                   // A new stage fills in its usual probability, and Won or Lost fill in today's close date.
+                  // Choosing the deal's own stage again puts back what it had.
                   const key = value as StageKey
+                  if (deal && key === deal.stage) {
+                    form.setValue('probability', String(deal.probability))
+                    form.setValue('close_date', deal.close_date)
+                    return
+                  }
                   form.setValue('probability', String(usualProbability(key)))
-                  if (!isOpen(key) && key !== deal?.stage) form.setValue('close_date', todayISO())
+                  if (!isOpen(key)) form.setValue('close_date', todayISO())
                 }}
                 onBlur={field.onBlur}
                 ref={field.ref}

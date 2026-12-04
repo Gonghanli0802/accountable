@@ -43,6 +43,10 @@ describe('deleteMessage', () => {
     expect(deleteMessage(preview('contact', 'Ana')).button).toBe('Delete contact')
     expect(deleteMessage(preview('deal', 'Pilot')).button).toBe('Delete deal')
     expect(deleteMessage(preview('activity', 'Called')).button).toBe('Delete activity')
-    expect(deleteMessage(preview('activity', 'Called')).sentence).toBe('Delete this activity?')
+    expect(deleteMessage(preview('activity', 'Called')).sentence).toBe('Delete the activity "Called"?')
+    const long = 'Walked through the pilot results with the whole clinical team, then agreed next steps'
+    expect(deleteMessage(preview('activity', long)).sentence).toBe(
+      'Delete the activity "Walked through the pilot results with the whole clinical…"?',
+    )
   })
 })

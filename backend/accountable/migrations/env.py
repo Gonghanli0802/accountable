@@ -2,7 +2,7 @@
 
 from alembic import context
 
-import accountable.crm.tables  # noqa: F401  (registers the CRM tables on the metadata, for autogenerate)
+import accountable.cli  # noqa: F401  (wires in every area, which puts their tables on the metadata, for autogenerate)
 from accountable.db import get_engine, metadata
 
 url = context.config.get_main_option("sqlalchemy.url")

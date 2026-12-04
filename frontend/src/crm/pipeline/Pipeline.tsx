@@ -119,6 +119,8 @@ export function Pipeline() {
     const overCard = dealIdOf(over.id)
     let newIndex = oldIndex
     if (overCard !== null && list.includes(overCard)) newIndex = list.indexOf(overCard)
+    // Dropped on the column itself rather than a card: to the bottom, as in any other column.
+    else if (stageOfColumn(over.id) === stage) newIndex = list.length - 1
     const finalList = arrayMove(list, oldIndex, newIndex)
     const index = finalList.indexOf(id)
     const original = byId.get(id)

@@ -113,6 +113,18 @@ test('deleting a deal deletes every activity on it, stage changes included', asy
   expect(all.some((a) => activities.some((x) => x.id === a.id))).toBe(false)
 })
 
+test('Back to a deal deleted from its own page shows "Not found", not the deleted deal', async ({ page, allowProblems }) => {
+  allowProblems(/404/)
+  await page.goto('/deals')
+  await page.getByRole('link', { name: 'Multi-site expansion' }).first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Multi-site expansion')
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete deal' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Deals')
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Not found')
+})
+
 test('Cancel deletes nothing', async ({ page }) => {
   const before = await api.get<Org[]>('/organizations')
   await page.goto('/organizations')

@@ -115,7 +115,15 @@ export function Timeline({ on, showDeals }: Props) {
       )}
       <ActivityForm open={logging} onOpenChange={setLogging} on={on} />
       <ActivityForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} activity={editing ?? undefined} />
-      {deleting && <DeleteRecord kind="activity" id={deleting.id} open onOpenChange={(open) => !open && setDeleting(null)} />}
+      {deleting && (
+        <DeleteRecord
+          kind="activity"
+          id={deleting.id}
+          name={deleting.description}
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+        />
+      )}
     </section>
   )
 }

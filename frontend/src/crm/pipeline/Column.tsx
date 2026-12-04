@@ -1,7 +1,7 @@
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Plus } from 'lucide-react'
-import { usdShort } from '../../lib/money'
+import { usdShortWithCurrency } from '../../lib/money'
 import { sums } from '../board'
 import { stage as stageOf, stageInk } from '../stages'
 import type { Deal, StageKey } from '../types'
@@ -38,13 +38,13 @@ export function Column({ stage, cards, saved, today, onAdd }: Props) {
           <div>
             <div className="l">Value</div>
             <div className="v num" data-testid="column-value" title={`${total.value} USD`}>
-              {usdShort(total.value)}
+              {usdShortWithCurrency(total.value)}
             </div>
           </div>
           <div>
             <div className="l">Expected</div>
             <div className="v num" data-testid="column-expected" title={`${total.expected} USD`}>
-              {usdShort(total.expected)}
+              {usdShortWithCurrency(total.expected)}
             </div>
           </div>
         </div>
