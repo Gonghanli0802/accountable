@@ -1,0 +1,25 @@
+# Git hooks: https://lefthook.dev/configuration/
+# The pre-commit hook formats the staged files, then runs the quick checks: lint, types and
+# secrets. It skips the tests to stay fast; `npm run check` runs everything.
+
+pre-commit:
+  piped: true # one job at a time, stopping at the first that fails
+  jobs:
+    - name: format TypeScript
+      glob: '*.{ts,tsx,js,mjs,json,css,html,md,yml,yaml}'
+      run: npx prettier --write --ignore-unknown -- {staged_files}
+      stage_fixed: true
+
+    - name: format Python
+      glob: '*.py'
+      run: uv run ruff format -- {staged_files}
+      stage_fixed: true
+
+    - name: lint
+      run: npm run lint
+
+    - name: types
+      run: npm run typecheck
+
+    - name: secrets
+      run: gitleaks git --pre-commit --staged --no-banner --redact

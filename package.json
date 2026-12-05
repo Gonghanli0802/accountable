@@ -22,7 +22,8 @@
     "test:frontend": "npm --workspace frontend run test",
     "test:e2e": "playwright test",
     "seed": "uv run python -m accountable.cli seed",
-    "clear": "uv run python -m accountable.cli clear"
+    "clear": "uv run python -m accountable.cli clear",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -33,6 +34,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "lefthook": "^2.3.1",
     "prettier": "^3.10.2",
     "typescript-eslint": "^8.74.0"
   }
