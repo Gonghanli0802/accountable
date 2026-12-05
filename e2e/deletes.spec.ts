@@ -1,8 +1,22 @@
 import { api, expect, seed, test } from './fixtures'
 
-type Preview = { name: string; deletes: { deals: number; activities: number }; keeps: { contacts: number; deals: number } }
-type Org = { id: number; name: string; contacts: { id: number; name: string }[]; deals: { id: number; name: string }[] }
-type Contact = { id: number; name: string; organization_id: number | null; deals: { id: number; name: string }[] }
+type Preview = {
+  name: string
+  deletes: { deals: number; activities: number }
+  keeps: { contacts: number; deals: number }
+}
+type Org = {
+  id: number
+  name: string
+  contacts: { id: number; name: string }[]
+  deals: { id: number; name: string }[]
+}
+type Contact = {
+  id: number
+  name: string
+  organization_id: number | null
+  deals: { id: number; name: string }[]
+}
 type Deal = { id: number; name: string; contact_id: number | null }
 type Activity = { id: number; deal_id: number | null; contact_id: number | null }
 
@@ -10,13 +24,20 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 test.beforeEach(() => seed())
 
-async function findByName<T extends { id: number; name: string }>(path: string, name: string): Promise<T> {
+async function findByName<T extends { id: number; name: string }>(
+  path: string,
+  name: string,
+): Promise<T> {
   const list = await api.get<T[]>(path)
   return list.find((r) => r.name === name)!
 }
 
-test('deleting an organization deletes its deals and their activities, and keeps its contacts', async ({ page }) => {
-  const org = await api.get<Org>(`/organizations/${(await findByName<Org>('/organizations', 'Lakeside Cardiac Rehab')).id}`)
+test('deleting an organization deletes its deals and their activities, and keeps its contacts', async ({
+  page,
+}) => {
+  const org = await api.get<Org>(
+    `/organizations/${(await findByName<Org>('/organizations', 'Lakeside Cardiac Rehab')).id}`,
+  )
   const preview = await api.get<Preview>(`/organizations/${org.id}/delete-preview`)
   expect(preview.deletes.deals).toBe(2)
   expect(preview.keeps.contacts).toBe(3)
@@ -51,14 +72,20 @@ test('deleting an organization deletes its deals and their activities, and keeps
   await page.getByRole('button', { name: 'Edit Dana Whitfield' }).click()
   const form = page.getByRole('dialog')
   await form.getByRole('button', { name: 'Save' }).click()
-  await expect(form.getByLabel('Organization', { exact: true })).toHaveAccessibleDescription('Choose an organization')
+  await expect(form.getByLabel('Organization', { exact: true })).toHaveAccessibleDescription(
+    'Choose an organization',
+  )
   await page.keyboard.press('Escape')
   await page.goto(`/contacts/${org.contacts[0].id}`)
   await expect(page.getByRole('region', { name: 'Details' })).toContainText('No organization')
 })
 
-test('deleting a contact deletes their own activities and keeps their deals with no main contact', async ({ page }) => {
-  const contact = await api.get<Contact>(`/contacts/${(await findByName<Contact>('/contacts', 'Dana Whitfield')).id}`)
+test('deleting a contact deletes their own activities and keeps their deals with no main contact', async ({
+  page,
+}) => {
+  const contact = await api.get<Contact>(
+    `/contacts/${(await findByName<Contact>('/contacts', 'Dana Whitfield')).id}`,
+  )
   const preview = await api.get<Preview>(`/contacts/${contact.id}/delete-preview`)
   expect(preview.keeps.deals).toBe(1)
   const before = await api.get<Activity[]>('/activities')
@@ -113,7 +140,10 @@ test('deleting a deal deletes every activity on it, stage changes included', asy
   expect(all.some((a) => activities.some((x) => x.id === a.id))).toBe(false)
 })
 
-test('Back to a deal deleted from its own page shows "Not found", not the deleted deal', async ({ page, allowProblems }) => {
+test('Back to a deal deleted from its own page shows "Not found", not the deleted deal', async ({
+  page,
+  allowProblems,
+}) => {
   allowProblems(/404/)
   await page.goto('/deals')
   await page.getByRole('link', { name: 'Multi-site expansion' }).first().click()

@@ -2,10 +2,11 @@
 
 from typing import Any
 
-from sqlalchemy import Connection, func, insert, select, update as sql_update
+from sqlalchemy import Connection, func, select
+from sqlalchemy import update as sql_update
 
 from accountable import clock
-from accountable.crm.records import exists, fetch, merged
+from accountable.crm.records import exists, fetch, insert_row, merged
 from accountable.crm.schemas import ContactIn
 from accountable.crm.tables import contacts, deals, organizations
 from accountable.errors import FieldErrors, NotFound, validate
@@ -63,7 +64,7 @@ def create(conn: Connection, data: dict[str, Any]) -> dict[str, Any]:
     values = validate(ContactIn, data).model_dump()
     _check_links(conn, values)
     now = clock.now()
-    new_id = conn.execute(insert(contacts).values(**values, created_at=now, updated_at=now)).inserted_primary_key[0]
+    new_id = insert_row(conn, contacts, **values, created_at=now, updated_at=now)
     return get(conn, new_id)
 
 
@@ -71,7 +72,11 @@ def update(conn: Connection, contact_id: int, changes: dict[str, Any]) -> dict[s
     current = fetch(conn, contacts, contact_id, what="Contact")
     values = validate(ContactIn, merged(current, changes, FIELDS)).model_dump()
     _check_links(conn, values)
-    conn.execute(sql_update(contacts).where(contacts.c.id == contact_id).values(**values, updated_at=clock.now()))
+    conn.execute(
+        sql_update(contacts)
+        .where(contacts.c.id == contact_id)
+        .values(**values, updated_at=clock.now())
+    )
     return get(conn, contact_id)
 
 

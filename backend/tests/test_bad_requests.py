@@ -15,16 +15,34 @@ TOO_BIG = 10**20  # More than SQLite can store in an id.
 @pytest.fixture
 def records(client):
     org = client.post("/api/organizations", json={"name": "Lakeside"}).json()
-    contact = client.post("/api/contacts", json={"name": "Ana", "email": "ana@example.org", "organization_id": org["id"]}).json()
+    contact = client.post(
+        "/api/contacts",
+        json={"name": "Ana", "email": "ana@example.org", "organization_id": org["id"]},
+    ).json()
     deal = client.post(
         "/api/deals",
-        json={"name": "Pilot", "organization_id": org["id"], "contact_id": contact["id"], "value": 40000,
-              "close_date": "2027-03-01", "stage": "demo", "probability": 45},
+        json={
+            "name": "Pilot",
+            "organization_id": org["id"],
+            "contact_id": contact["id"],
+            "value": 40000,
+            "close_date": "2027-03-01",
+            "stage": "demo",
+            "probability": 45,
+        },
     ).json()
-    return dict(org=org, contact=contact, deal=deal)
+    return {"org": org, "contact": contact, "deal": deal}
 
 
-@pytest.mark.parametrize("path", ["/api/deals/{n}", "/api/contacts/{n}", "/api/organizations/{n}", "/api/deals/{n}/delete-preview"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/deals/{n}",
+        "/api/contacts/{n}",
+        "/api/organizations/{n}",
+        "/api/deals/{n}/delete-preview",
+    ],
+)
 @pytest.mark.parametrize("n", [TOO_BIG, 0, -1])
 def test_an_id_no_record_could_have_is_not_found(client, path, n):
     response = client.get(path.format(n=n))
@@ -32,14 +50,23 @@ def test_an_id_no_record_could_have_is_not_found(client, path, n):
 
 
 def test_too_big_ids_in_a_request_are_field_errors(client, records):
-    deal = {"name": "X", "contact_id": records["contact"]["id"], "value": 1, "close_date": "2027-01-01"}
+    deal = {
+        "name": "X",
+        "contact_id": records["contact"]["id"],
+        "value": 1,
+        "close_date": "2027-01-01",
+    }
     response = client.post("/api/deals", json={**deal, "organization_id": TOO_BIG})
     assert response.status_code == 422
     assert response.json()["errors"] == {"organization_id": "Choose an organization"}
 
     activity = {"type": "note", "description": "Hi", "occurred_at": "2026-12-01T10:00"}
-    assert client.post("/api/activities", json={**activity, "deal_id": TOO_BIG}).json()["errors"] == {"deal_id": "Choose a deal"}
-    assert client.post("/api/activities", json={**activity, "contact_id": TOO_BIG}).json()["errors"] == {"contact_id": "Choose a contact"}
+    assert client.post("/api/activities", json={**activity, "deal_id": TOO_BIG}).json()[
+        "errors"
+    ] == {"deal_id": "Choose a deal"}
+    assert client.post("/api/activities", json={**activity, "contact_id": TOO_BIG}).json()[
+        "errors"
+    ] == {"contact_id": "Choose a contact"}
 
     response = client.get(f"/api/activities?deal_id={TOO_BIG}")
     assert response.status_code == 422
@@ -59,8 +86,14 @@ def test_an_edit_must_name_a_real_stage(client, records, stage):
 def test_a_new_deal_with_no_stage_still_starts_at_intro_call(client, records):
     response = client.post(
         "/api/deals",
-        json={"name": "New", "organization_id": records["org"]["id"], "contact_id": records["contact"]["id"],
-              "value": 1, "close_date": "2027-01-01", "stage": ""},
+        json={
+            "name": "New",
+            "organization_id": records["org"]["id"],
+            "contact_id": records["contact"]["id"],
+            "value": 1,
+            "close_date": "2027-01-01",
+            "stage": "",
+        },
     )
     assert response.status_code == 201
     assert response.json()["stage"] == "intro_call"
@@ -70,8 +103,13 @@ def test_a_new_deal_with_no_stage_still_starts_at_intro_call(client, records):
 def test_a_malformed_number_gets_the_usual_message(client, records, value):
     response = client.post(
         "/api/deals",
-        json={"name": "X", "organization_id": records["org"]["id"], "contact_id": records["contact"]["id"],
-              "value": value, "close_date": "2027-01-01"},
+        json={
+            "name": "X",
+            "organization_id": records["org"]["id"],
+            "contact_id": records["contact"]["id"],
+            "value": value,
+            "close_date": "2027-01-01",
+        },
     )
     assert response.status_code == 422
     assert response.json()["errors"]["value"] == "Enter a whole number of dollars"
@@ -116,7 +154,9 @@ def test_moves_at_the_same_time_each_take_effect(engine, make, monkeypatch):
     assert errors == []
     with db.transaction() as conn:
         column = read_column(conn, "demo")
-        positions = sorted(deal["position"] for deal in deal_records.list_all(conn) if deal["stage"] == "demo")
+        positions = sorted(
+            deal["position"] for deal in deal_records.list_all(conn) if deal["stage"] == "demo"
+        )
     assert set(column[:4]) == set(movers)
     assert positions == list(range(8))
 

@@ -5,6 +5,7 @@ import {
   useReactTable,
   type ColumnDef,
   type SortingState,
+  type TableOptions,
 } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, Search } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -22,7 +23,8 @@ declare module '@tanstack/react-table' {
 
 type Props<T> = {
   data: T[]
-  columns: ColumnDef<T, any>[]
+  /** Columns made with createColumnHelper, whose value types differ from column to column. */
+  columns: TableOptions<T>['columns']
   /** The text the search box matches, for each row. */
   searchText: (row: T) => string
   searchLabel: string
@@ -41,7 +43,8 @@ type Props<T> = {
 
 /** A table with a search box over the chosen columns, sorting by heading, and row actions. */
 export function DataTable<T>(props: Props<T>) {
-  const { data, columns, searchText, searchLabel, defaultSort, empty, tools, rowKey, filter } = props
+  const { data, columns, searchText, searchLabel, defaultSort, empty, tools, rowKey, filter } =
+    props
   const [ownQuery, setOwnQuery] = useState('')
   const query = props.query ?? ownQuery
   const setQuery = props.onQueryChange ?? setOwnQuery
@@ -52,6 +55,8 @@ export function DataTable<T>(props: Props<T>) {
     return filter ? found.filter(filter) : found
   }, [data, query, searchText, filter])
 
+  // TanStack Table's functions can't be memoized by the React Compiler, which this app doesn't use.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: rows,
     columns,
@@ -83,7 +88,9 @@ export function DataTable<T>(props: Props<T>) {
         {data.length === 0 ? (
           <div className="table-empty">{empty}</div>
         ) : rows.length === 0 ? (
-          <div className="table-empty">{query.trim() ? `No matches for '${query.trim()}'` : 'No matches'}</div>
+          <div className="table-empty">
+            {query.trim() ? `No matches for '${query.trim()}'` : 'No matches'}
+          </div>
         ) : (
           <table className="table">
             <thead>
@@ -92,15 +99,27 @@ export function DataTable<T>(props: Props<T>) {
                   {group.headers.map((header) => {
                     const sorted = header.column.getIsSorted()
                     const meta = header.column.columnDef.meta
-                    const className = [meta?.right ? 'right' : '', meta?.className ?? ''].join(' ').trim() || undefined
+                    const className =
+                      [meta?.right ? 'right' : '', meta?.className ?? ''].join(' ').trim() ||
+                      undefined
                     return (
                       <th
                         key={header.id}
                         className={className}
-                        aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
+                        aria-sort={
+                          sorted === 'asc'
+                            ? 'ascending'
+                            : sorted === 'desc'
+                              ? 'descending'
+                              : undefined
+                        }
                       >
                         {header.column.getCanSort() ? (
-                          <button type="button" className="sort-button" onClick={header.column.getToggleSortingHandler()}>
+                          <button
+                            type="button"
+                            className="sort-button"
+                            onClick={header.column.getToggleSortingHandler()}
+                          >
                             {flexRender(header.column.columnDef.header, header.getContext())}
                             {sorted === 'asc' && <ArrowUp size={13} aria-hidden="true" />}
                             {sorted === 'desc' && <ArrowDown size={13} aria-hidden="true" />}
@@ -119,7 +138,9 @@ export function DataTable<T>(props: Props<T>) {
                 <tr key={row.id}>
                   {row.getVisibleCells().map((cell) => {
                     const meta = cell.column.columnDef.meta
-                    const className = [meta?.right ? 'right' : '', meta?.className ?? ''].join(' ').trim() || undefined
+                    const className =
+                      [meta?.right ? 'right' : '', meta?.className ?? ''].join(' ').trim() ||
+                      undefined
                     return (
                       <td key={cell.id} className={className}>
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}

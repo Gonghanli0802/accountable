@@ -18,6 +18,19 @@ Each change has its own folder, `docs/changes/<branch name>/`, named after its g
 
 Only read the current change's folder, the one named after the branch you're on. The other folders are the history of finished changes: their intents and plans are out of date, and `docs/spec.md` already describes what they did.
 
-## Testing
+## Checks
 
-Run `npm test` before you call a piece of work finished. It runs every test in order: backend unit tests (pytest), frontend unit tests (Vitest), then end to end (Playwright, in Chrome). It stops at the first suite that fails and exits non-zero, so it only passes if all of them pass. To run a single suite: `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`. The end-to-end tests use their own ports (8001, 5174) and database, so they're safe while `npm run dev` is running.
+Run `npm run check` before you call a piece of work finished. It stops at the first check that fails and exits non-zero, so it only passes if every check passes:
+
+- Prettier and ESLint for the TypeScript (frontend and end-to-end tests), with the recommended TypeScript, React Hooks and accessibility rules
+- ruff format and ruff check for the backend
+- No function more complex than 15 (ESLint's `complexity`, ruff's `C901`)
+- tsc for the frontend and ty for the backend
+- gitleaks over the git history and every file in the repo (the git-ignored `.env` is allowed)
+- `npm test`: backend unit tests (pytest), frontend unit tests (Vitest), then end to end (Playwright, in Chrome). The unit tests must cover at least 80% of the code (pytest: lines and branches together; Vitest: lines, statements, functions and branches each)
+
+`npm run check:quick` runs the same checks without the end-to-end tests: use it while you work. `npm run format` fixes the formatting (Prettier and ruff format).
+
+Fix what a check finds; never weaken a rule (no disabling it, no lower threshold, no ignore comment) without asking the user first.
+
+To run a single test suite: `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`. The end-to-end tests use their own ports (8001, 5174) and database, so they're safe while `npm run dev` is running.

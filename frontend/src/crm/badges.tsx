@@ -16,7 +16,11 @@ const STATUS: Record<ContactStatus, { label: string; background: string; color: 
   customer: { label: 'Customer', background: 'var(--green-tint)', color: 'var(--green-dark)' },
 }
 
-export const STATUS_LABELS: Record<ContactStatus, string> = { lead: 'Lead', qualified: 'Qualified', customer: 'Customer' }
+export const STATUS_LABELS: Record<ContactStatus, string> = {
+  lead: 'Lead',
+  qualified: 'Qualified',
+  customer: 'Customer',
+}
 
 export function StatusBadge({ status }: { status: ContactStatus }) {
   const s = STATUS[status]

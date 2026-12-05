@@ -1,0 +1,19 @@
+# gitleaks: the default rules, across every file in the repo.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Files git ignores: the local .env, and folders of installed or generated files"
+paths = [
+  '''(^|/)\.env$''',
+  '''(^|/)node_modules/''',
+  '''^\.venv/''',
+  '''^\.git/''',
+  '''(^|/)coverage/''',
+  '''^htmlcov/''',
+  '''^test-results/''',
+  '''^playwright-report/''',
+  '''(^|/)\.ruff_cache/''',
+  '''(^|/)\.pytest_cache/''',
+  '''(^|/)__pycache__/''',
+]

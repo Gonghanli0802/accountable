@@ -57,20 +57,31 @@ test('missing fields show their messages, and what was typed is kept', async ({ 
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Phone').fill('555-0100')
   await dialog.getByRole('button', { name: 'Save' }).click()
-  await expect(dialog.getByLabel('Name', { exact: true })).toHaveAccessibleDescription('Enter a name')
-  await expect(dialog.getByLabel('Email', { exact: true })).toHaveAccessibleDescription('Enter an email address')
-  await expect(dialog.getByLabel('Organization', { exact: true })).toHaveAccessibleDescription('Choose an organization')
+  await expect(dialog.getByLabel('Name', { exact: true })).toHaveAccessibleDescription(
+    'Enter a name',
+  )
+  await expect(dialog.getByLabel('Email', { exact: true })).toHaveAccessibleDescription(
+    'Enter an email address',
+  )
+  await expect(dialog.getByLabel('Organization', { exact: true })).toHaveAccessibleDescription(
+    'Choose an organization',
+  )
   await expect(dialog.getByLabel('Phone')).toHaveValue('555-0100')
   await dialog.getByLabel('Email').fill('not-an-email')
   await dialog.getByRole('button', { name: 'Save' }).click()
-  await expect(dialog.getByLabel('Email', { exact: true })).toHaveAccessibleDescription('Enter a valid email address')
+  await expect(dialog.getByLabel('Email', { exact: true })).toHaveAccessibleDescription(
+    'Enter a valid email address',
+  )
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()
 })
 
-test('the status filter shows the right rows and counts, together with the search', async ({ page }) => {
+test('the status filter shows the right rows and counts, together with the search', async ({
+  page,
+}) => {
   const contacts = await api.get<Contact[]>('/contacts')
-  const count = (list: Contact[], status?: string) => list.filter((c) => !status || c.status === status).length
+  const count = (list: Contact[], status?: string) =>
+    list.filter((c) => !status || c.status === status).length
   await page.goto('/contacts')
   const filter = page.getByRole('group', { name: 'Status' })
   await expect(filter.getByRole('button', { name: /All/ })).toContainText(String(contacts.length))
@@ -79,7 +90,9 @@ test('the status filter shows the right rows and counts, together with the searc
     ['Qualified', 'qualified'],
     ['Customer', 'customer'],
   ]) {
-    await expect(filter.getByRole('button', { name: new RegExp(label) })).toContainText(String(count(contacts, status)))
+    await expect(filter.getByRole('button', { name: new RegExp(label) })).toContainText(
+      String(count(contacts, status)),
+    )
   }
   await filter.getByRole('button', { name: /Customer/ }).click()
   await expect(page.locator('tbody tr')).toHaveCount(count(contacts, 'customer'))
@@ -88,12 +101,17 @@ test('the status filter shows the right rows and counts, together with the searc
   // Search and filter together: the counts follow the search.
   const term = 'lakeside'
   const found = contacts.filter((c) =>
-    [c.name, c.organization_name, c.job_title, c.email, c.phone].join(' ').toLowerCase().includes(term),
+    [c.name, c.organization_name, c.job_title, c.email, c.phone]
+      .join(' ')
+      .toLowerCase()
+      .includes(term),
   )
   await page.getByLabel('Search contacts').fill(term)
   await expect(page.locator('tbody tr')).toHaveCount(count(found, 'customer'))
   await expect(filter.getByRole('button', { name: /All/ })).toContainText(String(found.length))
-  await expect(filter.getByRole('button', { name: /Customer/ })).toContainText(String(count(found, 'customer')))
+  await expect(filter.getByRole('button', { name: /Customer/ })).toContainText(
+    String(count(found, 'customer')),
+  )
   await filter.getByRole('button', { name: /All/ }).click()
   await expect(page.locator('tbody tr')).toHaveCount(found.length)
 })

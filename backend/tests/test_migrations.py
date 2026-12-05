@@ -17,8 +17,12 @@ def test_upgrading_an_empty_database_creates_exactly_the_tables_in_the_metadata(
         assert set(inspector.get_table_names()) == set(metadata.tables) | {"alembic_version"}
         indexes = {i["name"] for t in metadata.tables for i in inspector.get_indexes(t)}
         assert indexes == {
-            "ix_contacts_organization_id", "ix_deals_organization_id", "ix_deals_contact_id",
-            "ix_deals_stage_position", "ix_activities_contact_id", "ix_activities_deal_id",
+            "ix_contacts_organization_id",
+            "ix_deals_organization_id",
+            "ix_deals_contact_id",
+            "ix_deals_stage_position",
+            "ix_activities_contact_id",
+            "ix_activities_deal_id",
         }
 
 

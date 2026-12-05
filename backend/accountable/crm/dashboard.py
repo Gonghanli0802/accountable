@@ -41,7 +41,9 @@ def _all_deals(conn: Connection) -> list[dict[str, Any]]:
     return [dict(row._mapping) for row in conn.execute(select(deals))]
 
 
-def figures(conn: Connection, today: date, all_deals: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def figures(
+    conn: Connection, today: date, all_deals: list[dict[str, Any]] | None = None
+) -> dict[str, Any]:
     all_deals = _all_deals(conn) if all_deals is None else all_deals
     this_month = _month(today)
     last_month = _months_back(today, 2)[0]
@@ -58,8 +60,12 @@ def figures(conn: Connection, today: date, all_deals: list[dict[str, Any]] | Non
         )
     ]
     return {
-        "revenue_won_this_month": sum(d["value"] for d in won if _month(d["close_date"]) == this_month),
-        "revenue_won_last_month": sum(d["value"] for d in won if _month(d["close_date"]) == last_month),
+        "revenue_won_this_month": sum(
+            d["value"] for d in won if _month(d["close_date"]) == this_month
+        ),
+        "revenue_won_last_month": sum(
+            d["value"] for d in won if _month(d["close_date"]) == last_month
+        ),
         "open_pipeline": sum(d["value"] for d in open_deals),
         "open_deal_count": len(open_deals),
         "expected_revenue": expected_revenue(open_deals),
@@ -68,10 +74,15 @@ def figures(conn: Connection, today: date, all_deals: list[dict[str, Any]] | Non
     }
 
 
-def months(conn: Connection, today: date, all_deals: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+def months(
+    conn: Connection, today: date, all_deals: list[dict[str, Any]] | None = None
+) -> list[dict[str, Any]]:
     """Six months of revenue won, deals won and deals lost, by close date, with zeros for empty months."""
     all_deals = _all_deals(conn) if all_deals is None else all_deals
-    rows = {m: {"month": f"{m[0]:04d}-{m[1]:02d}", "revenue_won": 0, "deals_won": 0, "deals_lost": 0} for m in _months_back(today, 6)}
+    rows: dict[tuple[int, int], dict[str, Any]] = {
+        m: {"month": f"{m[0]:04d}-{m[1]:02d}", "revenue_won": 0, "deals_won": 0, "deals_lost": 0}
+        for m in _months_back(today, 6)
+    }
     for deal in all_deals:
         row = rows.get(_month(deal["close_date"]))
         if row is None:
@@ -104,7 +115,9 @@ def funnel(conn: Connection, all_deals: list[dict[str, Any]] | None = None) -> l
                 "reached": len(reached),
                 "value": sum(d["value"] for d in reached),
                 "still_here": sum(1 for d in all_deals if d["stage"] == stage),
-                "lost_here": sum(1 for d in all_deals if d["stage"] == LOST and d["lost_at_stage"] == stage),
+                "lost_here": sum(
+                    1 for d in all_deals if d["stage"] == LOST and d["lost_at_stage"] == stage
+                ),
             }
         )
     return rows

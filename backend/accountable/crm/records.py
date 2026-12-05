@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from sqlalchemy import Connection, Row, Table, select
+from sqlalchemy import Connection, Row, Table, insert, select
 
 from accountable.errors import NotFound
 
@@ -19,13 +19,20 @@ def fetch(conn: Connection, table: Table, record_id: int, *, what: str) -> dict[
     return dict(row._mapping)
 
 
+def insert_row(conn: Connection, table: Table, **values: Any) -> int:
+    """Add one row and return its new id."""
+    return conn.execute(insert(table).values(**values).returning(table.c.id)).scalar_one()
+
+
 def exists(conn: Connection, table: Table, record_id: int | None) -> bool:
     if record_id is None:
         return False
     return conn.execute(select(table.c.id).where(table.c.id == record_id)).first() is not None
 
 
-def merged(current: dict[str, Any], changes: dict[str, Any], fields: tuple[str, ...]) -> dict[str, Any]:
+def merged(
+    current: dict[str, Any], changes: dict[str, Any], fields: tuple[str, ...]
+) -> dict[str, Any]:
     """The record as it will be saved: the stored fields with the changes laid over them."""
     if not isinstance(changes, dict):
         changes = {}

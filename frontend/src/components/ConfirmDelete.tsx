@@ -14,7 +14,16 @@ type Props = {
 }
 
 /** Shows the sentence it's given, a red button and Cancel. It knows nothing about the CRM. */
-export function ConfirmDelete({ open, onOpenChange, title, sentence, buttonLabel, onConfirm, pending, error }: Props) {
+export function ConfirmDelete({
+  open,
+  onOpenChange,
+  title,
+  sentence,
+  buttonLabel,
+  onConfirm,
+  pending,
+  error,
+}: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={title}>
       <p className="confirm-sentence">{sentence ?? 'Counting the linked records…'}</p>

@@ -21,7 +21,11 @@ type Props = {
 
 export function ActivityForm({ open, onOpenChange, activity, on }: Props) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={activity ? 'Edit activity' : 'Log activity'}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={activity ? 'Edit activity' : 'Log activity'}
+    >
       <ActivityFields activity={activity} on={on} onDone={() => onOpenChange(false)} />
     </Dialog>
   )
@@ -34,7 +38,15 @@ const TYPE_OPTIONS = [
 ]
 const STAGE_CHANGE_OPTION = [{ value: 'stage_change', label: 'Stage change' }]
 
-function ActivityFields({ activity, on, onDone }: { activity?: Activity; on?: Props['on']; onDone: () => void }) {
+function ActivityFields({
+  activity,
+  on,
+  onDone,
+}: {
+  activity?: Activity
+  on?: Props['on']
+  onDone: () => void
+}) {
   const save = useSaveActivity()
   const isStageChange = activity?.type === 'stage_change'
   const form = useForm<ActivityValues, unknown, z.output<typeof activitySchema>>({
@@ -51,10 +63,14 @@ function ActivityFields({ activity, on, onDone }: { activity?: Activity; on?: Pr
     const { type, ...rest } = values
     // A stage change keeps its type, so it isn't sent.
     const body: Record<string, unknown> = isStageChange ? rest : { type, ...rest }
-    if (!activity && on) Object.assign(body, 'contactId' in on ? { contact_id: on.contactId } : { deal_id: on.dealId })
+    if (!activity && on)
+      Object.assign(body, 'contactId' in on ? { contact_id: on.contactId } : { deal_id: on.dealId })
     save.mutate(
       { id: activity?.id, body },
-      { onSuccess: () => onDone(), onError: (error) => showServerErrors(error, form.setError, Object.keys(values)) },
+      {
+        onSuccess: () => onDone(),
+        onError: (error) => showServerErrors(error, form.setError, Object.keys(values)),
+      },
     )
   })
   return (
@@ -84,9 +100,14 @@ function ActivityFields({ activity, on, onDone }: { activity?: Activity; on?: Pr
         </Field>
       </div>
       <Field id="activity-description" label="Description" error={errors.description?.message}>
-        <textarea className="input" rows={4} autoFocus {...form.register('description')} />
+        <textarea className="input" rows={4} data-autofocus {...form.register('description')} />
       </Field>
-      <Field id="activity-follow-up" label="Follow-up date" optional error={errors.follow_up_date?.message}>
+      <Field
+        id="activity-follow-up"
+        label="Follow-up date"
+        optional
+        error={errors.follow_up_date?.message}
+      >
         <input className="input" type="date" {...form.register('follow_up_date')} />
       </Field>
       <FormFooter error={errors.root?.server?.message} pending={save.isPending} onCancel={onDone} />

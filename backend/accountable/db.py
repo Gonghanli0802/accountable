@@ -1,7 +1,7 @@
 """The shared metadata, the engine and transactions."""
 
 import threading
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 
 from sqlalchemy import Connection, Engine, MetaData, create_engine, event
@@ -48,7 +48,7 @@ _sqlite_lock = threading.RLock()
 
 
 @contextmanager
-def transaction(url: str | None = None) -> Iterator[Connection]:
+def transaction(url: str | None = None) -> Generator[Connection]:
     """A connection inside a transaction: committed on success, rolled back on error."""
     engine = get_engine(url)
     if engine.dialect.name != "sqlite":

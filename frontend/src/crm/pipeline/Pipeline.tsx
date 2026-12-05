@@ -33,8 +33,10 @@ import { StageStrip } from './StageStrip'
 
 type Layout = Record<StageKey, number[]>
 
-const dealIdOf = (id: UniqueIdentifier) => (String(id).startsWith('deal-') ? Number(String(id).slice(5)) : null)
-const stageOfColumn = (id: UniqueIdentifier) => (String(id).startsWith('column-') ? (String(id).slice(7) as StageKey) : null)
+const dealIdOf = (id: UniqueIdentifier) =>
+  String(id).startsWith('deal-') ? Number(String(id).slice(5)) : null
+const stageOfColumn = (id: UniqueIdentifier) =>
+  String(id).startsWith('column-') ? (String(id).slice(7) as StageKey) : null
 
 /** Prefer the card under the pointer, then the column under it, so an empty column takes drops too. */
 const collisions: CollisionDetection = (args) => {
@@ -71,11 +73,13 @@ export function Pipeline() {
   const columns = useMemo(() => groupByStage(deals.data ?? []), [deals.data])
   const byId = useMemo(() => new Map((deals.data ?? []).map((d) => [d.id, d])), [deals.data])
   const savedLayout = useMemo(
-    () => Object.fromEntries(STAGE_KEYS.map((key) => [key, columns[key].map((d) => d.id)])) as Layout,
+    () =>
+      Object.fromEntries(STAGE_KEYS.map((key) => [key, columns[key].map((d) => d.id)])) as Layout,
     [columns],
   )
   const layout = dragLayout ?? savedLayout
-  const stageHolding = (id: number, from: Layout) => STAGE_KEYS.find((key) => from[key].includes(id)) ?? null
+  const stageHolding = (id: number, from: Layout) =>
+    STAGE_KEYS.find((key) => from[key].includes(id)) ?? null
 
   function onDragStart({ active }: DragStartEvent) {
     setActiveId(dealIdOf(active.id))
@@ -89,7 +93,8 @@ export function Pipeline() {
       const from = current ?? savedLayout
       const fromStage = stageHolding(id, from)
       const overCard = dealIdOf(over.id)
-      const toStage = stageOfColumn(over.id) ?? (overCard !== null ? stageHolding(overCard, from) : null)
+      const toStage =
+        stageOfColumn(over.id) ?? (overCard !== null ? stageHolding(overCard, from) : null)
       if (!fromStage || !toStage || fromStage === toStage) return current
       const target = [...from[toStage]]
       let index = target.length
@@ -124,7 +129,8 @@ export function Pipeline() {
     const finalList = arrayMove(list, oldIndex, newIndex)
     const index = finalList.indexOf(id)
     const original = byId.get(id)
-    const unchanged = original && original.stage === stage && columns[stage].findIndex((d) => d.id === id) === index
+    const unchanged =
+      original && original.stage === stage && columns[stage].findIndex((d) => d.id === id) === index
     // Update the board before clearing the drag layout, so nothing jumps back for a frame.
     if (!unchanged) move({ id, stage, index })
     finish()
@@ -139,7 +145,11 @@ export function Pipeline() {
 
   return (
     <>
-      <PageHeader title="Pipeline" subtitle="Drag cards between stages, or up and down to reorder" actions={add} />
+      <PageHeader
+        title="Pipeline"
+        subtitle="Drag cards between stages, or up and down to reorder"
+        actions={add}
+      />
       {deals.isPending ? (
         <Loading />
       ) : deals.isError ? (
@@ -161,7 +171,9 @@ export function Pipeline() {
                   <Column
                     key={stage}
                     stage={stage}
-                    cards={layout[stage].map((id) => byId.get(id)).filter((d): d is Deal => d !== undefined)}
+                    cards={layout[stage]
+                      .map((id) => byId.get(id))
+                      .filter((d): d is Deal => d !== undefined)}
                     saved={columns[stage]}
                     today={today}
                     onAdd={() => setAdding(stage)}
@@ -179,7 +191,11 @@ export function Pipeline() {
           </DndContext>
         </>
       )}
-      <DealForm open={adding !== null} onOpenChange={(open) => !open && setAdding(null)} stage={adding ?? undefined} />
+      <DealForm
+        open={adding !== null}
+        onOpenChange={(open) => !open && setAdding(null)}
+        stage={adding ?? undefined}
+      />
     </>
   )
 }

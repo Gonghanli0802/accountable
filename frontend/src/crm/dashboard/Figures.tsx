@@ -45,7 +45,9 @@ export function Figures({ figures, today }: { figures: Dashboard['figures']; tod
         <div className="v num">{overdue}</div>
         <div className="u">&nbsp;</div>
         <div className="n">
-          {overdue > 0 && figures.oldest_overdue ? `Oldest from ${formatShortDate(figures.oldest_overdue)}` : 'Nothing overdue'}
+          {overdue > 0 && figures.oldest_overdue
+            ? `Oldest from ${formatShortDate(figures.oldest_overdue)}`
+            : 'Nothing overdue'}
         </div>
       </div>
     </section>

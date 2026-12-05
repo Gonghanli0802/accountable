@@ -25,11 +25,17 @@ const BUTTON: Record<RecordKind, string> = {
 }
 
 export function deleteMessage(preview: DeletePreview): { sentence: string; button: string } {
-  const sentences = [preview.kind === 'activity' ? `Delete the activity "${shorten(preview.name)}"?` : `Delete ${preview.name}?`]
+  const sentences = [
+    preview.kind === 'activity'
+      ? `Delete the activity "${shorten(preview.name)}"?`
+      : `Delete ${preview.name}?`,
+  ]
 
   const deletes = [
     preview.deletes.deals > 0 ? plural(preview.deletes.deals, 'deal', 'deals') : null,
-    preview.deletes.activities > 0 ? plural(preview.deletes.activities, 'activity', 'activities') : null,
+    preview.deletes.activities > 0
+      ? plural(preview.deletes.activities, 'activity', 'activities')
+      : null,
   ].filter((part): part is string => part !== null)
   if (deletes.length) sentences.push(`This also deletes ${list(deletes)}.`)
 

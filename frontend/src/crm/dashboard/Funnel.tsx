@@ -16,7 +16,9 @@ export function Funnel({ counts }: { counts: FunnelCount[] }) {
     <section className="panel" aria-label="Sales funnel">
       <div className="panel-head">
         <h2>Sales funnel</h2>
-        <span className="caption">All deals, lost ones counted up to the stage they were lost at</span>
+        <span className="caption">
+          All deals, lost ones counted up to the stage they were lost at
+        </span>
       </div>
       <div className="fn">
         {bars.map((bar, i) => {
@@ -29,7 +31,10 @@ export function Funnel({ counts }: { counts: FunnelCount[] }) {
           return (
             <Fragment key={bar.stage}>
               {chip && (
-                <div className={`fn-gap${chip.biggestDrop ? ' worst' : ''}`} data-testid="funnel-chip">
+                <div
+                  className={`fn-gap${chip.biggestDrop ? ' worst' : ''}`}
+                  data-testid="funnel-chip"
+                >
                   {chip.label && <span className="fn-chip num">{chip.label}</span>}
                   {chip.biggestDrop && <span className="num">biggest drop</span>}
                 </div>
@@ -40,7 +45,11 @@ export function Funnel({ counts }: { counts: FunnelCount[] }) {
                     <button
                       type="button"
                       className="fn-bar"
-                      style={{ width: `${bar.width}%`, background: s.color, color: stageInk(bar.stage) }}
+                      style={{
+                        width: `${bar.width}%`,
+                        background: s.color,
+                        color: stageInk(bar.stage),
+                      }}
                       onClick={() => navigate('/pipeline')}
                       aria-label={`${detail}. Open the pipeline.`}
                       data-testid="funnel-bar"

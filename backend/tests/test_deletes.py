@@ -24,7 +24,9 @@ def world(conn, make):
     ana, ben, cy = (make.contact(lakeside, name=n) for n in ("Ana", "Ben", "Cy"))
     big = make.deal(ana, name="Big deal", stage="demo")
     small = make.deal(ben, name="Small deal")
-    deals.move(conn, big["id"], {"stage": "pilot_results", "index": 0})  # a stage change, linked to Ana
+    deals.move(
+        conn, big["id"], {"stage": "pilot_results", "index": 0}
+    )  # a stage change, linked to Ana
     on_big = make.activity(deal=big)
     on_small = [make.activity(deal=small), make.activity(deal=small)]
     ana_own = [make.activity(contact=ana), make.activity(contact=ana)]
@@ -32,11 +34,21 @@ def world(conn, make):
     other_contact = make.contact(other_org)
     other_deal = make.deal(other_contact)
     other_activity = make.activity(deal=other_deal)
-    return dict(
-        lakeside=lakeside, ana=ana, ben=ben, cy=cy, big=big, small=small, on_big=on_big, on_small=on_small,
-        ana_own=ana_own, other_org=other_org, other_contact=other_contact, other_deal=other_deal,
-        other_activity=other_activity,
-    )
+    return {
+        "lakeside": lakeside,
+        "ana": ana,
+        "ben": ben,
+        "cy": cy,
+        "big": big,
+        "small": small,
+        "on_big": on_big,
+        "on_small": on_small,
+        "ana_own": ana_own,
+        "other_org": other_org,
+        "other_contact": other_contact,
+        "other_deal": other_deal,
+        "other_activity": other_activity,
+    }
 
 
 def test_deleting_an_organization(conn, world):
@@ -99,8 +111,8 @@ def test_deleting_a_deal_deletes_every_activity_on_it(conn, world):
 
 def test_deleting_a_deal_keeps_its_column_tidy(conn, make):
     contact = make.contact()
-    a, b, c = (make.deal(contact, stage="demo") for _ in range(3))
-    deletes.delete(conn, "deal", b["id"])
+    _, middle, _ = (make.deal(contact, stage="demo") for _ in range(3))
+    deletes.delete(conn, "deal", middle["id"])
     positions = sorted(d["position"] for d in deals.list_all(conn) if d["stage"] == "demo")
     assert positions == [0, 1]
 
@@ -113,7 +125,11 @@ def test_an_activity_goes_on_its_own(conn, world):
 
 
 def test_a_stage_change_cant_be_deleted_or_change_type(conn, world):
-    [stage_change] = [a for a in activities.timeline(conn, deal_id=world["big"]["id"]) if a["type"] == "stage_change"]
+    [stage_change] = [
+        a
+        for a in activities.timeline(conn, deal_id=world["big"]["id"])
+        if a["type"] == "stage_change"
+    ]
     with pytest.raises(RuleBroken):
         deletes.delete(conn, "activity", stage_change["id"])
     with pytest.raises(RuleBroken):
@@ -122,11 +138,19 @@ def test_a_stage_change_cant_be_deleted_or_change_type(conn, world):
 
 
 def test_editing_a_stage_change_works_and_leaves_the_deals_stage(conn, world):
-    [stage_change] = [a for a in activities.timeline(conn, deal_id=world["big"]["id"]) if a["type"] == "stage_change"]
+    [stage_change] = [
+        a
+        for a in activities.timeline(conn, deal_id=world["big"]["id"])
+        if a["type"] == "stage_change"
+    ]
     edited = activities.update(
         conn,
         stage_change["id"],
-        {"description": "Moved after the pilot review", "occurred_at": "2026-06-14T16:00", "follow_up_date": "2026-06-20"},
+        {
+            "description": "Moved after the pilot review",
+            "occurred_at": "2026-06-14T16:00",
+            "follow_up_date": "2026-06-20",
+        },
     )
     assert edited["description"] == "Moved after the pilot review"
     assert edited["follow_up_date"].isoformat() == "2026-06-20"
@@ -154,11 +178,14 @@ def test_counts_leave_out_nothing_for_an_empty_organization(conn, make):
 def test_foreign_keys_are_on(engine):
     with engine.connect() as connection:
         assert connection.execute(text("PRAGMA foreign_keys")).scalar() == 1
-    with pytest.raises(IntegrityError):
-        with engine.begin() as connection:
-            connection.execute(
-                contacts_table.insert().values(
-                    organization_id=12345, name="Nobody", email="n@example.org", status="lead",
-                    created_at=func.now(), updated_at=func.now(),
-                )
+    with pytest.raises(IntegrityError), engine.begin() as connection:
+        connection.execute(
+            contacts_table.insert().values(
+                organization_id=12345,
+                name="Nobody",
+                email="n@example.org",
+                status="lead",
+                created_at=func.now(),
+                updated_at=func.now(),
             )
+        )

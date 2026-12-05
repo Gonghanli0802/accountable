@@ -12,7 +12,14 @@ type Deal = {
 }
 type Contact = { id: number; status: string }
 
-const OPEN = ['intro_call', 'follow_up_intro_call', 'demo', 'pilot_planning_pricing', 'pilot_results', 'procurement_contracting']
+const OPEN = [
+  'intro_call',
+  'follow_up_intro_call',
+  'demo',
+  'pilot_planning_pricing',
+  'pilot_results',
+  'procurement_contracting',
+]
 
 test.beforeEach(() => seed())
 
@@ -28,7 +35,12 @@ async function dealNamed(name: string) {
   return (await api.get<Deal[]>('/deals')).find((d) => d.name === name)!
 }
 
-async function addDealIn(page: Page, columnName: string, name: string, contact: { org: string; person: string }) {
+async function addDealIn(
+  page: Page,
+  columnName: string,
+  name: string,
+  contact: { org: string; person: string },
+) {
   await column(page, columnName).getByRole('button', { name: 'Add deal' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Name').fill(name)
@@ -37,34 +49,47 @@ async function addDealIn(page: Page, columnName: string, name: string, contact: 
   await dialog.getByLabel('Main contact').click()
   await page.getByRole('option', { name: contact.person, exact: true }).click()
   await dialog.getByLabel('Value (USD)').fill('10000')
-  if (!(await dialog.getByLabel('Close date').inputValue())) await dialog.getByLabel('Close date').fill('2027-06-30')
+  if (!(await dialog.getByLabel('Close date').inputValue()))
+    await dialog.getByLabel('Close date').fill('2027-06-30')
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toBeHidden()
 }
 
-test('the board shows eight columns that scroll sideways, while the page doesn’t', async ({ page }) => {
+test('the board shows eight columns that scroll sideways, while the page doesn’t', async ({
+  page,
+}) => {
   await page.goto('/pipeline')
   await expect(page.locator('section.col')).toHaveCount(8)
-  const widths = await page.locator('section.col').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width))
+  const widths = await page
+    .locator('section.col')
+    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width))
   expect(widths.every((w) => w === 280)).toBe(true)
-  const pageScroll = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  const pageScroll = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  )
   expect(pageScroll).toBeLessThanOrEqual(0)
   const board = await page.locator('.board-wrap').evaluate((el) => el.scrollWidth > el.clientWidth)
   expect(board).toBe(true)
 
   const deals = await api.get<Deal[]>('/deals')
   const open = deals.filter((d) => OPEN.includes(d.stage))
-  await expect(page.getByTestId('open-pipeline')).toHaveText(usd(open.reduce((t, d) => t + d.value, 0)))
+  await expect(page.getByTestId('open-pipeline')).toHaveText(
+    usd(open.reduce((t, d) => t + d.value, 0)),
+  )
   await expect(page.getByTestId('expected-revenue')).toHaveText(
     usd(open.reduce((t, d) => t + (d.value * d.probability) / 100, 0)),
   )
   await expect(card(page, 'Survivorship program pilot')).toContainText('(set by hand)')
 })
 
-test('dragging a card to another column updates its stage and probability, in the Deals table too', async ({ page }) => {
+test('dragging a card to another column updates its stage and probability, in the Deals table too', async ({
+  page,
+}) => {
   await page.goto('/pipeline')
   await dragCard(page, card(page, 'Member wellness platform'), column(page, 'Demo'))
-  await expect(column(page, 'Demo').getByTestId('deal-card').filter({ hasText: 'Member wellness platform' })).toBeVisible()
+  await expect(
+    column(page, 'Demo').getByTestId('deal-card').filter({ hasText: 'Member wellness platform' }),
+  ).toBeVisible()
   await expect(page.getByText('Moved to Demo')).toBeVisible()
   await expect(card(page, 'Member wellness platform')).toContainText('20%')
   const deal = await dealNamed('Member wellness platform')
@@ -78,25 +103,37 @@ test('dragging a card to another column updates its stage and probability, in th
 test.describe('on a wide screen, with every column in view', () => {
   test.use({ viewport: { width: 2560, height: 1000 } })
 
-  test('dragging to Won sets the close date to today and makes the main contact a customer', async ({ page }) => {
+  test('dragging to Won sets the close date to today and makes the main contact a customer', async ({
+    page,
+  }) => {
     const before = await dealNamed('Class attendance tracking')
     expect((await api.get<Contact>(`/contacts/${before.contact_id}`)).status).not.toBe('customer')
     await page.goto('/pipeline')
     await dragCard(page, card(page, 'Class attendance tracking'), column(page, 'Won'), 'top')
-    await expect(column(page, 'Won').getByTestId('deal-card').filter({ hasText: 'Class attendance tracking' })).toBeVisible()
+    await expect(
+      column(page, 'Won').getByTestId('deal-card').filter({ hasText: 'Class attendance tracking' }),
+    ).toBeVisible()
     await expect(page.getByText('Moved to Won')).toBeVisible()
-    await expect.poll(async () => (await dealNamed('Class attendance tracking')).close_date).toBe(todayISO())
+    await expect
+      .poll(async () => (await dealNamed('Class attendance tracking')).close_date)
+      .toBe(todayISO())
     expect((await api.get<Contact>(`/contacts/${before.contact_id}`)).status).toBe('customer')
   })
 
   test('dragging to Lost shows "Lost at …" on the deal’s page', async ({ page }) => {
     await page.goto('/pipeline')
     await dragCard(page, card(page, 'Survivorship program pilot'), column(page, 'Lost'))
-    await expect(column(page, 'Lost').getByTestId('deal-card').filter({ hasText: 'Survivorship program pilot' })).toBeVisible()
+    await expect(
+      column(page, 'Lost')
+        .getByTestId('deal-card')
+        .filter({ hasText: 'Survivorship program pilot' }),
+    ).toBeVisible()
     await expect(page.getByText('Moved to Lost')).toBeVisible()
     await card(page, 'Survivorship program pilot').click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Survivorship program pilot')
-    await expect(page.getByRole('region', { name: 'Details' })).toContainText('Lost at Pilot Planning & Pricing')
+    await expect(page.getByRole('region', { name: 'Details' })).toContainText(
+      'Lost at Pilot Planning & Pricing',
+    )
   })
 
   test('cards dropped higher in their own column, and in the middle of another, are still there after a refresh', async ({
@@ -115,16 +152,22 @@ test.describe('on a wide screen, with every column in view', () => {
     const lost = await cardNames(page, 'Lost')
     const nowWon = await cardNames(page, 'Won')
     await dragCard(page, card(page, lost[0]), card(page, nowWon[1]), 'top')
-    await expect.poll(() => cardNames(page, 'Won')).toEqual([nowWon[0], lost[0], ...nowWon.slice(1)])
+    await expect
+      .poll(() => cardNames(page, 'Won'))
+      .toEqual([nowWon[0], lost[0], ...nowWon.slice(1)])
     await expect(page.getByText('Moved to Won')).toBeVisible()
 
     await page.reload()
-    await expect.poll(() => cardNames(page, 'Won')).toEqual([nowWon[0], lost[0], ...nowWon.slice(1)])
+    await expect
+      .poll(() => cardNames(page, 'Won'))
+      .toEqual([nowWon[0], lost[0], ...nowWon.slice(1)])
     await expect.poll(() => cardNames(page, 'Lost')).toEqual(lost.slice(1))
   })
 })
 
-test('the board’s and the column’s totals change before the move’s reply arrives', async ({ page }) => {
+test('the board’s and the column’s totals change before the move’s reply arrives', async ({
+  page,
+}) => {
   let release: () => void = () => {}
   const held = new Promise<void>((resolve) => (release = resolve))
   await page.route('**/api/deals/*/move', async (route) => {
@@ -148,10 +191,15 @@ test('the board’s and the column’s totals change before the move’s reply a
   expect((await dealNamed('Member wellness platform')).stage).toBe('intro_call')
   release()
   await expect(page.getByText('Moved to Pilot & Results')).toBeVisible()
-  await expect.poll(async () => (await dealNamed('Member wellness platform')).stage).toBe('pilot_results')
+  await expect
+    .poll(async () => (await dealNamed('Member wellness platform')).stage)
+    .toBe('pilot_results')
 })
 
-test('a move the server refuses puts the card back and shows an error', async ({ page, allowProblems }) => {
+test('a move the server refuses puts the card back and shows an error', async ({
+  page,
+  allowProblems,
+}) => {
   allowProblems(/409/)
   await page.route('**/api/deals/*/move', (route) =>
     route.fulfill({
@@ -163,7 +211,11 @@ test('a move the server refuses puts the card back and shows an error', async ({
   await page.goto('/pipeline')
   await dragCard(page, card(page, 'Member wellness platform'), column(page, 'Demo'))
   await expect(page.getByText('This deal can’t move right now.')).toBeVisible()
-  await expect(column(page, 'Intro Call').getByTestId('deal-card').filter({ hasText: 'Member wellness platform' })).toBeVisible()
+  await expect(
+    column(page, 'Intro Call')
+      .getByTestId('deal-card')
+      .filter({ hasText: 'Member wellness platform' }),
+  ).toBeVisible()
   await expect(column(page, 'Demo').getByTestId('deal-card')).toHaveCount(1)
   expect((await dealNamed('Member wellness platform')).stage).toBe('intro_call')
 })
@@ -180,7 +232,9 @@ test('a deal added in a column starts at that stage, at the top', async ({ page 
 
 test('late deals show "Late"', async ({ page }) => {
   const today = todayISO()
-  const late = (await api.get<Deal[]>('/deals')).filter((d) => OPEN.includes(d.stage) && d.close_date < today)
+  const late = (await api.get<Deal[]>('/deals')).filter(
+    (d) => OPEN.includes(d.stage) && d.close_date < today,
+  )
   await page.goto('/pipeline')
   await expect(page.getByTestId('deal-card').filter({ hasText: 'Late' })).toHaveCount(late.length)
   for (const d of late) await expect(card(page, d.name).locator('.late-badge')).toHaveText('Late')
@@ -196,10 +250,14 @@ test('a keyboard drag works', async ({ page }) => {
   await expect(column(page, 'Follow-up Intro Call').locator('.card.dragging')).toBeVisible()
   await page.keyboard.press('Space')
   await expect(
-    column(page, 'Follow-up Intro Call').getByTestId('deal-card').filter({ hasText: 'Member wellness platform' }),
+    column(page, 'Follow-up Intro Call')
+      .getByTestId('deal-card')
+      .filter({ hasText: 'Member wellness platform' }),
   ).toBeVisible()
   await expect(page.getByText('Moved to Follow-up Intro Call')).toBeVisible()
-  await expect.poll(async () => (await dealNamed('Member wellness platform')).stage).toBe('follow_up_intro_call')
+  await expect
+    .poll(async () => (await dealNamed('Member wellness platform')).stage)
+    .toBe('follow_up_intro_call')
 
   // Escape cancels a lift.
   await card(page, 'Member wellness platform').focus()
@@ -210,7 +268,9 @@ test('a keyboard drag works', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(page.locator('.card.dragging')).toHaveCount(0)
   await expect(
-    column(page, 'Follow-up Intro Call').getByTestId('deal-card').filter({ hasText: 'Member wellness platform' }),
+    column(page, 'Follow-up Intro Call')
+      .getByTestId('deal-card')
+      .filter({ hasText: 'Member wellness platform' }),
   ).toBeVisible()
 
   // Enter opens the deal.

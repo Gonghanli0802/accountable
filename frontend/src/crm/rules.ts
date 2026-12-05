@@ -9,14 +9,20 @@ export function isLate(deal: { stage: StageKey; close_date: string }, today: str
 }
 
 /** An overdue follow-up is not done, with a follow-up date before today. */
-export function isOverdue(activity: { follow_up_date: string | null; done: boolean }, today: string): boolean {
+export function isOverdue(
+  activity: { follow_up_date: string | null; done: boolean },
+  today: string,
+): boolean {
   return !activity.done && activity.follow_up_date !== null && activity.follow_up_date < today
 }
 
 export type FollowUpGroup = 'overdue' | 'today' | 'coming_up'
 
 /** Where a follow-up shows on the dashboard, or null when it doesn't. */
-export function followUpGroup(activity: { follow_up_date: string | null; done: boolean }, today: string): FollowUpGroup | null {
+export function followUpGroup(
+  activity: { follow_up_date: string | null; done: boolean },
+  today: string,
+): FollowUpGroup | null {
   const due = activity.follow_up_date
   if (activity.done || due === null) return null
   if (due < today) return 'overdue'

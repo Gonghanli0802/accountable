@@ -24,7 +24,11 @@ export function Organization() {
 
   if (organization.isPending) return <Loading />
   if (organization.isError)
-    return isNotFound(organization.error) ? <RecordNotFound table="Organizations" to="/organizations" /> : <LoadError />
+    return isNotFound(organization.error) ? (
+      <RecordNotFound table="Organizations" to="/organizations" />
+    ) : (
+      <LoadError />
+    )
   const org = organization.data
 
   return (
@@ -51,7 +55,13 @@ export function Organization() {
           </div>
           <dl className="details">
             <dt>Website</dt>
-            <dd>{org.website ? <WebsiteLink url={org.website} /> : <span className="secondary">None</span>}</dd>
+            <dd>
+              {org.website ? (
+                <WebsiteLink url={org.website} />
+              ) : (
+                <span className="secondary">None</span>
+              )}
+            </dd>
             <dt>Industry</dt>
             <dd>{org.industry ?? <span className="secondary">None</span>}</dd>
             <dt>Notes</dt>

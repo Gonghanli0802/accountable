@@ -1,9 +1,29 @@
 import { api, expect, seed, test, todayISO, uid, type Page } from './fixtures'
 
-type Deal = { id: number; name: string; stage: string; value: number; probability: number; close_date: string }
-type Activity = { id: number; description: string; follow_up_date: string | null; done: boolean; contact_id: number | null }
+type Deal = {
+  id: number
+  name: string
+  stage: string
+  value: number
+  probability: number
+  close_date: string
+}
+type Activity = {
+  id: number
+  description: string
+  follow_up_date: string | null
+  done: boolean
+  contact_id: number | null
+}
 
-const OPEN = ['intro_call', 'follow_up_intro_call', 'demo', 'pilot_planning_pricing', 'pilot_results', 'procurement_contracting']
+const OPEN = [
+  'intro_call',
+  'follow_up_intro_call',
+  'demo',
+  'pilot_planning_pricing',
+  'pilot_results',
+  'procurement_contracting',
+]
 const bare = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`
 
 test.beforeEach(() => seed())
@@ -15,11 +35,15 @@ async function expectedFigures() {
   const month = today.slice(0, 7)
   const open = deals.filter((d) => OPEN.includes(d.stage))
   return {
-    revenueWon: deals.filter((d) => d.stage === 'won' && d.close_date.startsWith(month)).reduce((t, d) => t + d.value, 0),
+    revenueWon: deals
+      .filter((d) => d.stage === 'won' && d.close_date.startsWith(month))
+      .reduce((t, d) => t + d.value, 0),
     openPipeline: open.reduce((t, d) => t + d.value, 0),
     expected: Math.round(open.reduce((t, d) => t + d.value * d.probability, 0) / 100),
     openCount: open.length,
-    overdue: activities.filter((a) => !a.done && a.follow_up_date !== null && a.follow_up_date < today).length,
+    overdue: activities.filter(
+      (a) => !a.done && a.follow_up_date !== null && a.follow_up_date < today,
+    ).length,
   }
 }
 
@@ -28,12 +52,16 @@ const figure = (page: Page, id: string) => page.getByTestId(`figure-${id}`).loca
 test('the four figures match totals worked out from the data', async ({ page }) => {
   const want = await expectedFigures()
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Good (morning|afternoon|evening)$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    /^Good (morning|afternoon|evening)$/,
+  )
   await expect(figure(page, 'revenue-won')).toHaveText(bare(want.revenueWon))
   await expect(figure(page, 'open-pipeline')).toHaveText(bare(want.openPipeline))
   await expect(figure(page, 'expected-revenue')).toHaveText(bare(want.expected))
   await expect(figure(page, 'overdue')).toHaveText(String(want.overdue))
-  await expect(page.getByTestId('figure-open-pipeline')).toContainText(`${want.openCount} open deals`)
+  await expect(page.getByTestId('figure-open-pipeline')).toContainText(
+    `${want.openCount} open deals`,
+  )
   await expect(page.getByTestId('figure-overdue')).toHaveClass(/alert/)
   await expect(page.getByTestId('figure-revenue-won')).toContainText('USD')
 })
@@ -50,13 +78,17 @@ test('moving a deal to Won raises revenue won this month by its value', async ({
   await expect(figure(page, 'open-pipeline')).toHaveText(bare(before.openPipeline - deal.value))
 })
 
-test('a new follow-up due tomorrow appears under "Coming up", and marking one done removes it', async ({ page }) => {
+test('a new follow-up due tomorrow appears under "Coming up", and marking one done removes it', async ({
+  page,
+}) => {
   const text = `Send the onboarding checklist ${uid()}`
   const tomorrow = new Date()
   tomorrow.setDate(tomorrow.getDate() + 1)
   const pad = (n: number) => String(n).padStart(2, '0')
   const due = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}`
-  const contact = (await api.get<{ id: number; name: string }[]>('/contacts')).find((c) => c.name === 'Sofia Alvarez')!
+  const contact = (await api.get<{ id: number; name: string }[]>('/contacts')).find(
+    (c) => c.name === 'Sofia Alvarez',
+  )!
 
   await page.goto(`/contacts/${contact.id}`)
   await page.getByRole('button', { name: 'Log activity' }).click()
@@ -82,7 +114,9 @@ test('a new follow-up due tomorrow appears under "Coming up", and marking one do
   await expect(entry).toContainText('Done')
 })
 
-test('the funnel and both charts are there, and hovering a chart shows a figure in USD', async ({ page }) => {
+test('the funnel and both charts are there, and hovering a chart shows a figure in USD', async ({
+  page,
+}) => {
   await page.goto('/')
   await expect(page.getByTestId('funnel-bar')).toHaveCount(7)
   await expect(page.getByTestId('funnel-bar').first()).toContainText('Intro Call')
@@ -115,7 +149,9 @@ test('clicking the funnel opens the Pipeline', async ({ page }) => {
 
 test('recent activity shows the newest entry first', async ({ page }) => {
   const text = `Quick call about invoices ${uid()}`
-  const contact = (await api.get<{ id: number; name: string }[]>('/contacts')).find((c) => c.name === 'Owen Fletcher')!
+  const contact = (await api.get<{ id: number; name: string }[]>('/contacts')).find(
+    (c) => c.name === 'Owen Fletcher',
+  )!
   await page.goto(`/contacts/${contact.id}`)
   await page.getByRole('button', { name: 'Log activity' }).click()
   await page.getByRole('dialog').getByLabel('Description').fill(text)

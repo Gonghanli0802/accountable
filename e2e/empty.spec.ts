@@ -11,11 +11,19 @@ test('after clear, every screen loads with its empty state', async ({ page }) =>
     await expect(page.getByTestId(`figure-${id}`).locator('.v')).toHaveText('$0')
   }
   await expect(page.getByTestId('figure-overdue').locator('.v')).toHaveText('0')
-  await expect(page.getByRole('region', { name: 'Revenue won' })).toContainText('No deals won in the last six months')
-  await expect(page.getByRole('region', { name: 'Revenue won' }).locator('.recharts-surface')).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Deals won and lost' }).locator('.recharts-surface')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Revenue won' })).toContainText(
+    'No deals won in the last six months',
+  )
+  await expect(
+    page.getByRole('region', { name: 'Revenue won' }).locator('.recharts-surface'),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'Deals won and lost' }).locator('.recharts-surface'),
+  ).toBeVisible()
   await expect(page.getByRole('region', { name: 'Follow-ups' })).toContainText('No follow-ups due')
-  await expect(page.getByRole('region', { name: 'Recent activity' })).toContainText('No activity yet')
+  await expect(page.getByRole('region', { name: 'Recent activity' })).toContainText(
+    'No activity yet',
+  )
   await expect(page.getByTestId('funnel-bar')).toHaveCount(7)
 
   for (const [path, message, button] of [
@@ -65,7 +73,10 @@ test('an organization, a contact, a deal and an activity can be added from empty
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toBeHidden()
 
-  await page.getByRole('region', { name: 'Deals' }).getByRole('link', { name: 'Starter license' }).click()
+  await page
+    .getByRole('region', { name: 'Deals' })
+    .getByRole('link', { name: 'Starter license' })
+    .click()
   await expect(page.getByRole('region', { name: 'Timeline' })).toContainText('No activity yet')
   await page.getByRole('button', { name: 'Log activity' }).click()
   dialog = page.getByRole('dialog')

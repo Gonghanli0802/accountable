@@ -49,7 +49,10 @@ export function Column({ stage, cards, saved, today, onAdd }: Props) {
           </div>
         </div>
       </header>
-      <SortableContext items={cards.map((d) => cardId(d.id))} strategy={verticalListSortingStrategy}>
+      <SortableContext
+        items={cards.map((d) => cardId(d.id))}
+        strategy={verticalListSortingStrategy}
+      >
         <div className="col-cards">
           {cards.length === 0 && <p className="col-empty">No deals</p>}
           {cards.map((deal) => (

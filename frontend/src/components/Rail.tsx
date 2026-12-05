@@ -13,7 +13,8 @@ export type RailItem = {
 
 function RailLink({ item }: { item: RailItem }) {
   // A section stays current on its record pages: /organizations/12 keeps Orgs lit.
-  const active = useMatch({ path: item.to === '/' ? '/' : `${item.to}/*`, end: item.to === '/' }) !== null
+  const active =
+    useMatch({ path: item.to === '/' ? '/' : `${item.to}/*`, end: item.to === '/' }) !== null
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>

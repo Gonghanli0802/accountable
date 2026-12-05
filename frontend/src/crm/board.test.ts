@@ -1,12 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { applyMove, groupByStage, sums, totals } from './board'
+import { applyMove, expectedRevenue, groupByStage, sums, totals } from './board'
 import type { StageKey } from './types'
 
-type D = { id: number; name: string; stage: StageKey; position: number; probability: number; close_date: string; value: number }
+type D = {
+  id: number
+  name: string
+  stage: StageKey
+  position: number
+  probability: number
+  close_date: string
+  value: number
+}
 
 let nextId = 1
 function deal(name: string, stage: StageKey, position: number, extra: Partial<D> = {}): D {
-  return { id: nextId++, name, stage, position, probability: 20, close_date: '2026-12-31', value: 1000, ...extra }
+  return {
+    id: nextId++,
+    name,
+    stage,
+    position,
+    probability: 20,
+    close_date: '2026-12-31',
+    value: 1000,
+    ...extra,
+  }
 }
 
 /** Demo: A, B, C. Pilot & Results: X, Y. The same board as test_positions.py. */
@@ -96,6 +113,10 @@ describe('totals', () => {
     // 33333 × 61% + 10001 × 5% = 20333.13 + 500.05 = 20833.18
     expect(totals(deals)).toEqual({ count: 2, value: 43334, expected: 20833 })
     expect(sums([{ value: 50, probability: 1 }]).expected).toBe(1)
+  })
+  it('gives one deal’s expected revenue to the dollar', () => {
+    expect(expectedRevenue({ value: 33333, probability: 61 })).toBe(20333)
+    expect(expectedRevenue({ value: 50, probability: 1 })).toBe(1)
   })
 })
 

@@ -52,10 +52,10 @@ def client(db_path):
 # ---------- builders ----------
 # Small helpers that add a record through the business functions, with sensible defaults.
 
-from accountable.crm import activities as activity_records  # noqa: E402
-from accountable.crm import contacts as contact_records  # noqa: E402
-from accountable.crm import deals as deal_records  # noqa: E402
-from accountable.crm import organizations as organization_records  # noqa: E402
+from accountable.crm import activities as activity_records
+from accountable.crm import contacts as contact_records
+from accountable.crm import deals as deal_records
+from accountable.crm import organizations as organization_records
 
 
 class Builders:
@@ -68,13 +68,21 @@ class Builders:
         return self.count
 
     def org(self, **fields) -> dict:
-        return organization_records.create(self.conn, {"name": f"Organization {self._n()}", **fields})
+        return organization_records.create(
+            self.conn, {"name": f"Organization {self._n()}", **fields}
+        )
 
     def contact(self, org: dict | None = None, **fields) -> dict:
         org = org or self.org()
         n = self._n()
         return contact_records.create(
-            self.conn, {"name": f"Contact {n}", "email": f"contact{n}@example.org", "organization_id": org["id"], **fields}
+            self.conn,
+            {
+                "name": f"Contact {n}",
+                "email": f"contact{n}@example.org",
+                "organization_id": org["id"],
+                **fields,
+            },
         )
 
     def deal(self, contact: dict | None = None, **fields) -> dict:
@@ -92,7 +100,12 @@ class Builders:
         )
 
     def activity(self, *, deal: dict | None = None, contact: dict | None = None, **fields) -> dict:
-        data = {"type": "note", "description": f"Activity {self._n()}", "occurred_at": "2026-06-01T09:00", **fields}
+        data = {
+            "type": "note",
+            "description": f"Activity {self._n()}",
+            "occurred_at": "2026-06-01T09:00",
+            **fields,
+        }
         if deal:
             data["deal_id"] = deal["id"]
         if contact:

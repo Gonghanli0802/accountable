@@ -56,13 +56,15 @@ export const api = {
 
 /** The message to show for a failed load. */
 export function loadErrorMessage(error: unknown): string {
-  if (error instanceof ApiError && error.status === 404) return 'This record no longer exists. Refresh the page.'
+  if (error instanceof ApiError && error.status === 404)
+    return 'This record no longer exists. Refresh the page.'
   return COULDNT_LOAD
 }
 
 /** The message to show for a failed save. */
 export function saveErrorMessage(error: unknown): string {
   if (error instanceof ApiError && error.status === 409) return error.message
-  if (error instanceof ApiError && error.status === 404) return 'This record no longer exists. Refresh the page.'
+  if (error instanceof ApiError && error.status === 404)
+    return 'This record no longer exists. Refresh the page.'
   return COULDNT_SAVE
 }

@@ -10,7 +10,13 @@ function preview(
   contactsKept = 0,
   dealsKept = 0,
 ): DeletePreview {
-  return { kind, id: 1, name, deletes: { deals, activities }, keeps: { contacts: contactsKept, deals: dealsKept } }
+  return {
+    kind,
+    id: 1,
+    name,
+    deletes: { deals, activities },
+    keeps: { contacts: contactsKept, deals: dealsKept },
+  }
 }
 
 describe('deleteMessage', () => {
@@ -26,7 +32,9 @@ describe('deleteMessage', () => {
     expect(deleteMessage(preview('organization', 'Some', 0, 0, 2)).sentence).toBe(
       'Delete Some? 2 contacts will be kept, with no organization.',
     )
-    expect(deleteMessage(preview('deal', 'Pilot', 0, 3)).sentence).toBe('Delete Pilot? This also deletes 3 activities.')
+    expect(deleteMessage(preview('deal', 'Pilot', 0, 3)).sentence).toBe(
+      'Delete Pilot? This also deletes 3 activities.',
+    )
   })
   it('words one and many correctly', () => {
     expect(deleteMessage(preview('organization', 'A', 1, 1, 1)).sentence).toBe(
@@ -43,10 +51,18 @@ describe('deleteMessage', () => {
     expect(deleteMessage(preview('contact', 'Ana')).button).toBe('Delete contact')
     expect(deleteMessage(preview('deal', 'Pilot')).button).toBe('Delete deal')
     expect(deleteMessage(preview('activity', 'Called')).button).toBe('Delete activity')
-    expect(deleteMessage(preview('activity', 'Called')).sentence).toBe('Delete the activity "Called"?')
-    const long = 'Walked through the pilot results with the whole clinical team, then agreed next steps'
+    expect(deleteMessage(preview('activity', 'Called')).sentence).toBe(
+      'Delete the activity "Called"?',
+    )
+    const long =
+      'Walked through the pilot results with the whole clinical team, then agreed next steps'
     expect(deleteMessage(preview('activity', long)).sentence).toBe(
       'Delete the activity "Walked through the pilot results with the whole clinical…"?',
+    )
+  })
+  it('cuts a long description with no spaces at the limit', () => {
+    expect(deleteMessage(preview('activity', 'x'.repeat(80))).sentence).toBe(
+      `Delete the activity "${'x'.repeat(59)}…"?`,
     )
   })
 })

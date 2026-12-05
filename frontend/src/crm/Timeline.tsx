@@ -17,7 +17,12 @@ export const ACTIVITY_ICONS: Record<ActivityType, typeof FileText> = {
   stage_change: ArrowRight,
 }
 
-const TYPE_LABELS: Record<ActivityType, string> = { note: 'Note', call: 'Call', email: 'Email', stage_change: 'Stage change' }
+const TYPE_LABELS: Record<ActivityType, string> = {
+  note: 'Note',
+  call: 'Call',
+  email: 'Email',
+  stage_change: 'Stage change',
+}
 
 /** A follow-up's date with a checkbox to mark it done, or not done again. */
 export function FollowUpCheck({ activity }: { activity: Activity }) {
@@ -90,7 +95,8 @@ export function Timeline({ on, showDeals }: Props) {
                     <div>
                       <div className="event-text">{activity.description}</div>
                       <div className="event-meta">
-                        {TYPE_LABELS[activity.type]} · <span className="num">{formatDateTime(activity.occurred_at)}</span>
+                        {TYPE_LABELS[activity.type]} ·{' '}
+                        <span className="num">{formatDateTime(activity.occurred_at)}</span>
                         {showDeals && activity.deal_id !== null && activity.deal_name && (
                           <>
                             {' · '}
@@ -100,9 +106,17 @@ export function Timeline({ on, showDeals }: Props) {
                       </div>
                     </div>
                     <div className="event-actions">
-                      <IconButton label="Edit activity" icon={<Pencil size={15} />} onClick={() => setEditing(activity)} />
+                      <IconButton
+                        label="Edit activity"
+                        icon={<Pencil size={15} />}
+                        onClick={() => setEditing(activity)}
+                      />
                       {!isStageChange && (
-                        <IconButton label="Delete activity" icon={<Trash2 size={15} />} onClick={() => setDeleting(activity)} />
+                        <IconButton
+                          label="Delete activity"
+                          icon={<Trash2 size={15} />}
+                          onClick={() => setDeleting(activity)}
+                        />
                       )}
                     </div>
                   </div>
@@ -114,7 +128,11 @@ export function Timeline({ on, showDeals }: Props) {
         </ol>
       )}
       <ActivityForm open={logging} onOpenChange={setLogging} on={on} />
-      <ActivityForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} activity={editing ?? undefined} />
+      <ActivityForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        activity={editing ?? undefined}
+      />
       {deleting && (
         <DeleteRecord
           kind="activity"

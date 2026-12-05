@@ -13,7 +13,13 @@ const KEYS: StageKey[] = [
 ]
 
 function counts(reached: number[], lost: number[] = []): FunnelCount[] {
-  return reached.map((n, i) => ({ stage: KEYS[i], reached: n, value: n * 1000, still_here: 0, lost_here: lost[i] ?? 0 }))
+  return reached.map((n, i) => ({
+    stage: KEYS[i],
+    reached: n,
+    value: n * 1000,
+    still_here: 0,
+    lost_here: lost[i] ?? 0,
+  }))
 }
 
 // The sample data: 12, 11, 9, 8, 7, 5, 4, lost at Follow-up Intro Call and at Pilot & Results.

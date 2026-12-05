@@ -18,13 +18,26 @@ type Props = {
 
 export function OrganizationForm({ open, onOpenChange, organization, onSaved }: Props) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={organization ? 'Edit organization' : 'Add organization'}>
-      <OrganizationFields organization={organization} onDone={(saved) => (onOpenChange(false), saved && onSaved?.(saved))} />
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={organization ? 'Edit organization' : 'Add organization'}
+    >
+      <OrganizationFields
+        organization={organization}
+        onDone={(saved) => (onOpenChange(false), saved && onSaved?.(saved))}
+      />
     </Dialog>
   )
 }
 
-function OrganizationFields({ organization, onDone }: { organization?: Organization; onDone: (saved?: Organization) => void }) {
+function OrganizationFields({
+  organization,
+  onDone,
+}: {
+  organization?: Organization
+  onDone: (saved?: Organization) => void
+}) {
   const save = useSaveOrganization()
   const form = useForm<OrganizationValues, unknown, z.output<typeof organizationSchema>>({
     resolver: zodResolver(organizationSchema),
@@ -48,7 +61,7 @@ function OrganizationFields({ organization, onDone }: { organization?: Organizat
   return (
     <form onSubmit={submit} noValidate>
       <Field id="org-name" label="Name" error={errors.name?.message}>
-        <input className="input" autoFocus {...form.register('name')} />
+        <input className="input" data-autofocus {...form.register('name')} />
       </Field>
       <Field id="org-website" label="Website" optional error={errors.website?.message}>
         <input className="input" placeholder="lakesidecardiac.org" {...form.register('website')} />
@@ -59,7 +72,11 @@ function OrganizationFields({ organization, onDone }: { organization?: Organizat
       <Field id="org-notes" label="Notes" optional error={errors.notes?.message}>
         <textarea className="input" rows={4} {...form.register('notes')} />
       </Field>
-      <FormFooter error={errors.root?.server?.message} pending={save.isPending} onCancel={() => onDone()} />
+      <FormFooter
+        error={errors.root?.server?.message}
+        pending={save.isPending}
+        onCancel={() => onDone()}
+      />
     </form>
   )
 }

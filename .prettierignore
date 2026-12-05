@@ -1,0 +1,12 @@
+# Prettier formats the TypeScript side only: the frontend, the end-to-end tests and the root configs.
+*
+!frontend/
+!frontend/**
+!e2e/
+!e2e/**
+!playwright.config.ts
+!eslint.config.mjs
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+e2e/.data/

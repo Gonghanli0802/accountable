@@ -20,14 +20,21 @@ export function Contact() {
   const [deleting, setDeleting] = useState(false)
 
   if (contact.isPending) return <Loading />
-  if (contact.isError) return isNotFound(contact.error) ? <RecordNotFound table="Contacts" to="/contacts" /> : <LoadError />
+  if (contact.isError)
+    return isNotFound(contact.error) ? (
+      <RecordNotFound table="Contacts" to="/contacts" />
+    ) : (
+      <LoadError />
+    )
   const person = contact.data
 
   return (
     <>
       <PageHeader
         title={person.name}
-        subtitle={[person.job_title, person.organization_name].filter(Boolean).join(' at ') || 'Contact'}
+        subtitle={
+          [person.job_title, person.organization_name].filter(Boolean).join(' at ') || 'Contact'
+        }
         back={{ to: '/contacts', label: 'Contacts' }}
         actions={
           <>

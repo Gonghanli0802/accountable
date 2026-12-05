@@ -9,7 +9,9 @@
 
 from typing import Any, Literal
 
-from sqlalchemy import Connection, delete as sql_delete, func, select, update as sql_update
+from sqlalchemy import Connection, func, select
+from sqlalchemy import delete as sql_delete
+from sqlalchemy import update as sql_update
 
 from accountable import clock
 from accountable.crm import deals as deal_records
@@ -33,24 +35,38 @@ def _counts(conn: Connection, kind: Kind, record_id: int) -> dict[str, Any]:
         record = fetch(conn, organizations, record_id, what="Organization")
         deal_ids = select(deals.c.id).where(deals.c.organization_id == record_id)
         deletes["deals"] = _count(conn, deal_ids)
-        deletes["activities"] = _count(conn, select(activities.c.id).where(activities.c.deal_id.in_(deal_ids)))
-        keeps["contacts"] = _count(conn, select(contacts.c.id).where(contacts.c.organization_id == record_id))
+        deletes["activities"] = _count(
+            conn, select(activities.c.id).where(activities.c.deal_id.in_(deal_ids))
+        )
+        keeps["contacts"] = _count(
+            conn, select(contacts.c.id).where(contacts.c.organization_id == record_id)
+        )
     elif kind == "contact":
         record = fetch(conn, contacts, record_id, what="Contact")
         deletes["activities"] = _count(
             conn,
-            select(activities.c.id).where(activities.c.contact_id == record_id, activities.c.deal_id.is_(None)),
+            select(activities.c.id).where(
+                activities.c.contact_id == record_id, activities.c.deal_id.is_(None)
+            ),
         )
         keeps["deals"] = _count(conn, select(deals.c.id).where(deals.c.contact_id == record_id))
     elif kind == "deal":
         record = fetch(conn, deals, record_id, what="Deal")
-        deletes["activities"] = _count(conn, select(activities.c.id).where(activities.c.deal_id == record_id))
+        deletes["activities"] = _count(
+            conn, select(activities.c.id).where(activities.c.deal_id == record_id)
+        )
     elif kind == "activity":
         record = fetch(conn, activities, record_id, what="Activity")
         record = {**record, "name": record["description"]}
     else:
         raise NotFound()
-    return {"kind": kind, "id": record_id, "name": record["name"], "deletes": deletes, "keeps": keeps}
+    return {
+        "kind": kind,
+        "id": record_id,
+        "name": record["name"],
+        "deletes": deletes,
+        "keeps": keeps,
+    }
 
 
 def preview(conn: Connection, kind: Kind, record_id: int) -> dict[str, Any]:
@@ -64,24 +80,38 @@ def delete(conn: Connection, kind: Kind, record_id: int) -> dict[str, Any]:
     now = clock.now()
     if kind == "organization":
         org_deals = select(deals.c.id).where(deals.c.organization_id == record_id)
-        stages_touched = set(conn.scalars(select(deals.c.stage).where(deals.c.organization_id == record_id)))
+        stages_touched = set(
+            conn.scalars(select(deals.c.stage).where(deals.c.organization_id == record_id))
+        )
         conn.execute(sql_delete(activities).where(activities.c.deal_id.in_(org_deals)))
         conn.execute(sql_delete(deals).where(deals.c.organization_id == record_id))
         conn.execute(
-            sql_update(contacts).where(contacts.c.organization_id == record_id).values(organization_id=None, updated_at=now)
+            sql_update(contacts)
+            .where(contacts.c.organization_id == record_id)
+            .values(organization_id=None, updated_at=now)
         )
         conn.execute(sql_delete(organizations).where(organizations.c.id == record_id))
         for stage in stages_touched:
             deal_records.renumber_column(conn, stage)
     elif kind == "contact":
         conn.execute(
-            sql_delete(activities).where(activities.c.contact_id == record_id, activities.c.deal_id.is_(None))
+            sql_delete(activities).where(
+                activities.c.contact_id == record_id, activities.c.deal_id.is_(None)
+            )
         )
-        conn.execute(sql_update(activities).where(activities.c.contact_id == record_id).values(contact_id=None))
-        conn.execute(sql_update(deals).where(deals.c.contact_id == record_id).values(contact_id=None, updated_at=now))
+        conn.execute(
+            sql_update(activities)
+            .where(activities.c.contact_id == record_id)
+            .values(contact_id=None)
+        )
+        conn.execute(
+            sql_update(deals)
+            .where(deals.c.contact_id == record_id)
+            .values(contact_id=None, updated_at=now)
+        )
         conn.execute(sql_delete(contacts).where(contacts.c.id == record_id))
     elif kind == "deal":
-        stage = conn.scalar(select(deals.c.stage).where(deals.c.id == record_id))
+        stage = conn.execute(select(deals.c.stage).where(deals.c.id == record_id)).scalar_one()
         conn.execute(sql_delete(activities).where(activities.c.deal_id == record_id))
         conn.execute(sql_delete(deals).where(deals.c.id == record_id))
         deal_records.renumber_column(conn, stage)

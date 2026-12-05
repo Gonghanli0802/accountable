@@ -21,18 +21,19 @@ export const clear = () => cli('clear')
 
 /** Read the test backend directly, so a test can compare the screen with the data. */
 export const api = {
-  async get<T = any>(pathname: string): Promise<T> {
+  async get<T = unknown>(pathname: string): Promise<T> {
     const response = await fetch(`http://127.0.0.1:${API_PORT}/api${pathname}`)
     if (!response.ok) throw new Error(`GET ${pathname} gave ${response.status}`)
     return (await response.json()) as T
   },
-  async post<T = any>(pathname: string, body: unknown): Promise<T> {
+  async post<T = unknown>(pathname: string, body: unknown): Promise<T> {
     const response = await fetch(`http://127.0.0.1:${API_PORT}/api${pathname}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     })
-    if (!response.ok) throw new Error(`POST ${pathname} gave ${response.status}: ${await response.text()}`)
+    if (!response.ok)
+      throw new Error(`POST ${pathname} gave ${response.status}: ${await response.text()}`)
     return (await response.json()) as T
   },
 }
@@ -41,14 +42,20 @@ export const api = {
  * Drag a card the way a person does: press, move in small steps (dnd-kit waits for a few
  * pixels of movement before a drag starts), and release over the target.
  */
-export async function dragCard(page: Page, card: Locator, target: Locator, where: 'top' | 'center' | 'bottom' = 'center') {
+export async function dragCard(
+  page: Page,
+  card: Locator,
+  target: Locator,
+  where: 'top' | 'center' | 'bottom' = 'center',
+) {
   const from = await card.boundingBox()
   const to = await target.boundingBox()
   if (!from || !to) throw new Error('Card or target is not visible')
   const startX = from.x + from.width / 2
   const startY = from.y + from.height / 2
   const endX = to.x + to.width / 2
-  const endY = where === 'top' ? to.y + 4 : where === 'bottom' ? to.y + to.height - 4 : to.y + to.height / 2
+  const endY =
+    where === 'top' ? to.y + 4 : where === 'bottom' ? to.y + to.height - 4 : to.y + to.height / 2
   await page.mouse.move(startX, startY)
   await page.mouse.down()
   await page.mouse.move(startX + 6, startY + 6, { steps: 3 })
@@ -64,6 +71,8 @@ type Fixtures = {
 
 /** A page that fails the test on any console error or warning, page error, or failed /api request. */
 export const test = base.extend<Fixtures & { problems: { allowed: RegExp[]; seen: string[] } }>({
+  // Playwright requires the empty braces: this fixture uses no other fixture.
+  // eslint-disable-next-line no-empty-pattern
   problems: async ({}, use) => {
     await use({ allowed: [], seen: [] })
   },
@@ -91,7 +100,9 @@ export const test = base.extend<Fixtures & { problems: { allowed: RegExp[]; seen
       }
     })
     await use(page)
-    const unexpected = problems.seen.filter((message) => !problems.allowed.some((pattern) => pattern.test(message)))
+    const unexpected = problems.seen.filter(
+      (message) => !problems.allowed.some((pattern) => pattern.test(message)),
+    )
     expect(unexpected, 'console errors, warnings or failed /api requests').toEqual([])
   },
 })

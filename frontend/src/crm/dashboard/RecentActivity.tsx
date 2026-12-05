@@ -20,7 +20,10 @@ export function RecentActivity({ activities }: { activities: Activity[] }) {
             const Icon = ACTIVITY_ICONS[a.type]
             return (
               <li key={a.id} className="event" data-testid="recent-entry">
-                <div className={`event-icon${a.type === 'stage_change' ? ' stage' : ''}`} aria-hidden="true">
+                <div
+                  className={`event-icon${a.type === 'stage_change' ? ' stage' : ''}`}
+                  aria-hidden="true"
+                >
                   <Icon size={14} />
                 </div>
                 <div>

@@ -28,7 +28,9 @@ def test_an_activity_on_a_contact_is_linked_to_the_contact_only(make):
 
 def test_an_activity_needs_a_contact_or_a_deal(conn):
     with pytest.raises(FieldErrors) as error:
-        activities.create(conn, {"type": "call", "description": "Hi", "occurred_at": "2026-06-01T10:00"})
+        activities.create(
+            conn, {"type": "call", "description": "Hi", "occurred_at": "2026-06-01T10:00"}
+        )
     assert error.value.errors == {"contact_id": "Choose a contact or a deal"}
 
 
@@ -50,7 +52,10 @@ def test_timelines_are_newest_first_with_ties_broken_by_when_they_were_created(c
     tie_second = make.activity(contact=contact, occurred_at="2026-06-03T09:00")
     newest = make.activity(contact=contact, occurred_at="2026-06-04T09:00")
     assert [a["id"] for a in activities.timeline(conn, contact_id=contact["id"])] == [
-        newest["id"], tie_second["id"], tie_first["id"], older["id"],
+        newest["id"],
+        tie_second["id"],
+        tie_first["id"],
+        older["id"],
     ]
 
 
@@ -66,7 +71,12 @@ def test_an_edit_changes_type_description_date_and_follow_up(conn, make):
     edited = activities.update(
         conn,
         logged["id"],
-        {"type": "email", "description": "Sent the deck", "occurred_at": "2026-06-10T14:30", "follow_up_date": "2026-06-17"},
+        {
+            "type": "email",
+            "description": "Sent the deck",
+            "occurred_at": "2026-06-10T14:30",
+            "follow_up_date": "2026-06-17",
+        },
     )
     assert edited["type"] == "email"
     assert edited["description"] == "Sent the deck"
@@ -83,7 +93,12 @@ def test_an_activity_cant_be_moved_to_another_contact_or_deal(conn, make):
     with pytest.raises(RuleBroken):
         activities.update(conn, logged["id"], {"deal_id": make.deal()["id"]})
     # Sending the same links back is fine.
-    assert activities.update(conn, logged["id"], {"contact_id": contact["id"], "deal_id": None})["contact_id"] == contact["id"]
+    assert (
+        activities.update(conn, logged["id"], {"contact_id": contact["id"], "deal_id": None})[
+            "contact_id"
+        ]
+        == contact["id"]
+    )
 
 
 def test_a_note_cant_become_a_stage_change(conn, make):

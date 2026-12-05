@@ -2,10 +2,11 @@
 
 from typing import Any
 
-from sqlalchemy import Connection, func, insert, select, update as sql_update
+from sqlalchemy import Connection, func, select
+from sqlalchemy import update as sql_update
 
 from accountable import clock
-from accountable.crm.records import fetch, merged
+from accountable.crm.records import fetch, insert_row, merged
 from accountable.crm.schemas import OrganizationIn
 from accountable.crm.stages import OPEN_STAGES
 from accountable.crm.tables import contacts, deals, organizations
@@ -17,7 +18,9 @@ FIELDS = ("name", "website", "industry", "notes")
 def list_all(conn: Connection) -> list[dict[str, Any]]:
     """Every organization, with its contacts, open deals and open pipeline counted."""
     contact_counts = (
-        select(contacts.c.organization_id, func.count().label("n")).group_by(contacts.c.organization_id).subquery()
+        select(contacts.c.organization_id, func.count().label("n"))
+        .group_by(contacts.c.organization_id)
+        .subquery()
     )
     open_deals = (
         select(
@@ -49,7 +52,13 @@ def get(conn: Connection, organization_id: int) -> dict[str, Any]:
     organization["contacts"] = [
         dict(row._mapping)
         for row in conn.execute(
-            select(contacts.c.id, contacts.c.name, contacts.c.job_title, contacts.c.status, contacts.c.email)
+            select(
+                contacts.c.id,
+                contacts.c.name,
+                contacts.c.job_title,
+                contacts.c.status,
+                contacts.c.email,
+            )
             .where(contacts.c.organization_id == organization_id)
             .order_by(func.lower(contacts.c.name), contacts.c.id)
         )
@@ -75,7 +84,7 @@ def get(conn: Connection, organization_id: int) -> dict[str, Any]:
 def create(conn: Connection, data: dict[str, Any]) -> dict[str, Any]:
     values = validate(OrganizationIn, data).model_dump()
     now = clock.now()
-    new_id = conn.execute(insert(organizations).values(**values, created_at=now, updated_at=now)).inserted_primary_key[0]
+    new_id = insert_row(conn, organizations, **values, created_at=now, updated_at=now)
     return get(conn, new_id)
 
 
@@ -83,6 +92,8 @@ def update(conn: Connection, organization_id: int, changes: dict[str, Any]) -> d
     current = fetch(conn, organizations, organization_id, what="Organization")
     values = validate(OrganizationIn, merged(current, changes, FIELDS)).model_dump()
     conn.execute(
-        sql_update(organizations).where(organizations.c.id == organization_id).values(**values, updated_at=clock.now())
+        sql_update(organizations)
+        .where(organizations.c.id == organization_id)
+        .values(**values, updated_at=clock.now())
     )
     return get(conn, organization_id)

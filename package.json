@@ -11,15 +11,29 @@
     "dev": "concurrently --kill-others --names api,web \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "uv run uvicorn accountable.main:app --port 8000 --reload --reload-dir backend",
     "dev:web": "npm --workspace frontend run dev",
+    "check": "npm run check:quick && npm run test:e2e",
+    "check:quick": "npm run lint && npm run typecheck && npm run secrets && npm run test:backend && npm run test:frontend",
+    "format": "prettier --write . && uv run ruff format backend",
+    "lint": "prettier --check . && eslint . --max-warnings 0 && uv run ruff format --check backend && uv run ruff check backend",
+    "typecheck": "npm --workspace frontend run typecheck && uv run ty check backend",
+    "secrets": "gitleaks git --no-banner --redact && gitleaks dir . --no-banner --redact",
     "test": "npm run test:backend && npm run test:frontend && npm run test:e2e",
-    "test:backend": "uv run pytest",
+    "test:backend": "uv run pytest --cov",
     "test:frontend": "npm --workspace frontend run test",
     "test:e2e": "playwright test",
     "seed": "uv run python -m accountable.cli seed",
     "clear": "uv run python -m accountable.cli clear"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.2",
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript-eslint": "^8.74.0"
   }
 }

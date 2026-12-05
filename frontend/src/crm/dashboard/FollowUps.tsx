@@ -36,7 +36,9 @@ function FollowUpCard({ activity, overdue }: { activity: Activity; overdue: bool
           ) : (
             <span />
           )}
-          <span className={`d num${overdue ? ' late-text' : ''}`}>{formatShortDate(activity.follow_up_date!)}</span>
+          <span className={`d num${overdue ? ' late-text' : ''}`}>
+            {formatShortDate(activity.follow_up_date!)}
+          </span>
         </div>
       </div>
     </li>
@@ -57,7 +59,12 @@ export function FollowUps({ groups }: { groups: Dashboard['follow_ups'] }) {
       ) : (
         <div className="tasks">
           {GROUPS.map((g) => (
-            <div key={g.key} className={`tcol${g.key === 'overdue' ? ' overdue' : ''}`} aria-label={g.label} role="group">
+            <div
+              key={g.key}
+              className={`tcol${g.key === 'overdue' ? ' overdue' : ''}`}
+              aria-label={g.label}
+              role="group"
+            >
               <h3>
                 {g.label}
                 <span className="n num">{groups[g.key].length}</span>

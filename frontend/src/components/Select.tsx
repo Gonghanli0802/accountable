@@ -19,7 +19,18 @@ type Props = {
 
 /** A select built on Radix, styled like the inputs. An empty value shows the placeholder. */
 export const Select = forwardRef<HTMLButtonElement, Props>(function Select(
-  { id, value, onChange, options, placeholder = 'Choose…', disabled, invalid, name, onBlur, ...aria },
+  {
+    id,
+    value,
+    onChange,
+    options,
+    placeholder = 'Choose…',
+    disabled,
+    invalid,
+    name,
+    onBlur,
+    ...aria
+  },
   ref,
 ) {
   return (

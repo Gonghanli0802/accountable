@@ -44,9 +44,9 @@ test('a refresh on a record page stays on it, and its section stays lit', async 
   await page.reload()
   await expect(page).toHaveURL(`/organizations/${org.id}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(org.name)
-  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Organizations' })).toHaveClass(
-    /active/,
-  )
+  await expect(
+    page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Organizations' }),
+  ).toHaveClass(/active/)
 })
 
 test.describe('at 1024px wide', () => {
@@ -54,11 +54,20 @@ test.describe('at 1024px wide', () => {
 
   test('no screen scrolls sideways; only the pipeline board does', async ({ page }) => {
     const deal = (await api.get<{ id: number }[]>('/deals'))[0]
-    for (const path of ['/', '/organizations', '/contacts', '/deals', '/pipeline', `/deals/${deal.id}`]) {
+    for (const path of [
+      '/',
+      '/organizations',
+      '/contacts',
+      '/deals',
+      '/pipeline',
+      `/deals/${deal.id}`,
+    ]) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await expect(page.getByText('Loading…')).toHaveCount(0)
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      )
       expect(overflow, path).toBeLessThanOrEqual(0)
     }
   })

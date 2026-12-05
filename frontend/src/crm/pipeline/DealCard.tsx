@@ -20,7 +20,9 @@ export function CardBody({ deal, today }: { deal: Deal; today: string }) {
         {deal.name}
         {late && <LateBadge />}
       </div>
-      <div className="card-org">{deal.organization_name ?? <Unlinked>No organization</Unlinked>}</div>
+      <div className="card-org">
+        {deal.organization_name ?? <Unlinked>No organization</Unlinked>}
+      </div>
       <div className="card-row">
         <span className="card-value num">{usd(deal.value)}</span>
         <span className={`card-date num${late ? ' late' : ''}`}>
@@ -30,7 +32,8 @@ export function CardBody({ deal, today }: { deal: Deal; today: string }) {
       </div>
       <div className="card-who">
         <User size={12} aria-hidden="true" />
-        {deal.contact_name ?? <Unlinked>No contact</Unlinked>} · <span className="num">{deal.probability}%</span>
+        {deal.contact_name ?? <Unlinked>No contact</Unlinked>} ·{' '}
+        <span className="num">{deal.probability}%</span>
         {isSetByHand(deal) && <span> (set by hand)</span>}
       </div>
     </>
@@ -40,7 +43,9 @@ export function CardBody({ deal, today }: { deal: Deal; today: string }) {
 /** A card on the board: drag it with the mouse or the keyboard (Space to lift), click or press Enter to open the deal. */
 export function DealCard({ deal, today }: { deal: Deal; today: string }) {
   const navigate = useNavigate()
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: cardId(deal.id) })
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: cardId(deal.id),
+  })
   const open = () => navigate(`/deals/${deal.id}`)
   return (
     <div
@@ -51,6 +56,9 @@ export function DealCard({ deal, today }: { deal: Deal; today: string }) {
       data-deal-id={deal.id}
       {...attributes}
       {...listeners}
+      // The same role and tab stop dnd-kit's attributes give, written out so the linter can see them.
+      role="button"
+      tabIndex={0}
       onClick={open}
       onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
         if (event.key === 'Enter') open()

@@ -42,13 +42,20 @@ export function Deals() {
         id: 'organization',
         header: 'Organization',
         sortingFn: 'text',
-        cell: (c) => <OrganizationLink id={c.row.original.organization_id} name={c.row.original.organization_name} />,
+        cell: (c) => (
+          <OrganizationLink
+            id={c.row.original.organization_id}
+            name={c.row.original.organization_name}
+          />
+        ),
       }),
       column.accessor((d) => d.contact_name ?? '', {
         id: 'contact',
         header: 'Main contact',
         sortingFn: 'text',
-        cell: (c) => <ContactLink id={c.row.original.contact_id} name={c.row.original.contact_name} />,
+        cell: (c) => (
+          <ContactLink id={c.row.original.contact_id} name={c.row.original.contact_name} />
+        ),
       }),
       // Sorting by stage follows the pipeline order, not the alphabet.
       column.accessor((d) => stageIndex(d.stage), {
@@ -118,7 +125,9 @@ export function Deals() {
           data={deals.data}
           columns={columns}
           rowKey={(d) => d.id}
-          searchText={(d) => [d.name, d.organization_name, d.contact_name, stageName(d.stage)].join(' ')}
+          searchText={(d) =>
+            [d.name, d.organization_name, d.contact_name, stageName(d.stage)].join(' ')
+          }
           searchLabel="Search deals"
           defaultSort={[{ id: 'close_date', desc: false }]}
           empty={
@@ -130,8 +139,19 @@ export function Deals() {
         />
       )}
       <DealForm open={adding} onOpenChange={setAdding} />
-      <DealForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} deal={editing ?? undefined} />
-      {deleting && <DeleteRecord kind="deal" id={deleting.id} open onOpenChange={(open) => !open && setDeleting(null)} />}
+      <DealForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        deal={editing ?? undefined}
+      />
+      {deleting && (
+        <DeleteRecord
+          kind="deal"
+          id={deleting.id}
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+        />
+      )}
     </>
   )
 }

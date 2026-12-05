@@ -16,7 +16,8 @@ import { RowActions } from './RowActions'
 const column = createColumnHelper<Contact>()
 type Filter = 'all' | ContactStatus
 const STATUS_ORDER: ContactStatus[] = ['lead', 'qualified', 'customer']
-const searchText = (c: Contact) => [c.name, c.organization_name, c.job_title, c.email, c.phone].join(' ')
+const searchText = (c: Contact) =>
+  [c.name, c.organization_name, c.job_title, c.email, c.phone].join(' ')
 
 export function Contacts() {
   const contacts = useContacts()
@@ -41,9 +42,18 @@ export function Contacts() {
         id: 'organization',
         header: 'Organization',
         sortingFn: 'text',
-        cell: (c) => <OrganizationLink id={c.row.original.organization_id} name={c.row.original.organization_name} />,
+        cell: (c) => (
+          <OrganizationLink
+            id={c.row.original.organization_id}
+            name={c.row.original.organization_name}
+          />
+        ),
       }),
-      column.accessor((c) => c.job_title ?? '', { id: 'job_title', header: 'Job title', sortingFn: 'text' }),
+      column.accessor((c) => c.job_title ?? '', {
+        id: 'job_title',
+        header: 'Job title',
+        sortingFn: 'text',
+      }),
       column.accessor('email', {
         header: 'Email',
         sortingFn: 'text',
@@ -81,7 +91,8 @@ export function Contacts() {
     const q = query.trim().toLowerCase()
     return (contacts.data ?? []).filter((c) => !q || searchText(c).toLowerCase().includes(q))
   }, [contacts.data, query])
-  const count = (filter: Filter) => (filter === 'all' ? found.length : found.filter((c) => c.status === filter).length)
+  const count = (filter: Filter) =>
+    filter === 'all' ? found.length : found.filter((c) => c.status === filter).length
   const filter = useCallback((c: Contact) => status === 'all' || c.status === status, [status])
 
   const add = (
@@ -102,7 +113,11 @@ export function Contacts() {
 
   return (
     <>
-      <PageHeader title="Contacts" subtitle="The people at the organizations you sell to" actions={add} />
+      <PageHeader
+        title="Contacts"
+        subtitle="The people at the organizations you sell to"
+        actions={add}
+      />
       {contacts.isPending ? (
         <Loading />
       ) : contacts.isError ? (
@@ -128,8 +143,19 @@ export function Contacts() {
         />
       )}
       <ContactForm open={adding} onOpenChange={setAdding} />
-      <ContactForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} contact={editing ?? undefined} />
-      {deleting && <DeleteRecord kind="contact" id={deleting.id} open onOpenChange={(open) => !open && setDeleting(null)} />}
+      <ContactForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        contact={editing ?? undefined}
+      />
+      {deleting && (
+        <DeleteRecord
+          kind="contact"
+          id={deleting.id}
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+        />
+      )}
     </>
   )
 }

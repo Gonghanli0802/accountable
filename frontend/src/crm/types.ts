@@ -31,8 +31,21 @@ export type OrganizationListItem = Organization & {
 }
 
 export type OrganizationDetail = Organization & {
-  contacts: { id: number; name: string; job_title: string | null; status: ContactStatus; email: string }[]
-  deals: { id: number; name: string; stage: StageKey; value: number; probability: number; close_date: string }[]
+  contacts: {
+    id: number
+    name: string
+    job_title: string | null
+    status: ContactStatus
+    email: string
+  }[]
+  deals: {
+    id: number
+    name: string
+    stage: StageKey
+    value: number
+    probability: number
+    close_date: string
+  }[]
 }
 
 export type Contact = Stamps & {
@@ -96,7 +109,12 @@ export type FunnelCount = {
   lost_here: number
 }
 
-export type MonthCount = { month: string; revenue_won: number; deals_won: number; deals_lost: number }
+export type MonthCount = {
+  month: string
+  revenue_won: number
+  deals_won: number
+  deals_lost: number
+}
 
 export type Dashboard = {
   today: string

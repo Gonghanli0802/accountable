@@ -36,7 +36,10 @@ export function funnelView(counts: FunnelCount[]): { bars: FunnelBar[]; chips: F
   // The chip under a stage counts the deals lost at that stage, since those are the ones that didn't move on from it.
   const chips: FunnelChip[] = counts.slice(0, -1).map((c, i) => {
     const share = c.reached === 0 ? null : Math.round((100 * counts[i + 1].reached) / c.reached)
-    const label = share === null ? null : `↓ ${share}% moved on` + (c.lost_here > 0 ? ` · ${c.lost_here} lost` : '')
+    const label =
+      share === null
+        ? null
+        : `↓ ${share}% moved on` + (c.lost_here > 0 ? ` · ${c.lost_here} lost` : '')
     return { share, lost: c.lost_here, label, biggestDrop: false }
   })
   let worst = -1

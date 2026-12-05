@@ -1,11 +1,11 @@
 """The dashboard's figures, for a small dataset worked out by hand. Today is 15 Jun 2026."""
 
 from datetime import date
+from itertools import pairwise
 
 import pytest
 
 from accountable.crm import dashboard, deals
-
 from conftest import TODAY
 
 
@@ -51,7 +51,11 @@ def data(conn, make):
         ("F7", "2026-06-16", False),
     ]:
         follow_ups[key] = make.activity(
-            contact=contact, description=key, follow_up_date=due, done=done, occurred_at="2026-06-01T09:00"
+            contact=contact,
+            description=key,
+            follow_up_date=due,
+            done=done,
+            occurred_at="2026-06-01T09:00",
         )
     return follow_ups
 
@@ -87,12 +91,20 @@ def test_six_months_with_zeros_and_nothing_from_seven_months_ago(conn, data):
 
 def test_months_cross_the_new_year(conn):
     assert [m["month"] for m in dashboard.months(conn, date(2027, 2, 28))] == [
-        "2026-09", "2026-10", "2026-11", "2026-12", "2027-01", "2027-02",
+        "2026-09",
+        "2026-10",
+        "2026-11",
+        "2026-12",
+        "2027-01",
+        "2027-02",
     ]
 
 
 def test_the_funnel(conn, data):
-    rows = [(r["stage"], r["reached"], r["still_here"], r["lost_here"], r["value"]) for r in dashboard.funnel(conn)]
+    rows = [
+        (r["stage"], r["reached"], r["still_here"], r["lost_here"], r["value"])
+        for r in dashboard.funnel(conn)
+    ]
     assert rows == [
         ("intro_call", 11, 1, 1, 291678),
         ("follow_up_intro_call", 9, 0, 0, 280678),
@@ -106,8 +118,10 @@ def test_the_funnel(conn, data):
 
 
 def assert_funnel_adds_up(rows):
-    for here, following in zip(rows, rows[1:]):
-        assert here["reached"] == here["still_here"] + here["lost_here"] + following["reached"], here["stage"]
+    for here, following in pairwise(rows):
+        assert here["reached"] == here["still_here"] + here["lost_here"] + following["reached"], (
+            here["stage"]
+        )
 
 
 def test_the_funnel_adds_up_after_reopening_won_to_lost_and_straight_into_lost(conn, make):
@@ -139,7 +153,9 @@ def test_follow_ups_in_three_groups_soonest_first(conn, data):
 
 def test_the_ten_newest_activities_stage_changes_included(conn, data, make):
     for day in range(1, 8):
-        make.activity(contact=make.contact(), description=f"Note {day}", occurred_at=f"2026-06-0{day}T12:00")
+        make.activity(
+            contact=make.contact(), description=f"Note {day}", occurred_at=f"2026-06-0{day}T12:00"
+        )
     recent = dashboard.recent(conn)
     assert len(recent) == 10
     occurred = [a["occurred_at"] for a in recent]
@@ -153,8 +169,13 @@ def test_an_empty_database_gives_zeros_and_empty_lists(conn):
     result = dashboard.dashboard(conn)
     assert result["today"] == TODAY
     assert result["figures"] == {
-        "revenue_won_this_month": 0, "revenue_won_last_month": 0, "open_pipeline": 0, "open_deal_count": 0,
-        "expected_revenue": 0, "overdue_follow_ups": 0, "oldest_overdue": None,
+        "revenue_won_this_month": 0,
+        "revenue_won_last_month": 0,
+        "open_pipeline": 0,
+        "open_deal_count": 0,
+        "expected_revenue": 0,
+        "overdue_follow_ups": 0,
+        "oldest_overdue": None,
     }
     assert len(result["months"]) == 6
     assert all(m["revenue_won"] == m["deals_won"] == m["deals_lost"] == 0 for m in result["months"])

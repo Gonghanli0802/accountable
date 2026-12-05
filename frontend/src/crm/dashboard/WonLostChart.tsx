@@ -1,4 +1,13 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+  type TooltipContentProps,
+} from 'recharts'
 import type { MonthRow } from '../months'
 import { chartAnimation } from './motion'
 
@@ -42,10 +51,19 @@ export function WonLostChart({ rows }: { rows: MonthRow[] }) {
         role="img"
         aria-label={`Deals won and lost by month: ${rows.map((r) => `${r.longLabel} ${r.won} won, ${r.lost} lost`).join('; ')}`}
       >
-        <ResponsiveContainer width="100%" height={190} initialDimension={{ width: 560, height: 190 }}>
+        <ResponsiveContainer
+          width="100%"
+          height={190}
+          initialDimension={{ width: 560, height: 190 }}
+        >
           <BarChart data={rows} margin={{ top: 10, right: 16, bottom: 0, left: 8 }} barGap={2}>
             <CartesianGrid stroke="#E6ECEE" vertical={false} />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#5B7680' }} />
+            <XAxis
+              dataKey="label"
+              tickLine={false}
+              axisLine={false}
+              tick={{ fontSize: 12, fill: '#5B7680' }}
+            />
             <YAxis
               allowDecimals={false}
               tickLine={false}
@@ -62,8 +80,22 @@ export function WonLostChart({ rows }: { rows: MonthRow[] }) {
               }}
             />
             <Tooltip content={<WonLostTip />} cursor={{ fill: '#F6F9FA' }} />
-            <Bar dataKey="won" name="Won" fill={WON} radius={[4, 4, 0, 0]} maxBarSize={14} {...chartAnimation()} />
-            <Bar dataKey="lost" name="Lost" fill={LOST} radius={[4, 4, 0, 0]} maxBarSize={14} {...chartAnimation()} />
+            <Bar
+              dataKey="won"
+              name="Won"
+              fill={WON}
+              radius={[4, 4, 0, 0]}
+              maxBarSize={14}
+              {...chartAnimation()}
+            />
+            <Bar
+              dataKey="lost"
+              name="Lost"
+              fill={LOST}
+              radius={[4, 4, 0, 0]}
+              maxBarSize={14}
+              {...chartAnimation()}
+            />
           </BarChart>
         </ResponsiveContainer>
       </div>

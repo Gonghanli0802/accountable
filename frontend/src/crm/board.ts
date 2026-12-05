@@ -5,8 +5,13 @@ import type { Deal, StageKey } from './types'
 type Movable = Pick<Deal, 'id' | 'stage' | 'position' | 'probability' | 'close_date'>
 
 /** All eight columns, empty ones included, each in position order. */
-export function groupByStage<D extends Pick<Deal, 'id' | 'stage' | 'position'>>(deals: D[]): Record<StageKey, D[]> {
-  const columns = Object.fromEntries(STAGE_KEYS.map((key) => [key, [] as D[]])) as Record<StageKey, D[]>
+export function groupByStage<D extends Pick<Deal, 'id' | 'stage' | 'position'>>(
+  deals: D[],
+): Record<StageKey, D[]> {
+  const columns = Object.fromEntries(STAGE_KEYS.map((key) => [key, [] as D[]])) as Record<
+    StageKey,
+    D[]
+  >
   for (const deal of deals) columns[deal.stage]?.push(deal)
   for (const key of STAGE_KEYS) columns[key].sort((a, b) => a.position - b.position || a.id - b.id)
   return columns
@@ -17,7 +22,13 @@ export function groupByStage<D extends Pick<Deal, 'id' | 'stage' | 'position'>>(
  * (clamped to the column), and renumber both columns from 0. A move to another column takes the new
  * stage's usual probability, and Won or Lost take today's close date, as the stage rules do.
  */
-export function applyMove<D extends Movable>(deals: D[], id: number, stage: StageKey, index: number, today?: string): D[] {
+export function applyMove<D extends Movable>(
+  deals: D[],
+  id: number,
+  stage: StageKey,
+  index: number,
+  today?: string,
+): D[] {
   const moving = deals.find((d) => d.id === id)
   if (!moving) return deals
   const fromStage = moving.stage
@@ -39,7 +50,9 @@ export function applyMove<D extends Movable>(deals: D[], id: number, stage: Stag
     const place = positions.get(d.id)
     if (!place) return d
     const base = d.id === id ? moved : d
-    return base.stage === place.stage && base.position === place.position ? base : { ...base, ...place }
+    return base.stage === place.stage && base.position === place.position
+      ? base
+      : { ...base, ...place }
   })
 }
 
@@ -49,7 +62,11 @@ export function expectedRevenue(deal: Pick<Deal, 'value' | 'probability'>): numb
 }
 
 /** Value and expected revenue (value × probability, rounded to the dollar). */
-export function sums(deals: Pick<Deal, 'value' | 'probability'>[]): { count: number; value: number; expected: number } {
+export function sums(deals: Pick<Deal, 'value' | 'probability'>[]): {
+  count: number
+  value: number
+  expected: number
+} {
   return {
     count: deals.length,
     value: deals.reduce((total, d) => total + d.value, 0),

@@ -13,7 +13,14 @@ import { useDeal } from '../queries'
 import { isLate, isSetByHand } from '../rules'
 import { stageName } from '../stages'
 import { Timeline } from '../Timeline'
-import { ContactLink, LoadError, Loading, OrganizationLink, RecordNotFound, isNotFound } from './common'
+import {
+  ContactLink,
+  LoadError,
+  Loading,
+  OrganizationLink,
+  RecordNotFound,
+  isNotFound,
+} from './common'
 
 export function Deal() {
   const id = Number(useParams().id)
@@ -23,11 +30,14 @@ export function Deal() {
   const [deleting, setDeleting] = useState(false)
 
   if (query.isPending) return <Loading />
-  if (query.isError) return isNotFound(query.error) ? <RecordNotFound table="Deals" to="/deals" /> : <LoadError />
+  if (query.isError)
+    return isNotFound(query.error) ? <RecordNotFound table="Deals" to="/deals" /> : <LoadError />
   const deal = query.data
   const late = isLate(deal, todayISO())
   const contactElsewhere =
-    deal.contact_id !== null && deal.contact_organization_id !== deal.organization_id && deal.contact_organization_name !== null
+    deal.contact_id !== null &&
+    deal.contact_organization_id !== deal.organization_id &&
+    deal.contact_organization_name !== null
 
   return (
     <>
@@ -60,7 +70,9 @@ export function Deal() {
             <dt>Main contact</dt>
             <dd>
               <ContactLink id={deal.contact_id} name={deal.contact_name} />
-              {contactElsewhere && <div className="caption">Now at {deal.contact_organization_name}</div>}
+              {contactElsewhere && (
+                <div className="caption">Now at {deal.contact_organization_name}</div>
+              )}
             </dd>
             <dt>Stage</dt>
             <dd>
@@ -88,7 +100,13 @@ export function Deal() {
         <Timeline on={{ dealId: deal.id }} />
       </div>
       <DealForm open={editing} onOpenChange={setEditing} deal={deal} />
-      <DeleteRecord kind="deal" id={deal.id} open={deleting} onOpenChange={setDeleting} onDeleted={() => navigate('/deals')} />
+      <DeleteRecord
+        kind="deal"
+        id={deal.id}
+        open={deleting}
+        onOpenChange={setDeleting}
+        onDeleted={() => navigate('/deals')}
+      />
     </>
   )
 }

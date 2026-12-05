@@ -1,15 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect } from 'react'
-import { Controller, useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch, type UseFormSetValue } from 'react-hook-form'
 import type { z } from 'zod'
 import { Dialog } from '../../components/Dialog'
 import { Field } from '../../components/Field'
-import { Select } from '../../components/Select'
+import { Select, type Option } from '../../components/Select'
 import { todayISO } from '../../lib/dates'
 import { useContacts, useOrganizations, useSaveDeal } from '../queries'
 import { dealSchema, type DealValues } from '../schemas'
 import { STAGES, isOpen, usualProbability } from '../stages'
-import type { Deal, StageKey } from '../types'
+import type { Contact, Deal, StageKey } from '../types'
 import { FormFooter } from './FormFooter'
 import { showServerErrors } from './serverErrors'
 
@@ -39,6 +39,78 @@ export function DealForm({ open, onOpenChange, deal, stage, organizationId, onSa
 
 const STAGE_OPTIONS = STAGES.map((s) => ({ value: s.key, label: s.name }))
 
+const idValue = (id?: number | null) => (id ? String(id) : '')
+
+/** A new deal starts at its stage's usual probability, and one added straight to Won or Lost closes today. */
+function newDealDefaults(stage: StageKey, organizationId?: number): DealValues {
+  return {
+    name: '',
+    organization_id: idValue(organizationId),
+    contact_id: '',
+    stage,
+    value: '',
+    probability: String(usualProbability(stage)),
+    close_date: isOpen(stage) ? '' : todayISO(),
+  }
+}
+
+/** The form's starting values: the deal's own, or a new deal's. */
+function dealDefaults(
+  deal: Deal | undefined,
+  stage: StageKey,
+  organizationId?: number,
+): DealValues {
+  if (!deal) return newDealDefaults(stage, organizationId)
+  return {
+    name: deal.name,
+    organization_id: idValue(deal.organization_id || organizationId),
+    contact_id: idValue(deal.contact_id),
+    stage: deal.stage,
+    value: String(deal.value),
+    probability: String(deal.probability),
+    close_date: deal.close_date,
+  }
+}
+
+/**
+ * The main contact list only shows contacts of the organization chosen, and the deal's own contact
+ * while it's still chosen, labelled with its organization.
+ */
+function contactChoices(
+  contacts: Contact[],
+  chosenOrg: string,
+  chosenContact: string,
+  deal?: Deal,
+): Option[] {
+  return contacts
+    .filter(
+      (c) =>
+        String(c.organization_id) === chosenOrg ||
+        (deal && c.id === deal.contact_id && String(c.id) === chosenContact),
+    )
+    .map((c) => ({
+      value: String(c.id),
+      label:
+        String(c.organization_id) === chosenOrg
+          ? c.name
+          : `${c.name} (${c.organization_name ?? 'no organization'})`,
+    }))
+}
+
+/**
+ * A new stage fills in its usual probability, and Won or Lost fill in today's close date.
+ * Choosing the deal's own stage again puts back what it had.
+ */
+function fillInForStage(setValue: UseFormSetValue<DealValues>, stage: StageKey, deal?: Deal) {
+  if (deal && stage === deal.stage) {
+    setValue('probability', String(deal.probability))
+    setValue('close_date', deal.close_date)
+    return
+  }
+  setValue('probability', String(usualProbability(stage)))
+  if (!isOpen(stage)) setValue('close_date', todayISO())
+}
+
 function DealFields({
   deal,
   stage = 'intro_call',
@@ -53,38 +125,22 @@ function DealFields({
   const save = useSaveDeal()
   const organizations = useOrganizations()
   const contacts = useContacts()
-  const startStage = deal?.stage ?? stage
   const form = useForm<DealValues, unknown, z.output<typeof dealSchema>>({
     resolver: zodResolver(dealSchema),
-    defaultValues: {
-      name: deal?.name ?? '',
-      organization_id: deal?.organization_id ? String(deal.organization_id) : organizationId ? String(organizationId) : '',
-      contact_id: deal?.contact_id ? String(deal.contact_id) : '',
-      stage: startStage,
-      value: deal ? String(deal.value) : '',
-      probability: String(deal?.probability ?? usualProbability(startStage)),
-      close_date: deal?.close_date ?? (isOpen(startStage) ? '' : todayISO()),
-    },
+    defaultValues: dealDefaults(deal, stage, organizationId),
   })
   const { errors } = form.formState
   const chosenOrg = useWatch({ control: form.control, name: 'organization_id' })
   const chosenContact = useWatch({ control: form.control, name: 'contact_id' })
-
-  // The main contact list only shows contacts of the organization chosen.
-  const contactOptions = (contacts.data ?? [])
-    .filter(
-      (c) => String(c.organization_id) === chosenOrg || (deal && c.id === deal.contact_id && String(c.id) === chosenContact),
-    )
-    .map((c) => ({
-      value: String(c.id),
-      label: String(c.organization_id) === chosenOrg ? c.name : `${c.name} (${c.organization_name ?? 'no organization'})`,
-    }))
+  const contactOptions = contactChoices(contacts.data ?? [], chosenOrg, chosenContact, deal)
 
   useEffect(() => {
     if (!contacts.data || !chosenContact) return
     const contact = contacts.data.find((c) => String(c.id) === chosenContact)
-    const keepsOld = deal && contact?.id === deal.contact_id && String(deal.organization_id) === chosenOrg
-    if (contact && String(contact.organization_id) !== chosenOrg && !keepsOld) form.setValue('contact_id', '')
+    const keepsOld =
+      deal && contact?.id === deal.contact_id && String(deal.organization_id) === chosenOrg
+    if (contact && String(contact.organization_id) !== chosenOrg && !keepsOld)
+      form.setValue('contact_id', '')
   }, [chosenOrg, chosenContact, contacts.data, deal, form])
 
   const submit = form.handleSubmit((body) =>
@@ -100,7 +156,7 @@ function DealFields({
   return (
     <form onSubmit={submit} noValidate>
       <Field id="deal-name" label="Name" error={errors.name?.message}>
-        <input className="input" autoFocus {...form.register('name')} />
+        <input className="input" data-autofocus {...form.register('name')} />
       </Field>
       <div className="field-row">
         <Field id="deal-organization" label="Organization" error={errors.organization_id?.message}>
@@ -162,16 +218,7 @@ function DealFields({
                 value={field.value}
                 onChange={(value) => {
                   field.onChange(value)
-                  // A new stage fills in its usual probability, and Won or Lost fill in today's close date.
-                  // Choosing the deal's own stage again puts back what it had.
-                  const key = value as StageKey
-                  if (deal && key === deal.stage) {
-                    form.setValue('probability', String(deal.probability))
-                    form.setValue('close_date', deal.close_date)
-                    return
-                  }
-                  form.setValue('probability', String(usualProbability(key)))
-                  if (!isOpen(key)) form.setValue('close_date', todayISO())
+                  fillInForStage(form.setValue, value as StageKey, deal)
                 }}
                 onBlur={field.onBlur}
                 ref={field.ref}
@@ -186,13 +233,26 @@ function DealFields({
       </div>
       <div className="field-row">
         <Field id="deal-value" label="Value (USD)" error={errors.value?.message}>
-          <input className="input mono" inputMode="numeric" placeholder="48000" {...form.register('value')} />
+          <input
+            className="input mono"
+            inputMode="numeric"
+            placeholder="48000"
+            {...form.register('value')}
+          />
         </Field>
-        <Field id="deal-probability" label="Probability of close (%)" error={errors.probability?.message}>
+        <Field
+          id="deal-probability"
+          label="Probability of close (%)"
+          error={errors.probability?.message}
+        >
           <input className="input mono" inputMode="numeric" {...form.register('probability')} />
         </Field>
       </div>
-      <FormFooter error={errors.root?.server?.message} pending={save.isPending} onCancel={() => onDone()} />
+      <FormFooter
+        error={errors.root?.server?.message}
+        pending={save.isPending}
+        onCancel={() => onDone()}
+      />
     </form>
   )
 }

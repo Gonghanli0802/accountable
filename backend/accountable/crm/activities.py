@@ -2,10 +2,11 @@
 
 from typing import Any
 
-from sqlalchemy import Connection, insert, select, update as sql_update
+from sqlalchemy import Connection, select
+from sqlalchemy import update as sql_update
 
 from accountable import clock
-from accountable.crm.records import fetch, merged
+from accountable.crm.records import fetch, insert_row, merged
 from accountable.crm.schemas import STAGE_CHANGE, ActivityEdit, ActivityIn
 from accountable.crm.tables import activities, contacts, deals
 from accountable.errors import FieldErrors, NotFound, RuleBroken, validate
@@ -21,10 +22,16 @@ def _query():
     )
 
 
-NEWEST_FIRST = (activities.c.occurred_at.desc(), activities.c.created_at.desc(), activities.c.id.desc())
+NEWEST_FIRST = (
+    activities.c.occurred_at.desc(),
+    activities.c.created_at.desc(),
+    activities.c.id.desc(),
+)
 
 
-def timeline(conn: Connection, *, contact_id: int | None = None, deal_id: int | None = None) -> list[dict[str, Any]]:
+def timeline(
+    conn: Connection, *, contact_id: int | None = None, deal_id: int | None = None
+) -> list[dict[str, Any]]:
     """Newest first. A contact's timeline includes the activities logged on their deals, which are linked to them."""
     query = _query()
     if contact_id is not None:
@@ -45,19 +52,30 @@ def create(conn: Connection, data: dict[str, Any]) -> dict[str, Any]:
     """Log an activity. One on a deal is also linked to the deal's main contact at this moment."""
     values = validate(ActivityIn, data).model_dump()
     if values["deal_id"] is not None:
-        deal = conn.execute(select(deals.c.contact_id).where(deals.c.id == values["deal_id"])).first()
+        deal = conn.execute(
+            select(deals.c.contact_id).where(deals.c.id == values["deal_id"])
+        ).first()
         if deal is None:
             raise FieldErrors({"deal_id": "Choose a deal"})
         values["contact_id"] = deal.contact_id
     elif values["contact_id"] is not None:
-        if conn.execute(select(contacts.c.id).where(contacts.c.id == values["contact_id"])).first() is None:
+        if (
+            conn.execute(select(contacts.c.id).where(contacts.c.id == values["contact_id"])).first()
+            is None
+        ):
             raise FieldErrors({"contact_id": "Choose a contact"})
     else:
         raise FieldErrors({"contact_id": "Choose a contact or a deal"})
     now = clock.now()
-    activity_id = conn.execute(
-        insert(activities).values(**values, from_stage=None, to_stage=None, created_at=now, updated_at=now)
-    ).inserted_primary_key[0]
+    activity_id = insert_row(
+        conn,
+        activities,
+        **values,
+        from_stage=None,
+        to_stage=None,
+        created_at=now,
+        updated_at=now,
+    )
     return get(conn, activity_id)
 
 
@@ -78,5 +96,9 @@ def update(conn: Connection, activity_id: int, changes: dict[str, Any]) -> dict[
         if changes["type"] == STAGE_CHANGE:
             raise FieldErrors({"type": "Choose a type"})
     values = validate(ActivityEdit, merged(current, changes, EDIT_FIELDS)).model_dump()
-    conn.execute(sql_update(activities).where(activities.c.id == activity_id).values(**values, updated_at=clock.now()))
+    conn.execute(
+        sql_update(activities)
+        .where(activities.c.id == activity_id)
+        .values(**values, updated_at=clock.now())
+    )
     return get(conn, activity_id)

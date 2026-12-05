@@ -7,12 +7,23 @@ import pytest
 
 from accountable.crm import activities, contacts, deals, organizations, sample, stages
 
-LOAD_DATES = [date(2026, 6, 15), date(2027, 3, 31), date(2027, 1, 1), date(2028, 2, 29), date.today()]
+LOAD_DATES = [
+    date(2026, 6, 15),
+    date(2027, 3, 31),
+    date(2027, 1, 1),
+    date(2028, 2, 29),
+    date.today(),
+]
 
 
 def load(conn, today):
     sample.load_sample(conn, today)
-    return organizations.list_all(conn), contacts.list_all(conn), deals.list_all(conn), activities.timeline(conn)
+    return (
+        organizations.list_all(conn),
+        contacts.list_all(conn),
+        deals.list_all(conn),
+        activities.timeline(conn),
+    )
 
 
 def months_back(today, n):
@@ -33,8 +44,12 @@ def test_sample_data(conn, today):
     assert len(all_deals) == 12
     assert len(all_activities) == 30
     assert {o["industry"] for o in orgs} == {
-        "Cardiac rehab", "Pulmonary rehab", "Cancer survivorship exercise", "Falls prevention",
-        "Community wellness center", "Cardiac and pulmonary rehab",
+        "Cardiac rehab",
+        "Pulmonary rehab",
+        "Cancer survivorship exercise",
+        "Falls prevention",
+        "Community wellness center",
+        "Cardiac and pulmonary rehab",
     }
 
     by_stage = Counter(d["stage"] for d in all_deals)
@@ -44,7 +59,15 @@ def test_sample_data(conn, today):
     assert lost_at == ["follow_up_intro_call", "pilot_results"]
 
     assert all(10_000 <= d["value"] <= 150_000 for d in all_deals)
-    assert sum(1 for o in orgs if o["open_deal_count"] == 0 and not any(d["organization_id"] == o["id"] for d in all_deals)) == 1
+    assert (
+        sum(
+            1
+            for o in orgs
+            if o["open_deal_count"] == 0
+            and not any(d["organization_id"] == o["id"] for d in all_deals)
+        )
+        == 1
+    )
     set_by_hand = [d for d in all_deals if d["probability"] != stages.usual_probability(d["stage"])]
     assert len(set_by_hand) == 1 and stages.is_open(set_by_hand[0]["stage"])
 
@@ -56,14 +79,24 @@ def test_sample_data(conn, today):
     assert all(1 <= Counter(org_of.values())[o["id"]] <= 4 for o in orgs)
 
     # Exactly two late deals, 1 and 3 weeks late; the other open deals close in 1 to 4 months.
-    late = sorted((today - d["close_date"]).days for d in all_deals if stages.is_open(d["stage"]) and d["close_date"] < today)
+    late = sorted(
+        (today - d["close_date"]).days
+        for d in all_deals
+        if stages.is_open(d["stage"]) and d["close_date"] < today
+    )
     assert late == [7, 21]
-    ahead = [(d["close_date"] - today).days for d in all_deals if stages.is_open(d["stage"]) and d["close_date"] >= today]
+    ahead = [
+        (d["close_date"] - today).days
+        for d in all_deals
+        if stages.is_open(d["stage"]) and d["close_date"] >= today
+    ]
     assert all(28 <= n <= 124 for n in ahead)
 
     # Won deals closed 0 to 5 months ago, in different months, inside the six-month window.
     window = {months_back(today, n) for n in range(6)}
-    won_months = [(d["close_date"].year, d["close_date"].month) for d in all_deals if d["stage"] == "won"]
+    won_months = [
+        (d["close_date"].year, d["close_date"].month) for d in all_deals if d["stage"] == "won"
+    ]
     assert len(set(won_months)) == 4
     assert set(won_months) <= window
     assert all(d["close_date"] <= today for d in all_deals if not stages.is_open(d["stage"]))
@@ -72,7 +105,11 @@ def test_sample_data(conn, today):
     # Follow-ups: four overdue, three due within 7 days (today included), two done.
     follow_ups = [a for a in all_activities if a["follow_up_date"] is not None]
     overdue = [a for a in follow_ups if not a["done"] and a["follow_up_date"] < today]
-    soon = [a for a in follow_ups if not a["done"] and today <= a["follow_up_date"] <= today + timedelta(days=7)]
+    soon = [
+        a
+        for a in follow_ups
+        if not a["done"] and today <= a["follow_up_date"] <= today + timedelta(days=7)
+    ]
     assert (len(overdue), len(soon), sum(a["done"] for a in follow_ups)) == (4, 3, 2)
 
     # A mix of types, with stage changes for deals that moved through several stages.

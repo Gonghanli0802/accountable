@@ -22,7 +22,11 @@ type Props = {
 
 export function ContactForm({ open, onOpenChange, contact, organizationId, onSaved }: Props) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={contact ? 'Edit contact' : 'Add contact'}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={contact ? 'Edit contact' : 'Add contact'}
+    >
       <ContactFields
         contact={contact}
         organizationId={organizationId}
@@ -33,6 +37,30 @@ export function ContactForm({ open, onOpenChange, contact, organizationId, onSav
 }
 
 const STATUS_OPTIONS = Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))
+
+const idValue = (id?: number | null) => (id ? String(id) : '')
+
+/** The form's starting values: the contact's own, or a new lead (in the organization given). */
+function contactDefaults(contact?: Contact, organizationId?: number): ContactValues {
+  if (!contact) {
+    return {
+      name: '',
+      email: '',
+      phone: '',
+      job_title: '',
+      organization_id: idValue(organizationId),
+      status: 'lead',
+    }
+  }
+  return {
+    name: contact.name,
+    email: contact.email,
+    phone: contact.phone ?? '',
+    job_title: contact.job_title ?? '',
+    organization_id: idValue(contact.organization_id),
+    status: contact.status,
+  }
+}
 
 function ContactFields({
   contact,
@@ -45,17 +73,9 @@ function ContactFields({
 }) {
   const save = useSaveContact()
   const organizations = useOrganizations()
-  const orgId = contact ? contact.organization_id : organizationId
   const form = useForm<ContactValues, unknown, z.output<typeof contactSchema>>({
     resolver: zodResolver(contactSchema),
-    defaultValues: {
-      name: contact?.name ?? '',
-      email: contact?.email ?? '',
-      phone: contact?.phone ?? '',
-      job_title: contact?.job_title ?? '',
-      organization_id: orgId ? String(orgId) : '',
-      status: contact?.status ?? 'lead',
-    },
+    defaultValues: contactDefaults(contact, organizationId),
   })
   const { errors } = form.formState
   const submit = form.handleSubmit((body) =>
@@ -71,7 +91,7 @@ function ContactFields({
   return (
     <form onSubmit={submit} noValidate>
       <Field id="contact-name" label="Name" error={errors.name?.message}>
-        <input className="input" autoFocus {...form.register('name')} />
+        <input className="input" data-autofocus {...form.register('name')} />
       </Field>
       <Field id="contact-organization" label="Organization" error={errors.organization_id?.message}>
         <Controller
@@ -123,7 +143,11 @@ function ContactFields({
           />
         </Field>
       </div>
-      <FormFooter error={errors.root?.server?.message} pending={save.isPending} onCancel={() => onDone()} />
+      <FormFooter
+        error={errors.root?.server?.message}
+        pending={save.isPending}
+        onCancel={() => onDone()}
+      />
     </form>
   )
 }

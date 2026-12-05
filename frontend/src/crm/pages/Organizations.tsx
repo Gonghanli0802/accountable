@@ -32,7 +32,11 @@ export function Organizations() {
           </Link>
         ),
       }),
-      column.accessor((o) => o.industry ?? '', { id: 'industry', header: 'Industry', sortingFn: 'text' }),
+      column.accessor((o) => o.industry ?? '', {
+        id: 'industry',
+        header: 'Industry',
+        sortingFn: 'text',
+      }),
       column.accessor((o) => o.website ?? '', {
         id: 'website',
         header: 'Website',
@@ -78,7 +82,11 @@ export function Organizations() {
 
   return (
     <>
-      <PageHeader title="Organizations" subtitle="The clinics and programs you sell to" actions={add} />
+      <PageHeader
+        title="Organizations"
+        subtitle="The clinics and programs you sell to"
+        actions={add}
+      />
       {organizations.isPending ? (
         <Loading />
       ) : organizations.isError ? (
@@ -105,7 +113,14 @@ export function Organizations() {
         onOpenChange={(open) => !open && setEditing(null)}
         organization={editing ?? undefined}
       />
-      {deleting && <DeleteRecord kind="organization" id={deleting.id} open onOpenChange={(open) => !open && setDeleting(null)} />}
+      {deleting && (
+        <DeleteRecord
+          kind="organization"
+          id={deleting.id}
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+        />
+      )}
     </>
   )
 }

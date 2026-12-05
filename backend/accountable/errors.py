@@ -3,6 +3,9 @@
 Every 422 has the same shape: {"errors": {"field": "message"}}.
 """
 
+from collections.abc import Iterable, Mapping
+from typing import Any
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -54,11 +57,15 @@ _MESSAGES = {
 }
 
 
-def field_messages(errors: list[dict]) -> dict[str, str]:
+def field_messages(errors: Iterable[Mapping[str, Any]]) -> dict[str, str]:
     """Turn Pydantic's error list into {"field": "message"}, keeping the first message for each field."""
     result: dict[str, str] = {}
     for error in errors:
-        location = [part for part in error.get("loc", ()) if isinstance(part, str) and part not in ("body", "query", "path")]
+        location = [
+            part
+            for part in error.get("loc", ())
+            if isinstance(part, str) and part not in ("body", "query", "path")
+        ]
         field = location[0] if location else "request"
         message = _MESSAGES.get(error["type"], error["msg"])
         result.setdefault(field, message)

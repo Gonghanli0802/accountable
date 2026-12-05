@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { OPEN_STAGES, STAGES, STAGE_KEYS, luminance, stageInk, usualProbability } from './stages'
+import {
+  OPEN_STAGES,
+  STAGES,
+  STAGE_KEYS,
+  isOpen,
+  luminance,
+  stageIndex,
+  stageInk,
+  stageName,
+  usualProbability,
+} from './stages'
 import type { StageKey } from './types'
 
 const contrast = (a: string, b: string) => {
@@ -21,6 +31,13 @@ describe('stages', () => {
     ])
     expect(OPEN_STAGES).toHaveLength(6)
     expect(usualProbability('demo')).toBe(20)
+  })
+  it('names a stage, places it and says whether it is open', () => {
+    expect(stageName('pilot_results')).toBe('Pilot & Results')
+    expect(stageIndex('intro_call')).toBe(0)
+    expect(stageIndex('lost')).toBe(7)
+    expect(isOpen('demo')).toBe(true)
+    expect(isOpen('won')).toBe(false)
   })
   it('uses Midnight on light badges and white on dark ones', () => {
     expect(stageInk('intro_call')).toBe('#073B4C')

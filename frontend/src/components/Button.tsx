@@ -13,7 +13,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   ref,
 ) {
   return (
-    <button ref={ref} type={type} className={`btn btn-${variant}${className ? ` ${className}` : ''}`} {...rest}>
+    <button
+      ref={ref}
+      type={type}
+      className={`btn btn-${variant}${className ? ` ${className}` : ''}`}
+      {...rest}
+    >
       {icon}
       {children}
     </button>
@@ -34,7 +39,13 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>
-        <button ref={ref} type={type} aria-label={label} className={`btn btn-icon${className ? ` ${className}` : ''}`} {...rest}>
+        <button
+          ref={ref}
+          type={type}
+          aria-label={label}
+          className={`btn btn-icon${className ? ` ${className}` : ''}`}
+          {...rest}
+        >
           {icon}
         </button>
       </Tooltip.Trigger>

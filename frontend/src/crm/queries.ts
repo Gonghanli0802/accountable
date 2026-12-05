@@ -50,30 +50,48 @@ function getRecord<T>(path: string, id: number): Promise<T> {
 }
 
 export const useOrganizations = () =>
-  useQuery({ queryKey: keys.organizations, queryFn: () => api.get<OrganizationListItem[]>('/organizations') })
+  useQuery({
+    queryKey: keys.organizations,
+    queryFn: () => api.get<OrganizationListItem[]>('/organizations'),
+  })
 
 export const useOrganization = (id: number) =>
-  useQuery({ queryKey: keys.organization(id), queryFn: () => getRecord<OrganizationDetail>('organizations', id) })
+  useQuery({
+    queryKey: keys.organization(id),
+    queryFn: () => getRecord<OrganizationDetail>('organizations', id),
+  })
 
-export const useContacts = () => useQuery({ queryKey: keys.contacts, queryFn: () => api.get<Contact[]>('/contacts') })
+export const useContacts = () =>
+  useQuery({ queryKey: keys.contacts, queryFn: () => api.get<Contact[]>('/contacts') })
 
 export const useContact = (id: number) =>
   useQuery({ queryKey: keys.contact(id), queryFn: () => getRecord<ContactDetail>('contacts', id) })
 
-export const useDeals = () => useQuery({ queryKey: keys.deals, queryFn: () => api.get<Deal[]>('/deals') })
+export const useDeals = () =>
+  useQuery({ queryKey: keys.deals, queryFn: () => api.get<Deal[]>('/deals') })
 
-export const useDeal = (id: number) => useQuery({ queryKey: keys.deal(id), queryFn: () => getRecord<Deal>('deals', id) })
+export const useDeal = (id: number) =>
+  useQuery({ queryKey: keys.deal(id), queryFn: () => getRecord<Deal>('deals', id) })
 
 export const useTimeline = (on: TimelineFor) =>
   useQuery({
     queryKey: keys.timeline(on),
     queryFn: () =>
-      api.get<Activity[]>('contactId' in on ? `/activities?contact_id=${on.contactId}` : `/activities?deal_id=${on.dealId}`),
+      api.get<Activity[]>(
+        'contactId' in on
+          ? `/activities?contact_id=${on.contactId}`
+          : `/activities?deal_id=${on.dealId}`,
+      ),
   })
 
 /** Fetched again every time the dashboard opens, so it reflects every change made elsewhere. */
 export const useDashboard = () =>
-  useQuery({ queryKey: keys.dashboard, queryFn: () => api.get<Dashboard>('/dashboard'), refetchOnMount: 'always', staleTime: 0 })
+  useQuery({
+    queryKey: keys.dashboard,
+    queryFn: () => api.get<Dashboard>('/dashboard'),
+    refetchOnMount: 'always',
+    staleTime: 0,
+  })
 
 /** The counts for the delete dialog. An activity has no linked records, so it needs none. */
 export const useDeletePreview = (kind: RecordKind, id: number, enabled: boolean) =>
@@ -98,7 +116,9 @@ function useSave<Body, Reply>(path: string, noun: string) {
   const refetch = useRefetchAll()
   return useMutation({
     mutationFn: ({ id, body }: Save<Body>) =>
-      id === undefined ? api.post<Reply>(`/${path}`, body) : api.patch<Reply>(`/${path}/${id}`, body),
+      id === undefined
+        ? api.post<Reply>(`/${path}`, body)
+        : api.patch<Reply>(`/${path}/${id}`, body),
     onSuccess: (_reply, { id }) => {
       toast.success(`${noun} ${id === undefined ? 'added' : 'saved'}`)
       return refetch()
@@ -106,7 +126,8 @@ function useSave<Body, Reply>(path: string, noun: string) {
   })
 }
 
-export const useSaveOrganization = () => useSave<unknown, Organization>('organizations', 'Organization')
+export const useSaveOrganization = () =>
+  useSave<unknown, Organization>('organizations', 'Organization')
 export const useSaveContact = () => useSave<unknown, Contact>('contacts', 'Contact')
 export const useSaveDeal = () => useSave<unknown, Deal>('deals', 'Deal')
 
@@ -114,7 +135,9 @@ export function useSaveActivity() {
   const refetch = useRefetchAll()
   return useMutation({
     mutationFn: ({ id, body }: Save<unknown>) =>
-      id === undefined ? api.post<Activity>('/activities', body) : api.patch<Activity>(`/activities/${id}`, body),
+      id === undefined
+        ? api.post<Activity>('/activities', body)
+        : api.patch<Activity>(`/activities/${id}`, body),
     onSuccess: (_reply, { id }) => {
       toast.success(id === undefined ? 'Activity logged' : 'Activity saved')
       return refetch()
@@ -126,7 +149,8 @@ export function useSaveActivity() {
 export function useSetDone() {
   const refetch = useRefetchAll()
   return useMutation({
-    mutationFn: ({ id, done }: { id: number; done: boolean }) => api.patch<Activity>(`/activities/${id}`, { done }),
+    mutationFn: ({ id, done }: { id: number; done: boolean }) =>
+      api.patch<Activity>(`/activities/${id}`, { done }),
     onSuccess: (_reply, { done }) => {
       toast.success(done ? 'Follow-up marked done' : 'Follow-up marked not done')
       return refetch()
@@ -172,7 +196,11 @@ export function useForgetRecord(kind: RecordKind) {
     if (!query) return
     if (query.getObserversCount() === 0) return cache.remove(query)
     const stop = cache.subscribe((event) => {
-      if (event.query === query && event.type === 'observerRemoved' && query.getObserversCount() === 0) {
+      if (
+        event.query === query &&
+        event.type === 'observerRemoved' &&
+        query.getObserversCount() === 0
+      ) {
         stop()
         cache.remove(query)
       }
@@ -198,19 +226,29 @@ export function useMoveDeal() {
   const mutation = useMutation({
     mutationKey: ['crm', 'move'],
     scope: { id: 'deal-moves' },
-    mutationFn: ({ id, stage, index, refusedBefore }: MoveVars & { before?: Deal[]; refusedBefore: number }) =>
-      refusedBefore === refusedMoves ? api.post<Deal>(`/deals/${id}/move`, { stage, index }) : Promise.reject(new SkippedMove()),
+    mutationFn: ({
+      id,
+      stage,
+      index,
+      refusedBefore,
+    }: MoveVars & { before?: Deal[]; refusedBefore: number }) =>
+      refusedBefore === refusedMoves
+        ? api.post<Deal>(`/deals/${id}/move`, { stage, index })
+        : Promise.reject(new SkippedMove()),
     onMutate: async ({ id, stage, index, refusedBefore }) => {
       if (refusedBefore !== refusedMoves) return
       // A refetch still in flight would overwrite the instant update with the old order.
       await client.cancelQueries({ queryKey: keys.deals, exact: true })
       const current = client.getQueryData<Deal[]>(keys.deals)
       // Applying the same move again changes nothing, so this only matters if a refetch got in between.
-      if (current) client.setQueryData<Deal[]>(keys.deals, applyMove(current, id, stage, index, todayISO()))
+      if (current)
+        client.setQueryData<Deal[]>(keys.deals, applyMove(current, id, stage, index, todayISO()))
     },
     onSuccess: (deal, { before }) => {
       const fromStage = before?.find((d) => d.id === deal.id)?.stage
-      toast.success(fromStage && fromStage !== deal.stage ? `Moved to ${stageName(deal.stage)}` : 'Deal moved')
+      toast.success(
+        fromStage && fromStage !== deal.stage ? `Moved to ${stageName(deal.stage)}` : 'Deal moved',
+      )
     },
     onError: (error, { before }) => {
       // The refused move already put the board back, to before this one as well.
@@ -224,13 +262,18 @@ export function useMoveDeal() {
       )
     },
     onSettled: () => {
-      if (client.isMutating({ mutationKey: ['crm', 'move'] }) <= 1) return client.invalidateQueries({ queryKey: keys.all })
+      if (client.isMutating({ mutationKey: ['crm', 'move'] }) <= 1)
+        return client.invalidateQueries({ queryKey: keys.all })
     },
   })
 
   function move(vars: MoveVars) {
     const before = client.getQueryData<Deal[]>(keys.deals)
-    if (before) client.setQueryData<Deal[]>(keys.deals, applyMove(before, vars.id, vars.stage, vars.index, todayISO()))
+    if (before)
+      client.setQueryData<Deal[]>(
+        keys.deals,
+        applyMove(before, vars.id, vars.stage, vars.index, todayISO()),
+      )
     mutation.mutate({ ...vars, before, refusedBefore: refusedMoves })
   }
 

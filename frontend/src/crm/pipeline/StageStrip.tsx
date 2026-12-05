@@ -5,7 +5,13 @@ import { STAGES } from '../stages'
 import type { Deal, StageKey } from '../types'
 
 /** Small chips for the open stages with their deal counts, and the open pipeline's totals on the right. */
-export function StageStrip({ deals, columns }: { deals: Deal[]; columns: Record<StageKey, Deal[]> }) {
+export function StageStrip({
+  deals,
+  columns,
+}: {
+  deals: Deal[]
+  columns: Record<StageKey, Deal[]>
+}) {
   const open = totals(deals)
   return (
     <div className="strip">

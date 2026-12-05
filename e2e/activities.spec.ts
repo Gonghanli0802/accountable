@@ -25,7 +25,9 @@ test('an activity logged on a contact appears at the top of their timeline', asy
   await expect(page.getByTestId('timeline-entry').first()).toContainText('Call')
 })
 
-test('an activity logged on a deal appears in the deal’s timeline and its main contact’s', async ({ page }) => {
+test('an activity logged on a deal appears in the deal’s timeline and its main contact’s', async ({
+  page,
+}) => {
   const text = `Sent the updated quote ${uid()}`
   const d = await deal('Survivorship program pilot')
   await page.goto(`/deals/${d.id}`)
@@ -36,14 +38,19 @@ test('an activity logged on a deal appears in the deal’s timeline and its main
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByTestId('timeline-entry').first()).toContainText(text)
 
-  await page.getByRole('region', { name: 'Details' }).getByRole('link', { name: d.contact_name }).click()
+  await page
+    .getByRole('region', { name: 'Details' })
+    .getByRole('link', { name: d.contact_name })
+    .click()
   const entry = page.getByTestId('timeline-entry').filter({ hasText: text })
   await expect(entry).toBeVisible()
   await expect(page.getByTestId('timeline-entry').first()).toContainText(text)
   await expect(entry.getByRole('link', { name: 'Survivorship program pilot' })).toBeVisible()
 })
 
-test('a pipeline move adds "Moved from … to …" to both timelines; it can be edited but not deleted', async ({ page }) => {
+test('a pipeline move adds "Moved from … to …" to both timelines; it can be edited but not deleted', async ({
+  page,
+}) => {
   const d = await deal('Class attendance tracking')
   await api.post(`/deals/${d.id}/move`, { stage: 'demo', index: 0 })
   await page.goto(`/deals/${d.id}`)
@@ -55,7 +62,9 @@ test('a pipeline move adds "Moved from … to …" to both timelines; it can be 
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByLabel('Type')).toBeDisabled()
   await expect(dialog.getByLabel('Type')).toContainText('Stage change')
-  await dialog.getByLabel('Description').fill('Moved from Follow-up Intro Call to Demo after a good call')
+  await dialog
+    .getByLabel('Description')
+    .fill('Moved from Follow-up Intro Call to Demo after a good call')
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Activity saved')).toBeVisible()
   await expect(entry).toContainText('after a good call')
@@ -89,11 +98,17 @@ test('an activity can be edited and deleted', async ({ page }) => {
   await expect(page.getByTestId('timeline-entry').filter({ hasText: text })).toHaveCount(0)
 })
 
-test('a follow-up marked done in a timeline leaves the dashboard, and can be marked not done again', async ({ page }) => {
+test('a follow-up marked done in a timeline leaves the dashboard, and can be marked not done again', async ({
+  page,
+}) => {
   await page.goto('/')
-  await expect(page.getByRole('group', { name: 'Overdue' })).toContainText('Check whether the board approved')
+  await expect(page.getByRole('group', { name: 'Overdue' })).toContainText(
+    'Check whether the board approved',
+  )
   await page.goto(`/contacts/${await contactId('Helen Park')}`)
-  const entry = page.getByTestId('timeline-entry').filter({ hasText: 'Check whether the board approved' })
+  const entry = page
+    .getByTestId('timeline-entry')
+    .filter({ hasText: 'Check whether the board approved' })
   await expect(entry).toContainText('Overdue')
   await entry.getByRole('checkbox', { name: 'Mark follow-up done' }).click()
   await expect(page.getByText('Follow-up marked done')).toBeVisible()
@@ -101,7 +116,9 @@ test('a follow-up marked done in a timeline leaves the dashboard, and can be mar
   await expect(entry).not.toContainText('Overdue')
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click()
   await expect(page.getByRole('group', { name: 'Overdue' })).toBeVisible()
-  await expect(page.getByTestId('follow-up').filter({ hasText: 'Check whether the board approved' })).toHaveCount(0)
+  await expect(
+    page.getByTestId('follow-up').filter({ hasText: 'Check whether the board approved' }),
+  ).toHaveCount(0)
   await page.goBack()
   await entry.getByRole('checkbox', { name: 'Mark follow-up not done' }).click()
   await expect(entry.getByRole('checkbox', { name: 'Mark follow-up done' })).not.toBeChecked()

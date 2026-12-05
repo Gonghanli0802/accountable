@@ -7,7 +7,11 @@ from accountable.crm import deals
 
 def column(conn, stage):
     """[(name, position)] for a column, in order."""
-    return [(d["name"], d["position"]) for d in sorted(deals.list_all(conn), key=lambda d: d["position"]) if d["stage"] == stage]
+    return [
+        (d["name"], d["position"])
+        for d in sorted(deals.list_all(conn), key=lambda d: d["position"])
+        if d["stage"] == stage
+    ]
 
 
 def names(conn, stage):
@@ -16,7 +20,9 @@ def names(conn, stage):
 
 def assert_tidy(conn, *stages):
     for stage in stages:
-        assert [position for _, position in column(conn, stage)] == list(range(len(column(conn, stage))))
+        assert [position for _, position in column(conn, stage)] == list(
+            range(len(column(conn, stage)))
+        )
 
 
 @pytest.fixture

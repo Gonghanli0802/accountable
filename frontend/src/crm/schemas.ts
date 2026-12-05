@@ -10,7 +10,8 @@ export const MAX_VALUE = 100_000_000
 
 const tooLong = (limit: number) => `Use ${limit.toLocaleString('en-US')} characters or fewer`
 
-const requiredText = (limit: number, message: string) => z.string().trim().min(1, message).max(limit, tooLong(limit))
+const requiredText = (limit: number, message: string) =>
+  z.string().trim().min(1, message).max(limit, tooLong(limit))
 
 const optionalText = (limit: number) =>
   z
@@ -58,13 +59,17 @@ export const organizationSchema = z.object({
 
 export const contactSchema = z.object({
   name: requiredText(200, 'Enter a name'),
-  email: z.string().trim().min(1, 'Enter an email address').max(320, tooLong(320)).pipe(z.email({ pattern: z.regexes.unicodeEmail, error: 'Enter a valid email address' })),
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Enter an email address')
+    .max(320, tooLong(320))
+    .pipe(z.email({ pattern: z.regexes.unicodeEmail, error: 'Enter a valid email address' })),
   phone: optionalText(50),
   job_title: optionalText(100),
   organization_id: link('Choose an organization'),
   status: z.enum(['lead', 'qualified', 'customer'], 'Choose a status'),
 })
-
 
 const wholeNumber = /^-?\d+$/
 
@@ -80,13 +85,19 @@ export const dealSchema = z.object({
     .transform((value) => value.replace(/,/g, ''))
     .refine((value) => wholeNumber.test(value), 'Enter a whole number of dollars')
     .transform(Number)
-    .refine((value) => value >= 0 && value <= MAX_VALUE, 'Enter a value from $0 to $100,000,000 USD'),
+    .refine(
+      (value) => value >= 0 && value <= MAX_VALUE,
+      'Enter a value from $0 to $100,000,000 USD',
+    ),
   probability: z
     .string()
     .trim()
     .refine((value) => value === '' || wholeNumber.test(value), 'Enter a whole percent')
     .transform((value) => (value === '' ? null : Number(value)))
-    .refine((value) => value === null || (value >= 0 && value <= 100), 'Enter a probability from 0 to 100'),
+    .refine(
+      (value) => value === null || (value >= 0 && value <= 100),
+      'Enter a probability from 0 to 100',
+    ),
   close_date: z.string().min(1, 'Choose a close date'),
 })
 

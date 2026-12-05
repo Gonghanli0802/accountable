@@ -2,13 +2,14 @@
 
 from typing import Any
 
-from sqlalchemy import Connection, insert, select, update as sql_update
+from sqlalchemy import Connection, insert, select
+from sqlalchemy import update as sql_update
 from sqlalchemy.orm import aliased
 
 from accountable import clock
 from accountable.crm import contacts as contact_records
 from accountable.crm import stages
-from accountable.crm.records import exists, fetch, merged
+from accountable.crm.records import exists, fetch, insert_row, merged
 from accountable.crm.schemas import STAGE_CHANGE, DealIn, MoveIn
 from accountable.crm.stages import LOST, WON
 from accountable.crm.tables import activities, contacts, deals, organizations
@@ -97,7 +98,9 @@ def change_stage(
     values: dict[str, Any] = {"stage": new_stage, "updated_at": clock.now()}
 
     # 1. The new stage's usual probability, replacing one set by hand.
-    values["probability"] = probability if probability is not None else stages.usual_probability(new_stage)
+    values["probability"] = (
+        probability if probability is not None else stages.usual_probability(new_stage)
+    )
 
     # 2. A stage-change entry on the deal, linked to its main contact if it has one.
     conn.execute(
@@ -173,9 +176,9 @@ def create(conn: Connection, data: dict[str, Any]) -> dict[str, Any]:
     if values["probability"] is None:
         values["probability"] = stages.usual_probability(values["stage"])
     now = clock.now()
-    deal_id = conn.execute(
-        insert(deals).values(**values, position=0, lost_at_stage=None, created_at=now, updated_at=now)
-    ).inserted_primary_key[0]
+    deal_id = insert_row(
+        conn, deals, **values, position=0, lost_at_stage=None, created_at=now, updated_at=now
+    )
     _put_at(conn, deal_id, values["stage"], 0)
     if values["stage"] == WON:
         contact_records.make_customer(conn, values["contact_id"])
@@ -198,15 +201,26 @@ def update(conn: Connection, deal_id: int, changes: dict[str, Any]) -> dict[str,
         if "close_date" not in changes and fields["stage"] in CLOSED:
             fields["close_date"] = clock.today()
     values = validate(DealIn, fields).model_dump()
-    links_change = (values["organization_id"], values["contact_id"]) != (current["organization_id"], current["contact_id"])
+    links_change = (values["organization_id"], values["contact_id"]) != (
+        current["organization_id"],
+        current["contact_id"],
+    )
     _check_links(conn, values, check_match=links_change)
     if values["probability"] is None:
         values["probability"] = stages.usual_probability(values["stage"])
 
     new_stage = values.pop("stage")
-    conn.execute(sql_update(deals).where(deals.c.id == deal_id).values(**values, updated_at=clock.now()))
+    conn.execute(
+        sql_update(deals).where(deals.c.id == deal_id).values(**values, updated_at=clock.now())
+    )
     if new_stage != current["stage"]:
         renumber(conn, column_ids(conn, current["stage"], leave_out=deal_id))
-        change_stage(conn, deal_id, new_stage, probability=values["probability"], close_date=values["close_date"])
+        change_stage(
+            conn,
+            deal_id,
+            new_stage,
+            probability=values["probability"],
+            close_date=values["close_date"],
+        )
         _put_at(conn, deal_id, new_stage, 0)
     return get(conn, deal_id)

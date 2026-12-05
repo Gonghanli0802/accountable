@@ -64,7 +64,9 @@ def list_organizations() -> list[dict]:
         return organizations.list_all(conn)
 
 
-@router.post("/organizations", status_code=status.HTTP_201_CREATED, response_model=OrganizationDetail)
+@router.post(
+    "/organizations", status_code=status.HTTP_201_CREATED, response_model=OrganizationDetail
+)
 def create_organization(payload: Payload) -> dict:
     with transaction() as conn:
         return organizations.create(conn, payload)

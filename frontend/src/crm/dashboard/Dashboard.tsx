@@ -48,8 +48,14 @@ export function Dashboard() {
         <>
           {isEmpty && (
             <div className="panel welcome-panel">
-              <p className="welcome">Nothing here yet. Start with the organizations you sell to, and the rest follows.</p>
-              <Button variant="primary" icon={<Plus size={16} />} onClick={() => setAddingOrg(true)}>
+              <p className="welcome">
+                Nothing here yet. Start with the organizations you sell to, and the rest follows.
+              </p>
+              <Button
+                variant="primary"
+                icon={<Plus size={16} />}
+                onClick={() => setAddingOrg(true)}
+              >
                 Add organization
               </Button>
             </div>

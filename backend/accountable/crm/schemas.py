@@ -7,7 +7,7 @@ not saved until the link is chosen again. The frontend's Zod schemas use the sam
 
 import re
 from datetime import date, datetime
-from typing import Any
+from typing import Any, overload
 from urllib.parse import urlparse
 
 from email_validator import EmailNotValidError, validate_email
@@ -24,9 +24,14 @@ STAGE_CHANGE = "stage_change"
 
 
 def problem(message: str) -> PydanticCustomError:
-    return PydanticCustomError("problem", message)
+    # Pydantic wants a fixed template, so the message goes in as its only value.
+    return PydanticCustomError("problem", "{message}", {"message": message})
 
 
+@overload
+def text(value: Any, *, limit: int, required: str) -> str: ...
+@overload
+def text(value: Any, *, limit: int, required: None = None) -> str | None: ...
 def text(value: Any, *, limit: int, required: str | None = None) -> str | None:
     """Trimmed text, or None when empty. Too long, or empty when required, is refused."""
     if value is None:
@@ -35,7 +40,7 @@ def text(value: Any, *, limit: int, required: str | None = None) -> str | None:
         raise problem("Enter text")
     value = value.strip()
     if not value:
-        if required:
+        if required is not None:
             raise problem(required)
         return None
     if len(value) > limit:
@@ -211,7 +216,9 @@ class DealIn(Checked):
     @field_validator("value", mode="before")
     @classmethod
     def _value(cls, value: Any) -> int:
-        number = whole_number(value, required="Enter a value", invalid="Enter a whole number of dollars")
+        number = whole_number(
+            value, required="Enter a value", invalid="Enter a whole number of dollars"
+        )
         if not 0 <= number <= MAX_VALUE:
             raise problem("Enter a value from $0 to $100,000,000 USD")
         return number
@@ -221,7 +228,9 @@ class DealIn(Checked):
     def _probability(cls, value: Any) -> int | None:
         if value is None or value == "":
             return None  # The stage's usual probability is used.
-        number = whole_number(value, required="Enter a probability", invalid="Enter a whole percent")
+        number = whole_number(
+            value, required="Enter a probability", invalid="Enter a whole percent"
+        )
         if not 0 <= number <= 100:
             raise problem("Enter a probability from 0 to 100")
         return number
@@ -346,7 +355,7 @@ class ActivityEdit(Checked):
 
 
 class MoveIn(Checked):
-    stage: str | None = None
+    stage: str = ""
     index: int = 0
 
     @field_validator("stage", mode="before")

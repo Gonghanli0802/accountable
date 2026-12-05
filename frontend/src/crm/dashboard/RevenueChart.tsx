@@ -1,4 +1,13 @@
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts'
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+  type TooltipContentProps,
+} from 'recharts'
 import { usd, usdShort } from '../../lib/money'
 import type { MonthRow } from '../months'
 import { chartAnimation } from './motion'
@@ -29,7 +38,11 @@ export function RevenueChart({ rows }: { rows: MonthRow[] }) {
         role="img"
         aria-label={`Revenue won by month: ${rows.map((r) => `${r.longLabel} ${usd(r.revenue)}`).join(', ')}`}
       >
-        <ResponsiveContainer width="100%" height={210} initialDimension={{ width: 560, height: 210 }}>
+        <ResponsiveContainer
+          width="100%"
+          height={210}
+          initialDimension={{ width: 560, height: 210 }}
+        >
           <AreaChart data={rows} margin={{ top: 10, right: 16, bottom: 0, left: 8 }}>
             <defs>
               <linearGradient id="revenue-fill" x1="0" x2="0" y1="0" y2="1">
@@ -38,7 +51,12 @@ export function RevenueChart({ rows }: { rows: MonthRow[] }) {
               </linearGradient>
             </defs>
             <CartesianGrid stroke="#E6ECEE" vertical={false} />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#5B7680' }} />
+            <XAxis
+              dataKey="label"
+              tickLine={false}
+              axisLine={false}
+              tick={{ fontSize: 12, fill: '#5B7680' }}
+            />
             <YAxis
               tickFormatter={(v: number) => usdShort(v)}
               tickLine={false}
@@ -64,14 +82,24 @@ export function RevenueChart({ rows }: { rows: MonthRow[] }) {
               fill="url(#revenue-fill)"
               dot={{ r: 4, fill: '#037A5B', stroke: '#fff', strokeWidth: 2 }}
               activeDot={{ r: 6, fill: '#037A5B', stroke: '#fff', strokeWidth: 2 }}
-              label={(props: { x?: number | string; y?: number | string; index?: number; value?: unknown }) => {
+              label={(props: {
+                x?: number | string
+                y?: number | string
+                index?: number
+                value?: unknown
+              }) => {
                 // As in mockup 4: this month's figure, written up and to the left of its point.
                 const value = Number(props.value)
                 if (props.index !== rows.length - 1 || !(value > 0)) return <g />
                 const x = Number(props.x)
                 const y = Number(props.y)
                 return (
-                  <text x={x - 8} y={y < 24 ? y + 20 : y - 12} textAnchor="end" className="chart-direct">
+                  <text
+                    x={x - 8}
+                    y={y < 24 ? y + 20 : y - 12}
+                    textAnchor="end"
+                    className="chart-direct"
+                  >
                     {usd(value)}
                   </text>
                 )
