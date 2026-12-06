@@ -9,6 +9,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - `docs/STATUS.md`: what's done so far
 - `docs/STANDARDS.md`: how code is written in this repo. Follow it whenever you write or change code
 - `docs/REVIEW.md`: the review policy
+- `docs/IMPROVE.md`: how to improve the harness. Follow it at Deploy, after the review fixes and before the merge
 
 Update `docs/STATUS.md` when you finish a piece of work
 
