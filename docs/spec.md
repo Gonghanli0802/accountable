@@ -396,7 +396,9 @@ Every color is a token in `frontend/src/styles/tokens.css`, with a light value a
 | Secondary text | `#5B7680` (4.8:1 on white) | `#8BA2AA` (7.9:1 on black, 6.1:1 on the page) | |
 | Page background | `#F0F4F5` | `#04232E` | |
 | Panels, cards, dialogs | White | Black | |
-| Soft surface | `#F6F9FA` | `#0B1F26` | Cards inside panels, tooltips, short messages |
+| Soft surface | `#F6F9FA` | `#0B1F26` | Cards inside panels |
+| Floating panels | White, with a soft shadow | The soft surface `#0B1F26`, no shadow | Select menus and chart tooltips, which open over panels and dialogs |
+| Short messages | As today: white, a light grey outline, near-black text | The soft surface, a `#1C3A44` outline, Sea Mist text | |
 | Lines | `#E6ECEE` | `#1C3A44` | Table rows, chart grid lines |
 | Primary button | Sea Green `#06D6A0`, Midnight text | The same | "Add deal", "Save" |
 | Secondary button | White with a `#CDD8DB` outline, Midnight text | Black with a `#36535D` outline, Sea Mist text | "Cancel", "Edit" |
@@ -437,7 +439,7 @@ Stage badges with a light background use Midnight text, and the darker ones whit
 - **Deals won and lost:** pairs of bars, Won in Sea Green and Lost in `#9DB0B6`, with a legend.
 - **Funnel:** centred bars in the stage colors, widest at the top, with the stage name, deal count and value in USD inside each bar, and the "moved on" chips between them, as in mockup 4.
 - In dark mode, the revenue line is light Sea Green (`#5FE5BF`), its fill fades to black, and its points have a black ring. Bars and the funnel keep their colors (decision 14).
-- Grid lines use the lines color (`#E6ECEE`, dark `#1C3A44`), axis text is 12px secondary text, and tooltips are panels on the soft surface with the exact figure in USD. Animations are short (300ms) and turned off when the computer asks for reduced motion.
+- Grid lines use the lines color (`#E6ECEE`, dark `#1C3A44`), axis text is 12px secondary text, and tooltips are floating panels with the exact figure in USD. Animations are short (300ms) and turned off when the computer asks for reduced motion.
 
 ### Tone
 
