@@ -46,23 +46,23 @@ export function RevenueChart({ rows }: { rows: MonthRow[] }) {
           <AreaChart data={rows} margin={{ top: 10, right: 16, bottom: 0, left: 8 }}>
             <defs>
               <linearGradient id="revenue-fill" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" stopColor="#06D6A0" stopOpacity={0.28} />
-                <stop offset="1" stopColor="#06D6A0" stopOpacity={0} />
+                <stop offset="0" stopColor="var(--chart-fill)" stopOpacity={0.28} />
+                <stop offset="1" stopColor="var(--chart-fill)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid stroke="#E6ECEE" vertical={false} />
+            <CartesianGrid stroke="var(--line)" vertical={false} />
             <XAxis
               dataKey="label"
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 12, fill: '#5B7680' }}
+              tick={{ fontSize: 12, fill: 'var(--ink-2)' }}
             />
             <YAxis
               tickFormatter={(v: number) => usdShort(v)}
               tickLine={false}
               axisLine={false}
               width={64}
-              tick={{ fontSize: 12, fill: '#5B7680' }}
+              tick={{ fontSize: 12, fill: 'var(--ink-2)' }}
               domain={empty ? [0, 40000] : [0, 'auto']}
               ticks={empty ? [0, 10000, 20000, 30000, 40000] : undefined}
               label={{
@@ -70,18 +70,23 @@ export function RevenueChart({ rows }: { rows: MonthRow[] }) {
                 angle: -90,
                 position: 'insideLeft',
                 offset: 0,
-                style: { fontSize: 12, fill: '#5B7680', textAnchor: 'middle' },
+                style: { fontSize: 12, fill: 'var(--ink-2)', textAnchor: 'middle' },
               }}
             />
-            <Tooltip content={<RevenueTip />} cursor={{ stroke: '#CDD8DB' }} />
+            <Tooltip content={<RevenueTip />} cursor={{ stroke: 'var(--outline)' }} />
             <Area
               type="linear"
               dataKey="revenue"
-              stroke="#037A5B"
+              stroke="var(--green-dark)"
               strokeWidth={2.5}
               fill="url(#revenue-fill)"
-              dot={{ r: 4, fill: '#037A5B', stroke: '#fff', strokeWidth: 2 }}
-              activeDot={{ r: 6, fill: '#037A5B', stroke: '#fff', strokeWidth: 2 }}
+              dot={{ r: 4, fill: 'var(--green-dark)', stroke: 'var(--panel)', strokeWidth: 2 }}
+              activeDot={{
+                r: 6,
+                fill: 'var(--green-dark)',
+                stroke: 'var(--panel)',
+                strokeWidth: 2,
+              }}
               label={(props: {
                 x?: number | string
                 y?: number | string

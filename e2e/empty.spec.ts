@@ -1,47 +1,55 @@
-import { api, choose, clear, expect, seed, test, todayISO } from './fixtures'
+import { api, choose, clear, expect, MODES, seed, startIn, test, todayISO } from './fixtures'
 
 test.beforeAll(() => clear())
 test.afterAll(() => seed())
 
-test('after clear, every screen loads with its empty state', async ({ page }) => {
-  await page.goto('/')
-  await expect(page.locator('.welcome')).toBeVisible()
-  await expect(page.locator('.welcome')).toHaveCSS('font-style', 'italic')
-  for (const id of ['revenue-won', 'open-pipeline', 'expected-revenue']) {
-    await expect(page.getByTestId(`figure-${id}`).locator('.v')).toHaveText('$0')
-  }
-  await expect(page.getByTestId('figure-overdue').locator('.v')).toHaveText('0')
-  await expect(page.getByRole('region', { name: 'Revenue won' })).toContainText(
-    'No deals won in the last six months',
-  )
-  await expect(
-    page.getByRole('region', { name: 'Revenue won' }).locator('.recharts-surface'),
-  ).toBeVisible()
-  await expect(
-    page.getByRole('region', { name: 'Deals won and lost' }).locator('.recharts-surface'),
-  ).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Follow-ups' })).toContainText('No follow-ups due')
-  await expect(page.getByRole('region', { name: 'Recent activity' })).toContainText(
-    'No activity yet',
-  )
-  await expect(page.getByTestId('funnel-bar')).toHaveCount(7)
+for (const mode of MODES) {
+  test(`after clear, every screen loads with its empty state, in ${mode} mode`, async ({
+    page,
+  }) => {
+    await startIn(page, mode)
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', mode)
+    await expect(page.locator('.welcome')).toBeVisible()
+    await expect(page.locator('.welcome')).toHaveCSS('font-style', 'italic')
+    for (const id of ['revenue-won', 'open-pipeline', 'expected-revenue']) {
+      await expect(page.getByTestId(`figure-${id}`).locator('.v')).toHaveText('$0')
+    }
+    await expect(page.getByTestId('figure-overdue').locator('.v')).toHaveText('0')
+    await expect(page.getByRole('region', { name: 'Revenue won' })).toContainText(
+      'No deals won in the last six months',
+    )
+    await expect(
+      page.getByRole('region', { name: 'Revenue won' }).locator('.recharts-surface'),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('region', { name: 'Deals won and lost' }).locator('.recharts-surface'),
+    ).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Follow-ups' })).toContainText(
+      'No follow-ups due',
+    )
+    await expect(page.getByRole('region', { name: 'Recent activity' })).toContainText(
+      'No activity yet',
+    )
+    await expect(page.getByTestId('funnel-bar')).toHaveCount(7)
 
-  for (const [path, message, button] of [
-    ['/organizations', 'No organizations yet', 'Add organization'],
-    ['/contacts', 'No contacts yet', 'Add contact'],
-    ['/deals', 'No deals yet', 'Add deal'],
-  ]) {
-    await page.goto(path)
-    await expect(page.locator('.table-empty')).toContainText(message)
-    await expect(page.locator('.table-empty').getByRole('button', { name: button })).toBeVisible()
-  }
+    for (const [path, message, button] of [
+      ['/organizations', 'No organizations yet', 'Add organization'],
+      ['/contacts', 'No contacts yet', 'Add contact'],
+      ['/deals', 'No deals yet', 'Add deal'],
+    ]) {
+      await page.goto(path)
+      await expect(page.locator('.table-empty')).toContainText(message)
+      await expect(page.locator('.table-empty').getByRole('button', { name: button })).toBeVisible()
+    }
 
-  await page.goto('/pipeline')
-  await expect(page.locator('.col-empty')).toHaveCount(8)
-  await expect(page.locator('.col-empty').first()).toHaveText('No deals')
-  await expect(page.getByTestId('open-pipeline')).toHaveText('$0 USD')
-  await expect(page.getByTestId('expected-revenue')).toHaveText('$0 USD')
-})
+    await page.goto('/pipeline')
+    await expect(page.locator('.col-empty')).toHaveCount(8)
+    await expect(page.locator('.col-empty').first()).toHaveText('No deals')
+    await expect(page.getByTestId('open-pipeline')).toHaveText('$0 USD')
+    await expect(page.getByTestId('expected-revenue')).toHaveText('$0 USD')
+  })
+}
 
 test('an organization, a contact, a deal and an activity can be added from empty, and the dashboard shows them', async ({
   page,

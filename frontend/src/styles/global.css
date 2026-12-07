@@ -27,7 +27,7 @@ p {
 }
 
 a {
-  color: var(--blue-dark);
+  color: var(--link);
   text-decoration: none;
 }
 a:hover {
@@ -91,8 +91,8 @@ textarea {
   position: sticky;
   top: 0;
   height: 100vh;
-  background: var(--ink);
-  color: var(--mist);
+  background: var(--rail-bg);
+  color: var(--rail-ink);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -104,7 +104,7 @@ textarea {
   height: 40px;
   border-radius: 12px;
   background: var(--green);
-  color: var(--ink);
+  color: var(--on-green);
   display: grid;
   place-items: center;
   font-weight: 700;
@@ -125,17 +125,24 @@ textarea {
   gap: 5px;
   font-size: 11px;
   font-weight: 500;
-  color: var(--mist);
+  color: var(--rail-ink);
   text-decoration: none;
 }
 .rail-item:hover {
-  background: rgba(205, 216, 219, 0.08);
+  background: var(--rail-hover);
   text-decoration: none;
 }
 .rail-item.active {
   background: var(--green);
-  color: var(--ink);
+  color: var(--on-green);
   font-weight: 600;
+}
+/* The light and dark toggle: a rail item at the foot of the rail. */
+.theme-toggle {
+  margin-top: auto;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .main {
@@ -219,15 +226,15 @@ textarea {
 }
 .btn-primary {
   background: var(--green);
-  color: var(--ink);
+  color: var(--on-green);
 }
 .btn-primary:hover:not(:disabled) {
-  background: #05c492;
+  background: var(--green-hover);
 }
 .btn-secondary {
   background: var(--panel);
   color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--mist);
+  box-shadow: inset 0 0 0 1px var(--outline);
   font-weight: 500;
 }
 .btn-secondary:hover:not(:disabled) {
@@ -235,15 +242,15 @@ textarea {
 }
 .btn-secondary:focus-visible {
   box-shadow:
-    inset 0 0 0 1px var(--mist),
+    inset 0 0 0 1px var(--outline),
     var(--focus);
 }
 .btn-danger {
-  background: var(--rasp);
-  color: #fff;
+  background: var(--rasp-fill);
+  color: var(--white);
 }
 .btn-danger:hover:not(:disabled) {
-  background: var(--rasp-dark);
+  background: var(--rasp-fill-hover);
 }
 .btn-icon {
   padding: 6px;
@@ -279,8 +286,8 @@ textarea {
 }
 .late-badge {
   display: inline-block;
-  background: var(--rasp);
-  color: #fff;
+  background: var(--rasp-fill);
+  color: var(--white);
   font: 600 10px var(--font-sans);
   border-radius: 5px;
   padding: 1px 6px;
@@ -295,8 +302,8 @@ textarea {
 
 /* ---------- tooltips ---------- */
 .tooltip {
-  background: var(--ink);
-  color: #fff;
+  background: var(--inverse-bg);
+  color: var(--inverse-ink);
   font-size: var(--text-small);
   font-weight: 500;
   border-radius: 8px;
@@ -306,7 +313,7 @@ textarea {
   max-width: 260px;
 }
 .tooltip-light {
-  background: var(--panel);
+  background: var(--popover);
   color: var(--ink);
 }
 
@@ -330,7 +337,7 @@ textarea {
 .select-trigger {
   width: 100%;
   border: 0;
-  box-shadow: inset 0 0 0 1px var(--mist);
+  box-shadow: inset 0 0 0 1px var(--outline);
   border-radius: var(--radius-control);
   padding: 9px 12px;
   background: var(--panel);
@@ -362,7 +369,7 @@ textarea.input {
 }
 .form-error {
   background: var(--rasp-tint);
-  color: var(--rasp-dark);
+  color: var(--rasp-on-tint);
   border-radius: var(--radius-control);
   padding: 10px 12px;
   font-size: 13px;
@@ -393,7 +400,7 @@ textarea.input {
   background: var(--soft);
 }
 .select-content {
-  background: var(--panel);
+  background: var(--popover);
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-dialog);
   padding: 4px;
@@ -437,7 +444,7 @@ textarea.input {
 .checkbox[data-state='checked'] {
   background: var(--green);
   box-shadow: none;
-  color: var(--ink);
+  color: var(--on-green);
 }
 .checkbox:focus-visible {
   box-shadow:
@@ -449,7 +456,7 @@ textarea.input {
 .dialog-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(7, 59, 76, 0.4);
+  background: var(--overlay);
   z-index: 50;
 }
 .dialog {
@@ -599,8 +606,8 @@ textarea.input {
   align-items: center;
 }
 .filter button[aria-pressed='true'] {
-  background: var(--ink);
-  color: #fff;
+  background: var(--inverse-bg);
+  color: var(--inverse-ink);
 }
 .filter .count {
   font-family: var(--font-mono);
@@ -710,12 +717,12 @@ textarea.input {
   color: var(--ink-2);
   display: grid;
   place-items: center;
-  box-shadow: 0 0 0 3px #fff;
+  box-shadow: 0 0 0 3px var(--ring-panel);
   z-index: 1;
 }
 .event-icon.stage {
   background: var(--green);
-  color: var(--ink);
+  color: var(--on-green);
 }
 .event-text {
   font-size: 13px;
@@ -836,7 +843,7 @@ textarea.input {
   height: 10px;
 }
 .board-wrap::-webkit-scrollbar-thumb {
-  background: var(--mist);
+  background: var(--outline);
   border-radius: 10px;
 }
 .board {
@@ -1094,7 +1101,7 @@ textarea.input {
   fill: var(--ink);
 }
 .chart-tip {
-  background: var(--panel);
+  background: var(--popover);
   border-radius: 8px;
   box-shadow: var(--shadow-dialog);
   padding: 6px 10px;
@@ -1162,6 +1169,7 @@ textarea.input {
 }
 .fn-gap.worst .fn-chip {
   background: var(--rasp-tint);
+  color: var(--rasp-on-tint);
 }
 .fn-foot {
   display: flex;
@@ -1198,8 +1206,8 @@ textarea.input {
   color: var(--rasp-dark);
 }
 .tcol.overdue h3 .n {
-  background: var(--rasp);
-  color: #fff;
+  background: var(--rasp-fill);
+  color: var(--white);
 }
 .tcol ul {
   list-style: none;
@@ -1239,4 +1247,11 @@ textarea.input {
 }
 .task .m .d {
   white-space: nowrap;
+}
+
+/* Sonner's short messages take their colors from the tokens. */
+:root [data-sonner-toaster][data-sonner-theme] {
+  --normal-bg: var(--toast-bg);
+  --normal-border: var(--toast-border);
+  --normal-text: var(--toast-ink);
 }

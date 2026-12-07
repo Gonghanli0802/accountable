@@ -1,6 +1,7 @@
 import * as Tooltip from '@radix-ui/react-tooltip'
 import type { LucideIcon } from 'lucide-react'
 import { Link, useMatch } from 'react-router'
+import { ThemeToggle } from './ThemeToggle'
 
 export type RailItem = {
   to: string
@@ -46,6 +47,7 @@ export function Rail({ items }: { items: RailItem[] }) {
       {items.map((item) => (
         <RailLink key={item.to} item={item} />
       ))}
+      <ThemeToggle />
     </nav>
   )
 }

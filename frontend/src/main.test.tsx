@@ -24,7 +24,7 @@ const emptyDashboard: Dashboard = {
 const IMPORT_TIMEOUT = 30_000
 
 it(
-  'mounts the app on #root, opening on the dashboard',
+  'mounts the app on #root, opening on the dashboard in the mode chosen last',
   async () => {
     const fetchMock = mockApi({
       'GET /dashboard': emptyDashboard,
@@ -34,8 +34,11 @@ it(
     const root = document.createElement('div')
     root.id = 'root'
     document.body.append(root)
+    localStorage.setItem('accountable-theme', 'dark')
 
     await import('./main')
+
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
 
     const heading = await screen.findByRole('heading', {
       level: 1,

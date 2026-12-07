@@ -1,4 +1,4 @@
-import { api, expect, seed, test } from './fixtures'
+import { api, expect, MODES, seed, startIn, test } from './fixtures'
 
 test.beforeAll(() => seed())
 
@@ -17,24 +17,32 @@ test('/ shows the dashboard with the sample data', async ({ page }) => {
   await expect(page.getByTestId('recent-entry')).toHaveCount(10)
 })
 
-test('every rail link opens its section, with the sample data', async ({ page }) => {
-  await page.goto('/')
-  const rail = page.getByRole('navigation', { name: 'Sections' })
-  for (const section of SECTIONS) {
-    await rail.getByRole('link', { name: section.label, exact: true }).click()
-    await expect(page).toHaveURL(section.path)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(section.heading)
-    await expect(rail.getByRole('link', { name: section.label, exact: true })).toHaveClass(/active/)
-  }
-  await rail.getByRole('link', { name: 'Organizations', exact: true }).click()
-  await expect(page.locator('tbody tr')).toHaveCount(6)
-  await rail.getByRole('link', { name: 'Contacts', exact: true }).click()
-  await expect(page.locator('tbody tr')).toHaveCount(15)
-  await rail.getByRole('link', { name: 'Deals', exact: true }).click()
-  await expect(page.locator('tbody tr')).toHaveCount(12)
-  await rail.getByRole('link', { name: 'Pipeline', exact: true }).click()
-  await expect(page.getByTestId('deal-card')).toHaveCount(12)
-})
+for (const mode of MODES) {
+  test(`every rail link opens its section, with the sample data, in ${mode} mode`, async ({
+    page,
+  }) => {
+    await startIn(page, mode)
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', mode)
+    const rail = page.getByRole('navigation', { name: 'Sections' })
+    for (const section of SECTIONS) {
+      await rail.getByRole('link', { name: section.label, exact: true }).click()
+      await expect(page).toHaveURL(section.path)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(section.heading)
+      await expect(rail.getByRole('link', { name: section.label, exact: true })).toHaveClass(
+        /active/,
+      )
+    }
+    await rail.getByRole('link', { name: 'Organizations', exact: true }).click()
+    await expect(page.locator('tbody tr')).toHaveCount(6)
+    await rail.getByRole('link', { name: 'Contacts', exact: true }).click()
+    await expect(page.locator('tbody tr')).toHaveCount(15)
+    await rail.getByRole('link', { name: 'Deals', exact: true }).click()
+    await expect(page.locator('tbody tr')).toHaveCount(12)
+    await rail.getByRole('link', { name: 'Pipeline', exact: true }).click()
+    await expect(page.getByTestId('deal-card')).toHaveCount(12)
+  })
+}
 
 test('a refresh on a record page stays on it, and its section stays lit', async ({ page }) => {
   const org = (await api.get<{ id: number; name: string }[]>('/organizations')).find(

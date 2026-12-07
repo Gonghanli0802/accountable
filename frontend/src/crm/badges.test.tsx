@@ -7,13 +7,13 @@ describe('badges', () => {
     render(<StageBadge stage="procurement_contracting" />)
 
     const badge = screen.getByText('Procurement & Contracting')
-    expect(badge).toHaveStyle({ color: '#FFFFFF' })
+    expect(badge.style.color).toBe('var(--white)')
   })
 
   it('uses dark text on a light stage', () => {
     render(<StageBadge stage="intro_call" />)
 
-    expect(screen.getByText('Intro Call')).toHaveStyle({ color: '#073B4C' })
+    expect(screen.getByText('Intro Call').style.color).toBe('var(--midnight)')
   })
 
   it('labels each contact status', () => {

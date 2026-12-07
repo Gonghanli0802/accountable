@@ -114,6 +114,14 @@ export function uid(): string {
   return `${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`
 }
 
+export type Mode = 'light' | 'dark'
+export const MODES: Mode[] = ['light', 'dark']
+
+/** Open every page in this mode, as if it had been chosen earlier in this browser. */
+export async function startIn(page: Page, mode: Mode) {
+  await page.addInitScript((theme) => localStorage.setItem('accountable-theme', theme), mode)
+}
+
 /** Pick an option in one of the app's selects (Radix), found by its label. */
 export async function choose(page: Page, label: string | RegExp, option: string) {
   await page

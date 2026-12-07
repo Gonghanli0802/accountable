@@ -1,32 +1,67 @@
-/* Every color, font, size, radius and shadow from docs/spec.md, as CSS variables. */
+/*
+ * Every color, font, size, radius and shadow from docs/spec.md, as CSS variables.
+ * Colors are named for their role. Light values are in :root, dark values in
+ * :root[data-theme='dark'], and nothing else in the app knows which mode is on.
+ */
 :root {
-  /* Ink */
-  --ink: #073b4c; /* Midnight */
-  --ink-2: #5b7680; /* secondary text, 4.8:1 on white */
-  --mist: #cdd8db; /* Sea Mist: ink on dark, secondary button outline */
+  color-scheme: light;
+
+  /* Fixed: the same in both modes */
+  --midnight: #073b4c;
+  --white: #ffffff;
+  --mist: #cdd8db; /* Sea Mist */
   --muted: #9db0b6; /* checkbox outlines, the Lost stage, arrows */
+  --green: #06d6a0; /* Sea Green: primary buttons, the Won stage */
+  --green-hover: #05c492;
+  --on-green: var(--midnight); /* text on Sea Green */
+  --rasp: #ef476f; /* Raspberry */
+  --rasp-fill: #d62c55; /* deep Raspberry behind white text, 4.8:1 */
+  --rasp-fill-hover: #c8284e;
+  --marigold: #ffc145;
+  --coral: #f78c6b;
+
+  /* The navigation rail stays Midnight in both modes */
+  --rail-bg: var(--midnight);
+  --rail-ink: var(--mist);
+  --rail-hover: rgba(205, 216, 219, 0.08);
+
+  /* Ink */
+  --ink: #073b4c; /* text */
+  --ink-2: #5b7680; /* secondary text, 4.8:1 on white */
+  --outline: var(--mist); /* secondary buttons and fields */
 
   /* Surfaces */
   --page: #f0f4f5;
   --panel: #ffffff;
   --soft: #f6f9fa; /* cards inside panels */
+  --popover: var(--panel); /* select menus, chart tooltips */
   --line: #e6ecee; /* table rows, chart grid */
+  --overlay: rgba(7, 59, 76, 0.4); /* behind an open dialog */
+  --ring-panel: var(--panel); /* the ring around timeline icons */
+  --inverse-bg: var(--midnight); /* tooltips, the chosen filter */
+  --inverse-ink: var(--white);
 
-  /* Brand */
-  --green: #06d6a0; /* Sea Green */
+  /* Short messages: Sonner's own light colors */
+  --toast-bg: #ffffff;
+  --toast-border: #ededed;
+  --toast-ink: #171717;
+
+  /* Brand colors for text, and their tints */
   --green-dark: #037a5b; /* Sea Green for text, 5.3:1 */
   --green-tint: #d9f8ee;
-  --marigold: #ffc145;
   --marigold-dark: #8f6200;
   --marigold-tint: #fff3d6;
-  --coral: #f78c6b;
   --coral-dark: #b4532f;
   --blue: #118ab2; /* Cerulean: links, focus, information */
-  --blue-dark: #0b6383;
+  --blue-dark: #0b6383; /* Cerulean for text: the Qualified badge */
+  --link: var(--blue-dark);
   --blue-tint: #ddf0f7;
-  --rasp: #ef476f; /* Raspberry: alerts */
   --rasp-dark: #d62c55; /* Raspberry for small text */
   --rasp-tint: #fde7ec;
+  --rasp-on-tint: #c8284e; /* Raspberry text on its tint, 4.6:1 */
+
+  /* Charts */
+  --chart-fill: var(--green); /* the soft fill under the revenue line */
 
   /* Type */
   --font-sans: 'Instrument Sans', system-ui, sans-serif;
@@ -54,6 +89,52 @@
   --column-width: 280px;
 
   --motion: 300ms;
+}
+
+/* Dark mode: only the colors that change. Decisions 14 and 15 in docs/spec.md. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Ink */
+  --ink: #cdd8db; /* Sea Mist, 14.4:1 on black */
+  --ink-2: #8ba2aa;
+  --outline: #36535d;
+
+  /* Surfaces */
+  --page: #04232e;
+  --panel: #000000;
+  --soft: #0b1f26;
+  --popover: var(--soft); /* a black menu over a black dialog would have no edge */
+  --line: #1c3a44;
+  --overlay: rgba(4, 35, 46, 0.8); /* the page color at 80% */
+  --inverse-bg: var(--mist);
+  --inverse-ink: #000000;
+
+  /* Short messages */
+  --toast-bg: var(--soft);
+  --toast-border: var(--line);
+  --toast-ink: var(--ink);
+
+  /* Brand colors for text are lightened, not darkened, and their tints darkened */
+  --green-dark: #5fe5bf;
+  --green-tint: #073326;
+  --marigold-dark: #ffd27a;
+  --marigold-tint: #33270a;
+  --coral-dark: #f9a68c;
+  --blue: #4cb5da;
+  --blue-dark: #7cc8e4;
+  --blue-tint: #0a2e3b;
+  --link: var(--blue);
+  --rasp-dark: #f4708f;
+  --rasp-tint: #3a0f1b;
+  --rasp-on-tint: var(--rasp-dark);
+
+  /* Charts */
+  --chart-fill: var(--green-dark);
+
+  /* No shadows: panels are darker than the page, so a shadow can't lift them */
+  --shadow: none;
+  --shadow-dialog: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

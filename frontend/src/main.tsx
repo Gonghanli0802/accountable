@@ -16,6 +16,7 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { Toaster } from 'sonner'
 import { routes } from './App'
+import { applyTheme, storedTheme } from './lib/theme'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,6 +26,10 @@ const queryClient = new QueryClient({
 })
 
 const router = createBrowserRouter(routes)
+
+// index.html's inline script already did this before the first frame. Doing it again keeps
+// the chosen mode (with a flash) if a content security policy ever blocks inline scripts.
+applyTheme(storedTheme())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

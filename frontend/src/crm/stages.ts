@@ -26,8 +26,9 @@ export const usualProbability = (key: StageKey) => stage(key).probability
 export const isOpen = (key: StageKey) => stage(key).open
 export const stageIndex = (key: StageKey) => STAGE_KEYS.indexOf(key)
 
-const MIDNIGHT = '#073B4C'
-const WHITE = '#FFFFFF'
+// Tokens that stay the same in both modes, like the stage colors they sit on.
+const MIDNIGHT = 'var(--midnight)'
+const WHITE = 'var(--white)'
 
 export function luminance(hex: string): number {
   const channel = (i: number) => {
@@ -37,7 +38,7 @@ export function luminance(hex: string): number {
   return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5)
 }
 
-/** The text color on a stage's badge: Midnight on the light colors, white on the dark ones. */
+/** The text color on a stage's badge, as a token: Midnight on the light colors, white on the dark ones. */
 export function stageInk(key: StageKey): string {
   return luminance(stage(key).color) < 0.3 ? WHITE : MIDNIGHT
 }

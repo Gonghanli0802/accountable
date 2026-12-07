@@ -34,6 +34,15 @@ describe('Rail', () => {
     expect(getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current')
   })
 
+  it('ends with the light and dark toggle, which is never the current section', () => {
+    const { getByRole } = renderRail('/')
+    const nav = getByRole('navigation', { name: 'Sections' })
+    const toggle = getByRole('button', { name: 'Switch to dark mode' })
+    expect(nav.lastElementChild).toBe(toggle)
+    expect(toggle).not.toHaveAttribute('aria-current')
+    expect(toggle).not.toHaveClass('active')
+  })
+
   it('shows the full section name as a tooltip', async () => {
     const { user, getByRole, findByRole } = renderRail('/')
     await user.hover(getByRole('link', { name: 'Organizations' }))
