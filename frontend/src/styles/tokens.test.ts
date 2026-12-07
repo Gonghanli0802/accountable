@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { STAGES, stageInk } from '../crm/stages'
+import { luminance, STAGES, stageInk } from '../crm/stages'
 import {
   contrast,
   darkTokens,
@@ -38,23 +38,27 @@ describe('color tokens', () => {
   })
 
   it('only changes in dark mode tokens that exist in light mode', () => {
-    expect(token('--page', 'dark')).toBe('#04232e')
+    expect(token('--page', 'dark')).toBe('#0f1416')
     const light = new Set(lightTokens())
     for (const name of darkTokens()) expect(light.has(name), name).toBe(true)
   })
 
   it('keeps the fixed colors the same in both modes', () => {
-    for (const name of [
-      '--midnight',
-      '--white',
-      '--rail-bg',
-      '--rail-ink',
-      '--green',
-      '--rasp-fill',
-    ])
+    for (const name of ['--midnight', '--white', '--rail-ink', '--green', '--rasp-fill'])
       expect(token(name, 'dark'), name).toBe(token(name, 'light'))
     for (const s of STAGES)
       expect(resolve(stageInk(s.key), 'dark'), s.name).toBe(resolve(stageInk(s.key), 'light'))
+  })
+
+  it('makes each dark layer lighter than the one under it', () => {
+    // Decision 15 in docs/spec.md: rail, page, panels, cards inside panels, floating panels.
+    const layers = ['--rail-bg', '--page', '--panel', '--soft', '--popover']
+    for (let i = 1; i < layers.length; i++) {
+      const [under, over] = [layers[i - 1], layers[i]]
+      expect(luminance(token(over, 'dark')), `${over} over ${under}`).toBeGreaterThan(
+        luminance(token(under, 'dark')),
+      )
+    }
   })
 
   for (const mode of MODES) {

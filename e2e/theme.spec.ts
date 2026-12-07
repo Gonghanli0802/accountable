@@ -4,17 +4,20 @@ test.beforeAll(() => seed())
 
 // The colors from "Colors" in docs/spec.md, as the browser reports them.
 const LIGHT_PAGE = 'rgb(240, 244, 245)'
-const DARK_PAGE = 'rgb(4, 35, 46)'
-const BLACK = 'rgb(0, 0, 0)'
-const DARK_SOFT = 'rgb(11, 31, 38)'
-const DARK_LINE = 'rgb(28, 58, 68)'
-const DARK_SECONDARY = 'rgb(139, 162, 170)'
-const DARK_INK = 'rgb(205, 216, 219)'
+const MIDNIGHT = 'rgb(7, 59, 76)'
+const DARK_RAIL = 'rgb(10, 14, 16)'
+const DARK_PAGE = 'rgb(15, 20, 22)'
+const DARK_PANEL = 'rgb(23, 30, 33)'
+const DARK_POPOVER = 'rgb(35, 45, 49)'
+const DARK_LINE = 'rgb(38, 50, 54)'
+const DARK_SECONDARY = 'rgb(152, 166, 171)'
+const DARK_INK = 'rgb(220, 227, 229)'
 
 const toggle = (page: Page, to: 'dark' | 'light') =>
   page.getByRole('button', { name: `Switch to ${to} mode` })
 const html = (page: Page) => page.locator('html')
 const body = (page: Page) => page.locator('body')
+const rail = (page: Page) => page.getByRole('navigation', { name: 'Sections' })
 
 async function expectDark(page: Page) {
   await expect(html(page)).toHaveAttribute('data-theme', 'dark')
@@ -29,14 +32,17 @@ async function expectLight(page: Page) {
 test('the toggle switches between light and dark', async ({ page }) => {
   await page.goto('/')
   await expectLight(page)
+  await expect(rail(page)).toHaveCSS('background-color', MIDNIGHT)
 
   await toggle(page, 'dark').click()
   await expectDark(page)
-  await expect(page.locator('.panel').first()).toHaveCSS('background-color', BLACK)
+  await expect(page.locator('.panel').first()).toHaveCSS('background-color', DARK_PANEL)
+  await expect(rail(page)).toHaveCSS('background-color', DARK_RAIL)
   await expect(toggle(page, 'light')).toBeVisible()
 
   await toggle(page, 'light').click()
   await expectLight(page)
+  await expect(rail(page)).toHaveCSS('background-color', MIDNIGHT)
   await expect(toggle(page, 'dark')).toBeVisible()
 })
 
@@ -88,9 +94,9 @@ test.describe('in dark mode', () => {
     await page.goto('/deals')
     await page.getByRole('button', { name: 'Add deal' }).first().click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog).toHaveCSS('background-color', BLACK)
+    await expect(dialog).toHaveCSS('background-color', DARK_PANEL)
     await dialog.getByLabel('Stage').click()
-    await expect(page.getByRole('listbox')).toHaveCSS('background-color', DARK_SOFT)
+    await expect(page.getByRole('listbox')).toHaveCSS('background-color', DARK_POPOVER)
     await page.getByRole('option', { name: 'Demo', exact: true }).click()
     await page.keyboard.press('Escape')
 
@@ -100,7 +106,7 @@ test.describe('in dark mode', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
     const message = page.locator('[data-sonner-toast]')
     await expect(message).toContainText('Organization saved')
-    await expect(message).toHaveCSS('background-color', DARK_SOFT)
+    await expect(message).toHaveCSS('background-color', DARK_POPOVER)
     await expect(message).toHaveCSS('color', DARK_INK)
   })
 

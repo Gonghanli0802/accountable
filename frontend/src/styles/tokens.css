@@ -20,7 +20,7 @@
   --marigold: #ffc145;
   --coral: #f78c6b;
 
-  /* The navigation rail stays Midnight in both modes */
+  /* The navigation rail: Midnight here, near-black in dark mode. Its items are Sea Mist in both */
   --rail-bg: var(--midnight);
   --rail-ink: var(--mist);
   --rail-hover: rgba(205, 216, 219, 0.08);
@@ -91,50 +91,58 @@
   --motion: 300ms;
 }
 
-/* Dark mode: only the colors that change. Decisions 14 and 15 in docs/spec.md. */
+/*
+ * Dark mode: only the colors that change. Graphite, mockup 3 in
+ * docs/changes/dark-mode/mockups/, and decisions 14 and 15 in docs/spec.md: neutral charcoal,
+ * each layer a step lighter than the one under it.
+ */
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  /* Ink */
-  --ink: #cdd8db; /* Sea Mist, 14.4:1 on black */
-  --ink-2: #8ba2aa;
-  --outline: #36535d;
+  /* The navigation rail: the darkest layer */
+  --rail-bg: #0a0e10;
+  --rail-hover: rgba(220, 227, 229, 0.06);
 
-  /* Surfaces */
-  --page: #04232e;
-  --panel: #000000;
-  --soft: #0b1f26;
-  --popover: var(--soft); /* a black menu over a black dialog would have no edge */
-  --line: #1c3a44;
-  --overlay: rgba(4, 35, 46, 0.8); /* the page color at 80% */
+  /* Ink */
+  --ink: #dce3e5; /* 13.0:1 on panels */
+  --ink-2: #98a6ab; /* 6.7:1 on panels, 5.6:1 on floating panels */
+  --outline: #3a474c;
+
+  /* Surfaces, darkest to lightest */
+  --page: #0f1416;
+  --panel: #171e21;
+  --soft: #1e272b;
+  --popover: #232d31; /* a step above a dialog, so a menu over one keeps its edge */
+  --line: #263236;
+  --overlay: rgba(0, 0, 0, 0.65);
   --inverse-bg: var(--mist);
   --inverse-ink: #000000;
 
   /* Short messages */
-  --toast-bg: var(--soft);
+  --toast-bg: var(--popover);
   --toast-border: var(--line);
   --toast-ink: var(--ink);
 
   /* Brand colors for text are lightened, not darkened, and their tints darkened */
   --green-dark: #5fe5bf;
-  --green-tint: #073326;
+  --green-tint: #10332a;
   --marigold-dark: #ffd27a;
-  --marigold-tint: #33270a;
+  --marigold-tint: #352c15;
   --coral-dark: #f9a68c;
   --blue: #4cb5da;
   --blue-dark: #7cc8e4;
-  --blue-tint: #0a2e3b;
+  --blue-tint: #132f3a;
   --link: var(--blue);
   --rasp-dark: #f4708f;
-  --rasp-tint: #3a0f1b;
+  --rasp-tint: #3b1a22;
   --rasp-on-tint: var(--rasp-dark);
 
   /* Charts */
   --chart-fill: var(--green-dark);
 
-  /* No shadows: panels are darker than the page, so a shadow can't lift them */
-  --shadow: none;
-  --shadow-dialog: none;
+  /* Soft black shadows */
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-dialog: 0 12px 40px rgba(0, 0, 0, 0.6);
 }
 
 @media (prefers-reduced-motion: reduce) {
