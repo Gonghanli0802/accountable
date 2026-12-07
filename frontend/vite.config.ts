@@ -48,6 +48,8 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test/setup.ts'],
+    // Cold imports on a busy WSL machine pushed tests that usually take under 1s past 5s.
+    testTimeout: 15_000,
     // So the tokens tests can read tokens.css as text; other CSS stays out of the tests.
     css: { include: [/tokens\.css/] },
     coverage: {

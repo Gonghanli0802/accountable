@@ -19,6 +19,8 @@ Each change has its own folder, `docs/changes/<branch name>/`, named after its g
 
 A change that alters how the product looks starts its Design stage with three different mockups in `docs/changes/<branch name>/mockups/`, each with Playwright screenshots of the dashboard and the pipeline beside it. The person picks one (or a mix) before `docs/spec.md` changes, and the spec records the choice under "Chosen mockup". Dark mode skipped this, the person didn't like the result, and the change had to go back to Design.
 
+Only the person can judge how the product looks and whether it works by hand: a mockup, a screen, a walk-through. Show it to them (screenshots, or the running app) and write their verdict in `docs/STATUS.md`. Never record your own judgment as theirs, or use it as the reason to keep something they haven't seen. This went wrong twice: the MVP's STATUS counted the end-to-end tests as the walk-through, and dark mode's first build kept black panels because they looked fine to the agent.
+
 Only read the current change's folder, the one named after the branch you're on. The other folders are the history of finished changes: their intents and plans are out of date, and `docs/spec.md` already describes what they did.
 
 ## Checks
@@ -35,6 +37,8 @@ Run `npm run check` before you call a piece of work finished. It stops at the fi
 `npm run check:quick` runs the same checks without the end-to-end tests: use it while you work. `npm run format` fixes the formatting (Prettier and ruff format).
 
 Fix what a check finds; never weaken a rule (no disabling it, no lower threshold, no ignore comment) without asking the user first.
+
+A test that fails and then passes on a re-run is still a finding. Search `docs/STATUS.md` for it first: if that test, or the same cause, failed before, fix the cause instead of running it again. Either way, write it in `docs/STATUS.md` with the test's name and its error.
 
 Hooks run some of these for you:
 
