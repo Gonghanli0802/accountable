@@ -1,62 +1,36 @@
-# Plan: dark mode
+# Plan: dark mode, Graphite
 
-How the change in `intent.md` gets built. `docs/spec.md` on this branch already describes the result (decisions 13 to 16, "Light and dark mode", and the light and dark columns under "Colors").
+How the redesign in `intent.md` gets built. The first build of dark mode followed an earlier version of this plan (commit `5ae8086`, "Build: plan.md"): the toggle, the stored choice, the inline script, the tokens by role, the Raspberry fix and their tests are built and stay. Its dark colors, the brand's teal page and black panels, didn't look right, so three mockups were made and the user chose mockup 3, Graphite (`mockups/3-graphite.css`). `docs/spec.md` on this branch already describes the result (decisions 14 and 15, "Chosen mockup", "Layout" and the dark column under "Colors").
 
-The approach: every color becomes a token named for its role, with its light value in `:root` and its dark value in `:root[data-theme='dark']`, both in `tokens.css`. Dark mode is one attribute on `<html>`. Nothing in the components knows which mode is on, apart from the toggle. Charts read the tokens through `var(...)`, so they change color without re-rendering. No new dependencies are needed: React state, `localStorage` and CSS variables cover it.
+The approach: every color is already a token, and nothing outside `tokens.css` knows which mode is on, so the redesign is new values in the `:root[data-theme='dark']` block, the same values the mockup loaded into the running app. No component, chart, style or backend code changes, and no new dependencies.
 
 ## Files that change
 
-**Tokens and styles**
+**Tokens**
 
-- `frontend/src/styles/tokens.css`
-  - Split today's tokens by role. `--ink` is currently both "the text color" and "Midnight": it's the rail's background, the text on Sea Green buttons and the active rail item, and the background of tooltips and the chosen status filter. In dark mode the text turns Sea Mist but those must not. New tokens:
-    - `--midnight` and `--white`: fixed, the same in both modes.
-    - `--rail-bg`, `--rail-ink` and `--rail-hover`.
-    - `--on-green` (text on Sea Green) and `--green-hover` (today's `#05c492`).
-    - `--inverse-bg` and `--inverse-ink` (tooltips, the chosen filter).
-    - `--outline` (secondary buttons and fields, today `--mist`).
-    - `--popover` (select menus, chart tooltips).
-    - `--overlay` (the dialog backdrop).
-    - `--ring-panel` (the ring around timeline icons, today `#fff`).
-    - `--rasp-fill` (Raspberry with white text) and `--rasp-on-tint`.
-    - `--toast-bg`, `--toast-border` and `--toast-ink`, with light values equal to Sonner's own defaults, so light toasts don't change.
-    - `--chart-fill` (the revenue gradient's color).
-    - `color-scheme`.
-  - Add the `:root[data-theme='dark']` block with every dark value from the spec, `--shadow` and `--shadow-dialog` set to `none`, and `color-scheme: dark`.
-- `frontend/src/styles/global.css`
-  - Replace every color literal with a token. Today there are `#05c492`, the `#fff`s, the two `rgba(...)`s and the rail hover.
-  - Move each `var(--ink)` / `var(--mist)` that means Midnight or an outline to its new token: the rail, the rail mark, the active item, the primary button, `.tooltip`, the chosen filter, and the outlines.
-  - Make select menus and `.chart-tip` use `--popover`.
-  - Add a rule that points Sonner's variables (`--normal-bg`, `--normal-border`, `--normal-text`) at the toast tokens.
-  - Style the toggle at the foot of the rail.
-  - Apply the Raspberry contrast fix (decision 16): `.btn-danger`, `.late-badge` and the Overdue count use `--rasp-fill`, and `.form-error` and the "biggest drop" chip use `--rasp-on-tint`.
-
-**Charts and stage colors**
-
-- `frontend/src/crm/dashboard/RevenueChart.tsx`, `WonLostChart.tsx`: replace the hex constants with `var(--...)` tokens: grid, ticks, axis title, cursor, line, points, the gradient stops, and the legend swatches.
-- `frontend/src/crm/stages.ts`: `stageInk` keeps choosing by luminance, but returns the fixed `--midnight` / `--white` token, not a hex string. The stage colors themselves stay in `shared/stages.json`, the one place both halves of the app read stages from (spec, Stages).
-
-**The mode itself**
-
-- `frontend/src/lib/theme.ts` (new): the `Theme` type and the storage key `accountable-theme`. Small functions:
-  - `storedTheme()`: `light` unless `dark` is stored, and `light` if storage throws.
-  - `saveTheme(theme)`: ignores a storage failure.
-  - `applyTheme(theme)`: sets `data-theme` on `<html>`.
-  - `currentTheme()`: reads the attribute, so React starts from what the page already shows.
-- `frontend/index.html`: a few lines of inline script in `<head>`. It reads `accountable-theme` and sets `data-theme="dark"` and `color-scheme: dark` on `<html>` before anything draws, so a dark page never shows light or white first (decision 13). It's inline because module scripts run too late. It repeats the key from `theme.ts`, with a comment pointing there.
-- `frontend/src/components/ThemeToggle.tsx` (new): a button styled like a rail item. It shows a Lucide `Moon` with "Dark" in light mode, and `Sun` with "Light" in dark mode. Its `aria-label` and Radix tooltip read "Switch to dark mode" / "Switch to light mode". On click it calls `applyTheme` and `saveTheme`, and updates its own state.
-- `frontend/src/components/Rail.tsx`: renders `ThemeToggle` at the foot of the rail.
+- `frontend/src/styles/tokens.css`, the dark block only. The light block stays exactly as it is.
+  - Surfaces: `--page` `#0f1416`, `--panel` `#171e21`, `--soft` `#1e272b`, `--popover` `#232d31` (its own color now, a step above the soft surface, rather than `var(--soft)`), `--line` `#263236`, `--outline` `#3a474c`, `--overlay` `rgba(0, 0, 0, 0.65)`.
+  - Ink: `--ink` `#dce3e5`, `--ink-2` `#98a6ab`.
+  - The rail: `--rail-bg` `#0a0e10` and `--rail-hover` `rgba(220, 227, 229, 0.06)` join the dark block. `--rail-ink` stays Sea Mist. The comment "The navigation rail stays Midnight in both modes" in the light block changes to say the rail's background is the one rail color that changes.
+  - Tints: `--green-tint` `#10332a`, `--marigold-tint` `#352c15`, `--blue-tint` `#132f3a`, `--rasp-tint` `#3b1a22`.
+  - Short messages: `--toast-bg` `var(--popover)`. `--toast-border` (`var(--line)`) and `--toast-ink` (`var(--ink)`) are already right.
+  - Shadows: `--shadow` `0 1px 2px rgba(0, 0, 0, 0.4)` and `--shadow-dialog` `0 12px 40px rgba(0, 0, 0, 0.6)` in place of `none`. The comment "No shadows: panels are darker than the page" goes.
+  - Unchanged from today's dark block: the lightened brand text colors (`--green-dark`, `--marigold-dark`, `--coral-dark`, `--blue`, `--blue-dark`, `--link`, `--rasp-dark`, `--rasp-on-tint`), the inverse tooltip (`--inverse-bg`, `--inverse-ink`), `--chart-fill` and `color-scheme`.
+  - The comments that name contrast ratios "on black" are updated to the new surfaces, and the block's heading comment points at the chosen mockup as well as decisions 14 and 15.
 
 **Tests**
 
-- `frontend/src/lib/theme.test.ts`, `frontend/src/components/ThemeToggle.test.tsx` (new).
-- `frontend/src/styles/tokens.test.ts` (new): reads `tokens.css` as text (`?raw`) and checks the contrast of every text color on its backgrounds in both modes.
-- `frontend/src/components/Rail.test.tsx`, `frontend/src/crm/stages.test.ts`: updated for the toggle and the token-based `stageInk`.
-- `e2e/theme.spec.ts` (new), and dark-mode passes added to the "every screen with no console errors" checks in `e2e/start.spec.ts` and `e2e/empty.spec.ts`.
+- `frontend/src/styles/tokens.test.ts`:
+  - The dark page check expects `#0f1416`.
+  - `--rail-bg` leaves the list of colors that stay the same in both modes. `--rail-ink` stays on it.
+  - A new test for decision 15: in dark mode each layer is lighter than the one under it, rail, page, panel, soft surface, floating panel.
+  - The separate test for secondary text on the dark page stays as it is. `--ink-2` on `--page` can't join the pairs checked in both modes, because light mode's is 4.4:1, a known gap (see `docs/STATUS.md`).
+- `e2e/theme.spec.ts`: the expected colors become the Graphite ones. `BLACK` becomes `DARK_PANEL` (`rgb(23, 30, 33)`), a new `DARK_POPOVER` (`rgb(35, 45, 49)`) is what select menus and short messages now use, and `DARK_PAGE`, `DARK_LINE`, `DARK_SECONDARY` and `DARK_INK` take their new values. A new check that the rail is near-black in dark mode and Midnight in light mode.
 
 **Docs**
 
-- `docs/changes/dark-mode/dashboard-light.png`, `dashboard-dark.png`, `pipeline-light.png`, `pipeline-dark.png` (new).
+- `docs/changes/dark-mode/dashboard-dark.png`, `pipeline-dark.png`: taken again. The light ones are taken again too, and must come out identical.
+- `.claude/skills/brand/SKILL.md`: already updated in Design, with the user's agreement. Its dark surfaces are Graphite's and its ink on dark backgrounds is `#DCE3E5`, so the next piece of UI work doesn't bring the teal page and black panels back.
 - `docs/STATUS.md`: what was done.
 - `docs/spec.md`: already updated. Fix it if the build shows something that doesn't hold.
 
@@ -64,85 +38,61 @@ No backend, database or API changes.
 
 ## Order of work
 
-Each phase ends with `npm run check:quick` passing, and is committed separately, so a light-mode regression is easy to find.
+Each phase ends with `npm run check:quick` passing. The user commits.
 
-**Phase 0: baseline.** Before changing anything, capture light-mode screenshots at 1440×900 with the sample data, through Playwright. Take every section, a record page of each kind, a dialog with a select menu open, a toast, a chart tooltip and an empty dashboard. Save them in the scratchpad, not the repo. They're the reference for "light mode looks exactly as it does today".
+**Phase 0: baseline.**
+- Capture light-mode screenshots at 1440×900 with the sample data, through Playwright, saved in the scratchpad: every section, a record page of each kind, a dialog with a select menu open, a toast, a chart tooltip and an empty dashboard. They're the reference for "light mode doesn't change".
+- The mockup's screenshots, `mockups/3-graphite-dashboard.png` and `3-graphite-pipeline.png`, are the reference for dark mode.
 
-**Phase 1: tokens by role, no visible change.**
-- Add the role tokens to `tokens.css`.
-- Replace every literal and every misused `--ink` / `--mist` in `global.css`, the two charts and `stages.ts`.
-- Light mode must be pixel-identical to Phase 0. Compare the screenshots, and look into any difference before moving on.
-- Run `grep` for hex and `rgb` values under `frontend/src`. Only `tokens.css`, `shared/stages.json` (via `stages.ts`) and the tests may contain any.
+**Phase 1: the Graphite tokens.**
+- Put the values above into the dark block of `tokens.css`, and update its comments.
+- Update `tokens.test.ts` as above. The contrast tests must pass on the new values without lowering any threshold. If a pair fails, adjust the token, note it, and tell the user, since the intent allows changes only to meet the contrast rules.
+- Light mode is pixel-identical to Phase 0.
 
-**Phase 2: Raspberry contrast fix (decision 16).**
-- Point `--rasp-fill` at `#D62C55` and `--rasp-on-tint` at `#C8284E`.
-- Compare with Phase 0. The only differences may be the Delete button, the "Late" badges, the Overdue count, the form error box and the "biggest drop" chip.
+**Phase 2: every screen in dark mode.**
+- Take the dashboard (full page) and the pipeline in dark mode, the same way as the mockup's screenshots, and compare. The only differences may be text that depends on the time: the greeting and "2 hours ago".
+- Go through every screen in Chrome in dark mode: each section, record pages, dialogs over the dimmed page, a select menu inside a dialog, a date picker, toasts, tooltips, the chosen status filter, the funnel and both charts with their tooltips, empty states after `npm run clear`, and "Not found". The mockup showed only the dashboard and the pipeline, so this is where the rest gets judged.
+- Fix any spot that looks wrong in `tokens.css`, never with a `[data-theme='dark']` rule outside it. If the fix changes a color the spec names, update the spec too.
 
-**Phase 3: the mode switch, in light mode only.**
-- Add `theme.ts`, the inline script, `ThemeToggle` and its place in the rail.
-- Write `theme.test.ts` and `ThemeToggle.test.tsx`, and update `Rail.test.tsx`.
-- Light mode now differs from Phase 2 only at the foot of the rail. Clicking the toggle sets `data-theme="dark"`, which does nothing visible yet.
+**Phase 3: end-to-end tests.** Update `e2e/theme.spec.ts` as above. Run `npm run check`.
 
-**Phase 4: dark values.**
-- Fill in the `:root[data-theme='dark']` block.
-- Check every screen in Chrome in dark mode: each section, record pages, dialogs over a dimmed page, select menus, date pickers, toasts, tooltips, the funnel, both charts, empty states and "Not found".
-- Fix any spot that still shows a light color. Fix it in `tokens.css` or by moving a rule onto a token, never with a `[data-theme='dark']` rule outside `tokens.css`.
-- Write `tokens.test.ts`.
-
-**Phase 5: end-to-end tests.** Write `e2e/theme.spec.ts`, and add the dark-mode passes to the existing every-screen checks. Run `npm run check`.
-
-**Phase 6: screenshots and docs.**
-- Save the four screenshots in `docs/changes/dark-mode/`, at 1440×900 with fresh sample data.
-- Compare the dark ones against concern 1 in the intent: if panels look muddy, raise it with the user before changing the brand's black.
+**Phase 4: screenshots and docs.**
+- Take the four screenshots again in `docs/changes/dark-mode/`, at 1440×900 with fresh sample data.
 - Update `docs/STATUS.md`. `npm run check` passes.
 
 ## Risks
 
-1. **Splitting `--ink` misses a spot.** A rule that means Midnight but keeps `var(--ink)` turns Sea Mist in dark mode. The same goes for an outline that keeps `var(--mist)`. Examples: the rail background, text on Sea Green buttons, tooltips. *Mitigation:* go through every one of the 25 uses of `--ink` and `--mist` in `global.css` in Phase 1, and do the full dark-mode screen pass in Phase 4.
-2. **Light mode drifts.** Moving 185 token uses and the chart colors could change a pixel somewhere. *Mitigation:* the Phase 0 screenshots, compared after Phases 1, 2 and 3, with only the planned differences allowed.
-3. **`var(...)` in Recharts' SVG attributes.** Recharts writes colors as SVG attributes (`stroke`, `fill`, `stop-color`). Chrome reads `var()` there, but if a prop is turned into something else on the way, the color is lost. *Mitigation:* check every chart element in Chrome during Phase 1. Where an attribute doesn't take `var()`, pass the color through `style` or a class in `global.css`. Never read computed colors in JavaScript, which would need a re-render on every switch.
-4. **Sonner's own colors.** Sonner styles toasts with its own variables, and its light defaults aren't brand colors. *Mitigation:* the toast tokens' light values copy Sonner's defaults, so light toasts stay as they are, and the dark values come from the spec. Check a toast in both modes in Phases 1 and 4.
-5. **Floating panels vanish on black.** Black select menus and chart tooltips over black dialogs and panels, with shadows off, would have no visible edge. *Mitigation:* `--popover` is the soft surface in dark mode (spec, "Floating panels"). Check it in Phase 4 with a select open inside a dialog.
-6. **A flash of light or white on load.** In development, Vite injects the CSS from JavaScript, so before the app runs the page is the browser's default white. *Mitigation:* the inline script sets `color-scheme: dark` along with `data-theme`, so the browser's own canvas is dark from the first frame. No color is written outside the tokens. An end-to-end test proves the inline script works by itself.
-7. **The storage key in two places.** `index.html` can't import `theme.ts`, so the key appears twice. *Mitigation:* a comment at both places, and the end-to-end reload test fails if they drift apart.
-8. **Native controls.** Date pickers, selects and scrollbars ignore CSS variables. *Mitigation:* `color-scheme` in both token blocks. Check a date field in dark mode in Phase 4.
-9. **Coverage.** `ThemeToggle` and `theme.ts` are new code, and must keep Vitest at 80% or more. The `try`/`catch` branches count. *Mitigation:* unit tests for the storage-failure paths.
+1. **Values tuned for black.** Some of today's dark values were picked to sit on black, so they may look off on grey panels, even though they still pass the contrast checks: the inverse tooltip (Sea Mist with black text), the chosen status filter, the lightened brand text, and the "biggest drop" chip. *Mitigation:* the full screen pass in Phase 2. The mockup covered only two screens.
+2. **Contrast on the lighter surfaces.** Lighter panels leave less room for text: secondary text is 5.6:1 on floating panels and Raspberry text 5.1:1, against 7.9:1 and 7.6:1 on black. The darkest stage pill stands out from a panel at 3.1:1 rather than 3.8:1, still above the 3:1 a shape needs. *Mitigation:* `tokens.test.ts` checks every text pair in both modes. Anything that fails is adjusted in the token and reported.
+3. **Shadows come back.** Black shadows on popovers over dialogs, and on panels, were turned off in the first build. A select menu inside a dialog could look heavy or lose its edge. *Mitigation:* check it in Phase 2. The floating panel color is a step lighter than a dialog, so its edge doesn't depend on the shadow.
+4. **The brand and the product disagree.** Until this change, the brand skill named the teal page, black panels and Sea Mist ink, and the next piece of UI work would have followed it. *Mitigation:* the brand skill was updated in Design, with the user's agreement, so it and the spec now name the same dark surfaces.
+5. **Ink moves off Sea Mist.** The mockup's text is `#DCE3E5`, a little lighter than Sea Mist `#CDD8DB`, while the rail keeps Sea Mist. *Mitigation:* none needed for contrast (13.0:1 on panels). It's what the user chose from the screenshots, and it's named in the spec.
+6. **The comparison with the mockup isn't pixel-exact.** The greeting and the relative dates depend on the time the screenshots are taken. *Mitigation:* compare by eye side by side, and look into any difference that isn't time-dependent text.
+7. **Tests that encoded the old design.** `tokens.test.ts` lists the rail as a color that never changes, and `theme.spec.ts` expects black panels. *Mitigation:* replace each with a check of the new rule (the dark layers in order, the rail near-black in dark mode), not just delete it.
 
 ## Proof
 
 **Unit tests (Vitest)**
 
-- `theme.test.ts`:
-  - `storedTheme` gives `light` when nothing is stored, when something unknown is stored, and when `localStorage` throws. It gives `dark` when `dark` is stored.
-  - `saveTheme` stores the choice, and doesn't throw when storage fails.
-  - `applyTheme` sets and changes `data-theme` on `<html>`.
-  - `currentTheme` reads it back.
-- `ThemeToggle.test.tsx`:
-  - In light mode it's a button named "Switch to dark mode" with the label "Dark".
-  - Clicking it switches `<html>` to dark, saves `dark`, and renames the button "Switch to light mode" with the label "Light". Clicking again goes back.
-  - It works from the keyboard (Enter and Space).
-  - It starts in dark when the page is already dark.
-- `Rail.test.tsx`: the toggle is in the rail after the five sections and is never marked current.
 - `tokens.test.ts`:
-  - Every token in the light block has a dark value.
-  - Every text and background pair listed under "Colors" in the spec meets 4.5:1 in both modes. That covers text and secondary text on the page, panels, the soft surface and floating panels; links; Raspberry text; the lightened brand text colors; each status badge on its tint; white on `--rasp-fill`; Raspberry on its tint; and the inverse tooltip.
-  - The fixed tokens (`--midnight`, `--rail-bg`, the stage ink) are the same in both modes.
-- `stages.test.ts`: still checks 4.5:1 for every stage badge, through the token values `stageInk` returns.
+  - Every color token has a dark value, and dark mode only changes tokens that exist in light mode.
+  - The dark page is `#0f1416`.
+  - The fixed colors are the same in both modes: `--midnight`, `--white`, `--rail-ink`, `--green`, `--rasp-fill` and every stage's badge text.
+  - **New:** in dark mode, rail, page, panel, soft surface and floating panel each get lighter, in that order.
+  - Every text and background pair under "Colors" meets 4.5:1 in both modes, and secondary text meets it on the dark page.
+- `stages.test.ts`, `theme.test.ts`, `ThemeToggle.test.tsx`, `Rail.test.tsx`: unchanged, and still pass.
 
 **End-to-end tests (Playwright, in Chrome)**
 
 - `e2e/theme.spec.ts`:
-  - **The toggle works:** a fresh browser opens in light mode (`<html>` has no `data-theme="dark"`, and the page background is `#F0F4F5`). Clicking "Switch to dark mode" turns the page background to `#04232E` and panels to black, and the button becomes "Switch to light mode".
-  - **The choice is remembered:** after switching to dark, a reload is still dark, and so is a new page in the same browser context. Switching back to light and reloading is light.
-  - **No flash:** with dark stored, and the app's script request blocked, `<html>` already has `data-theme="dark"`. That proves the inline script sets the mode before the app runs.
-  - **Everything follows:** in dark mode, a dialog, a select menu inside it, a toast after a save, and the chart grid and axis text all use their dark colors, read through `getComputedStyle`.
-  - **The toggle is on every page:** each section, a record page and a "Not found" page.
-  - **Nothing is lost:** switching mode with text typed in a form keeps the text.
-- `e2e/start.spec.ts`, `e2e/empty.spec.ts`: the existing every-screen checks run a second time in dark mode, with the sample data and after clearing it. The shared fixture fails a test on any console error or warning.
-- All existing end-to-end tests still pass in light mode, which is the default.
+  - **The toggle works:** light mode's page is `#F0F4F5`. In dark mode the page is `#0F1416`, panels are `#171E21`, and the rail is `#0A0E10`. Back in light mode the rail is Midnight again.
+  - **Everything follows:** in dark mode, a dialog is `#171E21`, a select menu inside it `#232D31`, a toast `#232D31` with `#DCE3E5` text, and the revenue chart's grid lines `#263236` and axis text `#98A6AB`.
+  - The rest (the choice remembered after a reload, no flash, the toggle on every page, typed text kept) is unchanged and still passes.
+- `e2e/start.spec.ts`, `e2e/empty.spec.ts`: the every-screen checks in dark mode still pass, with no console errors.
 
 **By eye**
 
-- Phase 0 to 3 screenshot comparisons in light mode, with only the planned differences.
+- Light mode pixel-identical to Phase 0.
+- Dark mode next to the mockup's screenshots, differing only in time-dependent text (success criterion 4).
 - The four screenshots in `docs/changes/dark-mode/` (success criterion 3).
 - `npm run check` passes (success criterion 1).

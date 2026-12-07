@@ -1,0 +1,21 @@
+/* Mockup 2, Brand-strict: the brand's page color and black panels, as now, with a
+   black rail so it no longer sits lighter than the page, and a dimmed stage ramp
+   that brightens as a deal moves on. Breaks the intent's "stage colors stay the same". */
+:root[data-theme='dark'] {
+  --rail-bg: #000000;
+  --rail-hover: rgba(205, 216, 219, 0.07);
+
+  --soft: #0a1c22;
+  --popover: #0d232b;
+  --line: #15313a;
+  --outline: #2c4a54;
+}
+
+/* The stages, matched on the inline color React writes from shared/stages.json */
+:root[data-theme='dark'] [style*='rgb(191, 227, 239)'] { background: #17485a !important; color: #e6eef0 !important; }
+:root[data-theme='dark'] [style*='rgb(147, 207, 227)'] { background: #1a566b !important; color: #e6eef0 !important; }
+:root[data-theme='dark'] [style*='rgb(103, 186, 214)'] { background: #1d647d !important; color: #ffffff !important; }
+:root[data-theme='dark'] [style*='rgb(73, 172, 205)'] { background: #207391 !important; color: #ffffff !important; }
+:root[data-theme='dark'] [style*='rgb(26, 126, 160)'] { background: #3a95b6 !important; color: #021a22 !important; }
+:root[data-theme='dark'] [style*='rgb(14, 113, 146)'] { background: #62b3d0 !important; color: #021a22 !important; }
+:root[data-theme='dark'] [style*='rgb(157, 176, 182)'] { background: #5d7178 !important; color: #ffffff !important; }

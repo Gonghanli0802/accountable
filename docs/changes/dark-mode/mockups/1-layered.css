@@ -1,0 +1,32 @@
+/* Mockup 1, Layered: the brand's page color, panels a step lighter than the page
+   (the intent's fallback), the rail the darkest surface. Stage colors unchanged. */
+:root[data-theme='dark'] {
+  --rail-bg: #021920;
+  --rail-hover: rgba(205, 216, 219, 0.06);
+
+  --ink: #d5e0e3;
+  --ink-2: #a5bac1;
+  --outline: #2f5f6f;
+  --link: #6fc6e4;
+  --blue: #6fc6e4;
+  --rasp-dark: #f98ba5;
+  --rasp-on-tint: #f98ba5;
+
+  --page: #04232e;
+  --panel: #0a3241;
+  --soft: #0f3d4e;
+  --popover: #11414f;
+  --line: #1a4b5c;
+  --overlay: rgba(1, 15, 20, 0.7);
+
+  --toast-bg: var(--popover);
+  --toast-border: var(--line);
+
+  --green-tint: #0b4a40;
+  --marigold-tint: #3d3214;
+  --blue-tint: #0e4256;
+  --rasp-tint: #46192a;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-dialog: 0 12px 40px rgba(0, 0, 0, 0.55);
+}

@@ -1,0 +1,29 @@
+/* Mockup 3, Graphite: a neutral charcoal in place of the brand's teal page and black
+   panels, closer to most dark apps. Off-brand: the brand skill names #04232E and black.
+   Stage colors unchanged. */
+:root[data-theme='dark'] {
+  --rail-bg: #0a0e10;
+  --rail-hover: rgba(220, 227, 229, 0.06);
+
+  --ink: #dce3e5;
+  --ink-2: #98a6ab;
+  --outline: #3a474c;
+
+  --page: #0f1416;
+  --panel: #171e21;
+  --soft: #1e272b;
+  --popover: #232d31;
+  --line: #263236;
+  --overlay: rgba(0, 0, 0, 0.65);
+
+  --toast-bg: var(--popover);
+  --toast-border: var(--line);
+
+  --green-tint: #10332a;
+  --marigold-tint: #352c15;
+  --blue-tint: #132f3a;
+  --rasp-tint: #3b1a22;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-dialog: 0 12px 40px rgba(0, 0, 0, 0.6);
+}

@@ -22,14 +22,14 @@ The color scheme for this product:
 - **Information**: Cerulean `#118AB2`, white text
 - **Highlight or alert**: Raspberry `#EF476F`, white text
 - **Ink on light backgrounds**: Midnight `#073B4C`
-- **Ink on dark backgrounds**: Sea Mist `#CDD8DB`
+- **Ink on dark backgrounds**: light grey `#DCE3E5`, and Sea Mist `#CDD8DB` on the navigation rail
 
 Use Sea Green, Marigold and Coral when three things sit side by side, such as pipeline stages or chart series. Add Cerulean fourth and Raspberry fifth.
 
 ## Surfaces
 
 - **Light mode**: page background `#F0F4F5`, white panels and cards
-- **Dark mode**: page background `#04232E`, black panels and cards
+- **Dark mode**: a neutral charcoal, each layer a step lighter than the one under it: navigation rail `#0A0E10`, page background `#0F1416`, panels and dialogs `#171E21`, cards inside panels `#1E272B`, menus and tooltips `#232D31`. Soft black shadows
 
 Panels are rounded with no outline. Sea Green and Marigold are too bright for small text, so darken them for headings and body copy on light backgrounds and lighten them on dark ones.
 

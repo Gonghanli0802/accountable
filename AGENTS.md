@@ -17,6 +17,8 @@ Update `docs/STATUS.md` when you finish a piece of work
 
 Each change has its own folder, `docs/changes/<branch name>/`, named after its git branch, with its `intent.md` (what the change is for) and `plan.md` (how it gets built). A change also updates `docs/spec.md` on its branch, so the spec describes the product as it will be once the change is merged.
 
+A change that alters how the product looks starts its Design stage with three different mockups in `docs/changes/<branch name>/mockups/`, each with Playwright screenshots of the dashboard and the pipeline beside it. The person picks one (or a mix) before `docs/spec.md` changes, and the spec records the choice under "Chosen mockup". Dark mode skipped this, the person didn't like the result, and the change had to go back to Design.
+
 Only read the current change's folder, the one named after the branch you're on. The other folders are the history of finished changes: their intents and plans are out of date, and `docs/spec.md` already describes what they did.
 
 ## Checks

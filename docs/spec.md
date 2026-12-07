@@ -76,10 +76,10 @@ The points below needed a decision, either because the behavior wasn't obvious o
     *Decided:* it's kept in the browser's local storage, under `accountable-theme`, as `light` or `dark`. It needs no table, migration or API, and `npm run seed` and `npm run clear` leave it alone. The page reads it before it draws, so dark mode never flashes light while loading. Accountable doesn't follow the device's own dark mode setting: it's light until the user picks dark.
 
 14. **What changes color in dark mode, and what doesn't.**
-    *Decided:* surfaces, text, lines, and the text versions of the brand colors change, following the brand's dark surfaces: page `#04232E`, black panels and cards, Sea Mist ink, and Sea Green, Marigold, Coral, Cerulean and Raspberry lightened for text. Colors that carry meaning stay the same in both modes, so they always mean the same thing: the eight stage colors (with the same text on their badges), Sea Green primary buttons, Raspberry danger buttons and alert fills, the Won and Lost bars, and the navigation rail, which stays Midnight even though that makes it a little lighter than the dark page.
+    *Decided:* surfaces, text, lines, the navigation rail's background, and the text versions of the brand colors change. The surfaces are a neutral charcoal, from the Graphite mockup ("Chosen mockup" under Design): page `#0F1416`, panels a step lighter, a near-black rail, light grey ink, and Sea Green, Marigold, Coral, Cerulean and Raspberry lightened for text. This replaced the brand's earlier dark surfaces (page `#04232E`, black panels), which the first build used and which didn't look right; the brand skill now names Graphite's. Colors that carry meaning stay the same in both modes, so they always mean the same thing: the eight stage colors (with the same text on their badges), Sea Green primary buttons, Raspberry danger buttons and alert fills, the Won and Lost bars, and the rail's items and its Sea Green current section.
 
-15. **Depth with black panels.** In dark mode the panels are darker than the page, so a shadow can't lift them.
-    *Decided:* dark mode has no shadows. Panels stand apart from the page by their color alone, cards inside panels sit on a slightly lighter soft surface, and an open dialog dims the page with the page color at 80%, so the black dialog stands out from it the way a panel does. Still no outlines, as the brand asks.
+15. **Depth in dark mode.** Dark surfaces show little of a shadow, so depth has to come mostly from color.
+    *Decided:* each layer is a step lighter than the one under it: the rail (`#0A0E10`), the page (`#0F1416`), panels and dialogs (`#171E21`), cards inside panels (`#1E272B`), then floating panels (`#232D31`). Shadows stay, in black, as a small extra lift. An open dialog dims the page with black at 65%. Still no outlines, as the brand asks.
 
 16. **White text on Raspberry.** White on Raspberry `#EF476F` is 3.6:1, under the 4.5:1 that small text needs, and the Delete button, the "Late" badge and the Overdue count all used it. Raspberry text on the Raspberry tint was 4.1:1.
     *Decided:* in both modes, those three use deep Raspberry `#D62C55` with white text (4.8:1), and Raspberry text on the tint is `#C8284E` (4.6:1). It's a small change to light mode, made on purpose, so that all text meets AA. Raspberry still means something needs attention.
@@ -228,7 +228,7 @@ Each page has its own address (`/organizations/12`, and so on), so a refresh sta
 - Eight columns in stage order, all the same width (280px), with a sideways scroll when they don't fit. The page itself doesn't scroll sideways: only the board does.
 - Above the board, on the left: a strip of small white chips, one for each open stage, with a stage-color dot, a short name and the number of deals, joined by "›". On the right: the open pipeline's total value and its expected revenue.
 - Each column is a white panel. Its heading shows the stage name as a pill in the stage's color, the number of deals and the usual probability ("1 · 20%"), and the column's value and expected revenue side by side. An "Add deal" button at the foot of the column opens the deal form with that stage.
-- Cards sit inside the column on the soft surface (`#F6F9FA`, or `#0B1F26` in dark mode). A card shows the deal's name, the organization, the value, the close date with a calendar icon, and the main contact with the probability (marked "set by hand" when it is). A late deal's card shows a "Late" badge and its close date in Raspberry. Clicking a card, or pressing Enter on it, opens the deal's page.
+- Cards sit inside the column on the soft surface (`#F6F9FA`, or `#1E272B` in dark mode). A card shows the deal's name, the organization, the value, the close date with a calendar icon, and the main contact with the probability (marked "set by hand" when it is). A late deal's card shows a "Late" badge and its close date in Raspberry. Clicking a card, or pressing Enter on it, opens the deal's page.
 - Cards are dragged with the mouse, and with the keyboard (focus a card, Space to lift, arrows to move, Space to drop, Escape to cancel) through the drag-and-drop library's built-in support.
 - When a card is dropped, the board and the column totals change at once, before the server replies. If the server refuses the move, the card goes back and an error message says so, and any moves queued behind it are dropped rather than sent.
 
@@ -295,7 +295,13 @@ The look follows **mockup 4**, `docs/mockups/4-combined.html`, with its screensh
 - **From mockup 3:** the four figures at the top of the dashboard, in one white panel, in place of mockup 2's dark panel. They're clearer and easier to read.
 - **Why:** navigation belongs on the left rather than across the top, and mockup 2's funnel, follow-ups, activity and pipeline were the clearest of the three.
 
-Dark mode has no mockup. It puts the brand's dark surfaces on the same layout, with the colors under "Colors" below (decisions 14 and 15). Screenshots of the dashboard and the pipeline in both modes are in `docs/changes/dark-mode/`.
+**Dark mode follows mockup 3, Graphite**, `docs/changes/dark-mode/mockups/3-graphite.css`, with its screenshots beside it (`3-graphite-dashboard.png` and `3-graphite-pipeline.png`). It was chosen by the user on 7 Dec 2026, after the first build's dark mode (the brand's teal page and black panels) didn't look right. Each of the three mockups was a set of dark token values loaded into the running app, so the screenshots show the real screens:
+
+- **1 Layered:** the brand's teal page, with panels a little lighter than the page.
+- **2 Brand-strict:** the brand's teal page and black panels, a black rail, and dimmed stage colors.
+- **3 Graphite (chosen):** a neutral charcoal page, dark grey panels a step lighter, a near-black rail, and the stage colors unchanged.
+
+Its colors are under "Colors" below (decisions 14 and 15). Screenshots of the dashboard and the pipeline in both modes are in `docs/changes/dark-mode/`.
 
 Where the mockup and this spec differ, the spec wins. The mockup's search box in the page header is left out, because search is per table. The mockup's sample data is for show, and the real sample data follows "Sample data" above.
 
@@ -368,10 +374,10 @@ Indexes on every foreign key and on `(stage, position)`. The tables are created 
 
 Designed for a laptop or desktop screen, 1280px wide and up, and still usable at 1024px.
 
-- **Navigation rail** on the left, 84px wide, the full height of the window, in Midnight: an "A" mark at the top (a 40px Sea Green rounded square with a Midnight letter), then the five sections, each a Lucide icon with a short label under it: Dashboard, Orgs, Contacts, Deals, Pipeline. Labels and icons are Sea Mist. The current section is a Sea Green rounded block with Midnight text and icon. Each item has the full section name as its accessible label and tooltip. At the foot of the rail, the light and dark toggle ("Light and dark mode" above), styled like a section item but never highlighted as the current one. The rail looks the same in both modes.
-- **Main area** on the page background (`#F0F4F5`, or `#04232E` in dark mode), with 28px padding. Each page starts with its title (28px, semibold), a line under it in secondary text, and its main action button on the right ("Add deal"). The dashboard's title is "Good morning" (or afternoon, or evening), with today's date under it. Record pages show a link back to their table above the title ("← Deals").
-- **Panels and cards** are white, with 14px rounded corners and no outline. Depth comes from a very soft shadow (`0 1px 2px rgba(7, 59, 76, 0.06)`), never from a border on one edge. Table rows are separated by a light line inside the panel (`#E6ECEE`). In dark mode, panels, cards and dialogs are black with no shadow, and rows are separated by `#1C3A44` (decision 15).
-- **Dialogs** open in the middle, 520px wide, over a dimmed page (in dark mode, dimmed with the page color at 80%). Forms and delete confirmations use dialogs, so a page never loses its place. Escape or Cancel closes them.
+- **Navigation rail** on the left, 84px wide, the full height of the window, in Midnight: an "A" mark at the top (a 40px Sea Green rounded square with a Midnight letter), then the five sections, each a Lucide icon with a short label under it: Dashboard, Orgs, Contacts, Deals, Pipeline. Labels and icons are Sea Mist. The current section is a Sea Green rounded block with Midnight text and icon. Each item has the full section name as its accessible label and tooltip. At the foot of the rail, the light and dark toggle ("Light and dark mode" above), styled like a section item but never highlighted as the current one. In dark mode the rail's background is near-black `#0A0E10`, the darkest surface; its items, labels, icons and current section look the same in both modes.
+- **Main area** on the page background (`#F0F4F5`, or `#0F1416` in dark mode), with 28px padding. Each page starts with its title (28px, semibold), a line under it in secondary text, and its main action button on the right ("Add deal"). The dashboard's title is "Good morning" (or afternoon, or evening), with today's date under it. Record pages show a link back to their table above the title ("← Deals").
+- **Panels and cards** are white, with 14px rounded corners and no outline. Depth comes from a very soft shadow (`0 1px 2px rgba(7, 59, 76, 0.06)`), never from a border on one edge. Table rows are separated by a light line inside the panel (`#E6ECEE`). In dark mode, panels and dialogs are `#171E21`, cards inside them `#1E272B`, the shadow is black (`0 1px 2px rgba(0, 0, 0, 0.4)`), and rows are separated by `#263236` (decision 15).
+- **Dialogs** open in the middle, 520px wide, over a dimmed page (in dark mode, dimmed with black at 65%). Forms and delete confirmations use dialogs, so a page never loses its place. Escape or Cancel closes them.
 
 ### Typography
 
@@ -388,35 +394,35 @@ Numbers use tabular figures, so columns of numbers line up. Money is right-align
 
 ### Colors
 
-Every color is a token in `frontend/src/styles/tokens.css`, with a light value and a dark value. Dark mode only changes the tokens' values; the rest of the app, charts included, takes its colors from the tokens and writes none of its own. Where this spec says white for a panel, card, chip, tooltip or dialog, dark mode uses black.
+Every color is a token in `frontend/src/styles/tokens.css`, with a light value and a dark value. Dark mode only changes the tokens' values; the rest of the app, charts included, takes its colors from the tokens and writes none of its own. Where this spec says white for a panel, card, chip or dialog, dark mode uses the panel color `#171E21`.
 
 | Role | Light mode | Dark mode | Notes |
 |---|---|---|---|
-| Text | Midnight `#073B4C` | Sea Mist `#CDD8DB` (14.4:1 on black, 11.2:1 on the page) | |
-| Secondary text | `#5B7680` (4.8:1 on white) | `#8BA2AA` (7.9:1 on black, 6.1:1 on the page) | |
-| Page background | `#F0F4F5` | `#04232E` | |
-| Panels, cards, dialogs | White | Black | |
-| Soft surface | `#F6F9FA` | `#0B1F26` | Cards inside panels |
-| Floating panels | White, with a soft shadow | The soft surface `#0B1F26`, no shadow | Select menus and chart tooltips, which open over panels and dialogs |
-| Short messages | As today: white, a light grey outline, near-black text | The soft surface, a `#1C3A44` outline, Sea Mist text | |
-| Lines | `#E6ECEE` | `#1C3A44` | Table rows, chart grid lines |
+| Text | Midnight `#073B4C` | Light grey `#DCE3E5` (13.0:1 on panels, 14.3:1 on the page) | |
+| Secondary text | `#5B7680` (4.8:1 on white) | `#98A6AB` (6.7:1 on panels, 7.4:1 on the page, 5.6:1 on floating panels) | |
+| Page background | `#F0F4F5` | Charcoal `#0F1416` | |
+| Panels, cards, dialogs | White | `#171E21` | |
+| Soft surface | `#F6F9FA` | `#1E272B` | Cards inside panels |
+| Floating panels | White, with a soft shadow | `#232D31`, with a black shadow | Select menus and chart tooltips, which open over panels and dialogs |
+| Short messages | As today: white, a light grey outline, near-black text | The floating panel color, a `#263236` outline, the light grey text | |
+| Lines | `#E6ECEE` | `#263236` | Table rows, chart grid lines |
 | Primary button | Sea Green `#06D6A0`, Midnight text | The same | "Add deal", "Save" |
-| Secondary button | White with a `#CDD8DB` outline, Midnight text | Black with a `#36535D` outline, Sea Mist text | "Cancel", "Edit" |
+| Secondary button | White with a `#CDD8DB` outline, Midnight text | The panel color with a `#3A474C` outline, the light grey text | "Cancel", "Edit" |
 | Danger button | Deep Raspberry `#D62C55`, white text (4.8:1), 600 weight | The same | Delete in dialogs (decision 16) |
-| Links, focus rings, information | Cerulean `#118AB2` | Light Cerulean `#4CB5DA` (8.9:1 on black, 7.0:1 on the page) | Focus ring 2px |
-| Late deals, overdue follow-ups, errors | Raspberry, darkened to `#D62C55` for small text | Raspberry, lightened to `#F4708F` for small text (7.6:1 on black, 5.9:1 on the page) | Badges filled with Raspberry ("Late", the Overdue count) use deep Raspberry `#D62C55` with white text in both modes (decision 16) |
-| Navigation rail | Midnight `#073B4C`, Sea Mist `#CDD8DB` text | The same | The current section in Sea Green with Midnight text |
-| Sea Green for text | Dark `#037A5B` (5.3:1 on white) | Light `#5FE5BF` (13.5:1 on black) | Positive change |
-| Marigold for text | Dark `#8F6200` (5.4:1 on white) | Light `#FFD27A` (14.8:1 on black) | |
-| Coral for text | Dark `#B4532F` (5.0:1 on white) | Light `#F9A68C` (10.9:1 on black) | |
+| Links, focus rings, information | Cerulean `#118AB2` | Light Cerulean `#4CB5DA` (7.2:1 on panels, 7.9:1 on the page) | Focus ring 2px |
+| Late deals, overdue follow-ups, errors | Raspberry, darkened to `#D62C55` for small text | Raspberry, lightened to `#F4708F` for small text (6.1:1 on panels, 6.7:1 on the page) | Badges filled with Raspberry ("Late", the Overdue count) use deep Raspberry `#D62C55` with white text in both modes (decision 16) |
+| Navigation rail | Midnight `#073B4C`, Sea Mist `#CDD8DB` text | Near-black `#0A0E10`, Sea Mist text (13.3:1) | The current section in Sea Green with Midnight text |
+| Sea Green for text | Dark `#037A5B` (5.3:1 on white) | Light `#5FE5BF` (10.8:1 on panels) | Positive change |
+| Marigold for text | Dark `#8F6200` (5.4:1 on white) | Light `#FFD27A` (11.9:1 on panels) | |
+| Coral for text | Dark `#B4532F` (5.0:1 on white) | Light `#F9A68C` (8.7:1 on panels) | |
 | Muted | `#9DB0B6` | The same | Checkbox outlines, the Lost stage, arrows |
-| Raspberry tint | `#FDE7EC` with `#C8284E` text (4.6:1) | `#3A0F1B` with `#F4708F` text (6.0:1) | The form error box and the "biggest drop" chip (decision 16) |
+| Raspberry tint | `#FDE7EC` with `#C8284E` text (4.6:1) | `#3B1A22` with `#F4708F` text (5.6:1) | The form error box and the "biggest drop" chip (decision 16) |
 | Tooltips and the chosen status filter | Midnight with white text | Sea Mist with black text (14.4:1) | |
-| Shadows | Panels `0 1px 2px rgba(7, 59, 76, 0.06)` | None | Decision 15 |
+| Shadows | Panels `0 1px 2px rgba(7, 59, 76, 0.06)` | Panels `0 1px 2px rgba(0, 0, 0, 0.4)`, dialogs `0 12px 40px rgba(0, 0, 0, 0.6)` | Decision 15 |
 
 Sea Green and Marigold are never used for text on light backgrounds; their darker versions are, as the brand asks. On dark backgrounds, their lighter versions are. Gradients are left out, apart from a soft fill under the line chart's line.
 
-**Contact status badges**, as small rounded labels: Lead in Marigold tint (`#FFF3D6`) with dark Marigold text, Qualified in Cerulean tint (`#DDF0F7`) with Cerulean-dark text (`#0B6383`), Customer in Sea Green tint (`#D9F8EE`) with dark Sea Green text. In dark mode the tints are dark and the text light: Lead `#33270A` with light Marigold text (10.3:1), Qualified `#0A2E3B` with `#7CC8E4` (7.7:1), Customer `#073326` with light Sea Green text (8.9:1).
+**Contact status badges**, as small rounded labels: Lead in Marigold tint (`#FFF3D6`) with dark Marigold text, Qualified in Cerulean tint (`#DDF0F7`) with Cerulean-dark text (`#0B6383`), Customer in Sea Green tint (`#D9F8EE`) with dark Sea Green text. In dark mode the tints are dark and the text light: Lead `#352C15` with light Marigold text (9.7:1), Qualified `#132F3A` with `#7CC8E4` (7.5:1), Customer `#10332A` with light Sea Green text (8.8:1).
 
 **Stage colors** (decision 5) appear as the stage pill in each column heading, as dots in the stage strip above the board, on the stage badge in tables, and in the funnel:
 
@@ -431,15 +437,15 @@ Sea Green and Marigold are never used for text on light backgrounds; their darke
 | Won | Sea Green `#06D6A0` |
 | Lost | `#9DB0B6` |
 
-Stage badges with a light background use Midnight text, and the darker ones white text. The stage colors and their text are the same in both modes (decision 14). On a black panel, even the darkest, Procurement & Contracting, stands out at 3.8:1.
+Stage badges with a light background use Midnight text, and the darker ones white text. The stage colors and their text are the same in both modes (decision 14). On a dark panel, even the darkest, Procurement & Contracting, stands out at 3.1:1, above the 3:1 a shape needs.
 
 ### Charts
 
 - **Revenue won:** a line in dark Sea Green (`#037A5B`, 2.5px), with points marked, over a soft Sea Green fill fading to white. The Y axis is titled "Revenue (USD)".
 - **Deals won and lost:** pairs of bars, Won in Sea Green and Lost in `#9DB0B6`, with a legend.
 - **Funnel:** centred bars in the stage colors, widest at the top, with the stage name, deal count and value in USD inside each bar, and the "moved on" chips between them, as in mockup 4.
-- In dark mode, the revenue line is light Sea Green (`#5FE5BF`), its fill fades to black, and its points have a black ring. Bars and the funnel keep their colors (decision 14).
-- Grid lines use the lines color (`#E6ECEE`, dark `#1C3A44`), axis text is 12px secondary text, and tooltips are floating panels with the exact figure in USD. Animations are short (300ms) and turned off when the computer asks for reduced motion.
+- In dark mode, the revenue line is light Sea Green (`#5FE5BF`), its fill fades to the panel color, and its points have a ring in the panel color. Bars and the funnel keep their colors (decision 14).
+- Grid lines use the lines color (`#E6ECEE`, dark `#263236`), axis text is 12px secondary text, and tooltips are floating panels with the exact figure in USD. Animations are short (300ms) and turned off when the computer asks for reduced motion.
 
 ### Tone
 
