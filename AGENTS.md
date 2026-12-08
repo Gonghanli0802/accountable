@@ -45,6 +45,6 @@ Hooks run some of these for you:
 - Before each commit (lefthook, `lefthook.yml`): formats the staged files, then runs lint, types and gitleaks on the staged changes. No tests, so it stays quick. `npm install` sets it up
 - When a coding agent finishes a turn (`.claude/settings.json`): runs `npm run check:quick` and sends any failure back to the agent to fix. It blocks once, then lets the agent stop. It skips the check when no file has changed since the check last passed
 - Any edit to a `.env` file by a coding agent is blocked
-- On every push to GitHub, to any branch (`.github/workflows/ci.yml`): gitleaks scans the repo first, then `npm run check` runs, with the Google Chrome already on GitHub's runner. If it fails, the run keeps the Playwright report
+- On every push to GitHub, to any branch (`.github/workflows/ci.yml`): gitleaks scans the repo first, then `npm run check:quick` runs. CI leaves out the end-to-end tests, so only a local `npm run check` runs them
 
 To run a single test suite: `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`. The end-to-end tests use their own ports (8001, 5174) and database, so they're safe while `npm run dev` is running.
