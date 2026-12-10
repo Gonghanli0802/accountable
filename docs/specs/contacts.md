@@ -23,7 +23,7 @@ Contacts also have a status filter above the table: All, Lead, Qualified, Custom
 
 ## Record page
 
-- **Contact:** their details, their organization as a link, the deals where they're the main contact, and their timeline with "Log activity". Buttons to edit and delete.
+- **Contact:** their details, who added it and who last changed it, their organization as a link, the deals where they're the main contact, and their timeline with "Log activity". Buttons to edit and delete.
 
 ## Deleting
 
@@ -36,9 +36,9 @@ Contacts also have a status filter above the table: All, Lead, Qualified, Custom
 | Method and path | Purpose |
 |---|---|
 | `GET, POST /api/contacts` | List, add |
-| `GET, PATCH, DELETE /api/contacts/{id}` | One contact with their organization and deals; edit; delete |
+| `GET, PATCH, DELETE /api/contacts/{id}` | One contact with their organization and deals, and who added it and who last changed it; edit; delete |
 | `GET /api/contacts/{id}/delete-preview` | Counts for the delete dialog |
 
 ## Database table
 
-- `contacts`: id, organization_id (nullable), name, email, phone, job_title, status, created_at, updated_at
+- `contacts`: id, organization_id (nullable), name, email, phone, job_title, status, created_at, updated_at, created_by and updated_by (nullable, linked to `people`)

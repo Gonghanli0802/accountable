@@ -72,7 +72,7 @@ Sorting by Stage follows the pipeline order, not the alphabet. A late deal's clo
 
 ## Record page
 
-- **Deal:** its details (organization and main contact as links, stage, value, probability, expected revenue, close date, with "Late" if it's late), and its timeline with "Log activity". Buttons to edit and delete.
+- **Deal:** its details (organization and main contact as links, stage, value, probability, expected revenue, close date, with "Late" if it's late), who added it and who last changed it, and its timeline with "Log activity". Buttons to edit and delete.
 
 ## Deleting
 
@@ -86,10 +86,10 @@ Sorting by Stage follows the pipeline order, not the alphabet. A late deal's clo
 |---|---|
 | `GET /api/stages` | The stages, in order, with their probabilities and whether they're open |
 | `GET, POST /api/deals` | List, add (a stage can be given) |
-| `GET, PATCH, DELETE /api/deals/{id}` | One deal; edit (a stage change follows the stage rules); delete |
+| `GET, PATCH, DELETE /api/deals/{id}` | One deal, with who added it and who last changed it; edit (a stage change follows the stage rules); delete |
 | `GET /api/deals/{id}/delete-preview` | Counts for the delete dialog |
 | `POST /api/deals/{id}/move` | Body `{stage, index}`: move to a column, at a place in it |
 
 ## Database table
 
-- `deals`: id, organization_id (nullable), contact_id (nullable), name, stage, value, probability, close_date, position, lost_at_stage (nullable, set only while the deal is Lost), created_at, updated_at
+- `deals`: id, organization_id (nullable), contact_id (nullable), name, stage, value, probability, close_date, position, lost_at_stage (nullable, set only while the deal is Lost), created_at, updated_at, created_by and updated_by (nullable, linked to `people`)

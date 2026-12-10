@@ -6,7 +6,7 @@ Accountable runs on one computer for one person. A team can't share it, nobody s
 
 ## Proposed outcome
 
-A small team shares one Accountable on the web. Everyone signs in and works on the same organizations, contacts and deals, and each record shows who added it. A search box in the top bar finds any organization, contact or deal. A menu under your initials holds the theme, light, dark or system, and signing out.
+A small team shares one Accountable on the web. Everyone signs in and works on the same organizations, contacts and deals, and each record shows who added it. A search box in every page's header finds any organization, contact or deal. A menu under your initials, at the end of the same row, holds the theme, light, dark or system, and signing out.
 
 ## Constraints
 
@@ -40,3 +40,4 @@ A small team shares one Accountable on the web. Everyone signs in and works on t
 4. Search finds an organization, a contact and a deal by part of a name, in any case.
 5. The menu's theme choice is remembered, and System follows the device's setting.
 6. The built app runs on this computer the way Render runs it, signed in against Supabase.
+7. The sign-in screen, the search, the menu and the "Added by" chips match mockup 2, Header row (`docs/changes/multi-user/mockups/2-header-row-*.png`), as `docs/specs/design.md` describes it, in light and dark mode.

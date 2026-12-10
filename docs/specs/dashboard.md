@@ -18,7 +18,7 @@ A bar's length shows the number of deals, since conversion is about how many dea
 
 ## Dashboard
 
-The landing page, at `/`. Everything on it comes from one request, `GET /api/dashboard`, and is fetched again each time the dashboard opens, so it reflects every change made elsewhere.
+The landing page, at `/`. Everything on it comes from one request, `GET /api/dashboard`, and is fetched again each time the dashboard opens, so it reflects every change made elsewhere, teammates' included. Today, this month and the six months follow the team's time zone (see "Terms" in [`docs/spec.md`](../spec.md#terms)).
 
 The dashboard is laid out in three rows: the four figures across the top; the sales funnel on the left with the two charts stacked on its right; then follow-ups on the left and recent activity on the right.
 
@@ -27,7 +27,7 @@ The dashboard is laid out in three rows: the four figures across the top; the sa
 - **Deals won and lost, month by month:** a bar chart of the same six months, with won and lost deals side by side, and the Y axis titled "Deals".
 - **Sales funnel:** one bar for each of the six open stages and Won, stacked and centred so they form a funnel, showing the deals that reached that stage, lost deals included up to the stage they were lost at (decision 1). The bar's width follows the number of deals, from 40% of the panel for none to 100% for the most, so the labels always fit. Inside each bar: the stage name on the left, the count and total value on the right. Between two bars, a small chip says what share of the deals moved on and how many were lost at that stage ("↓ 92% moved on · 1 lost"). The chip with the biggest drop is in Raspberry and says "biggest drop". Hovering over a bar shows how many deals are still at that stage, how many moved on, and how many were lost there. The funnel counts every deal ever recorded, not just recent ones. Clicking it opens the Pipeline.
 - **Follow-ups:** the follow-ups that aren't done and are overdue, due today or due in the next 7 days, in three columns (Overdue, Today, Coming up), each with its count (Overdue's in a Raspberry badge), soonest first. Each one is a small card on the soft surface that shows its date, description, and the contact or deal it's on, as a link, with a checkbox to mark it done. It leaves the list when it's checked.
-- **Recent activity:** a timeline, with a round icon for each entry on a thin vertical line, Sea Green for stage changes. The 10 newest activities of every type, stage changes included, with when they happened ("2 hours ago", "Yesterday", then the date), and links to their contact or deal.
+- **Recent activity:** a timeline, with a round icon for each entry on a thin vertical line, Sea Green for stage changes. The 10 newest activities of every type, stage changes included, with when they happened ("2 hours ago", "Yesterday", then the date), who added them ("Sample data" for the sample data), and links to their contact or deal.
 
 Each chart has a title and readable labels, and shows the exact figure when hovered. Each part of the dashboard has an empty state (see ["Empty states"](common.md#empty-states)).
 

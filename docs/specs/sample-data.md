@@ -8,7 +8,9 @@ Part of the spec. [`docs/spec.md`](../spec.md) has the summary of the whole prod
 
 The backend fills the database with sample data when the database is new. After `npm run clear`, the database is empty, and the next start must not fill it again.
 
-*Decided:* "new" means the database file doesn't exist yet. `npm run clear` keeps the file and its tables and deletes every row, so the next start leaves it empty. `npm run seed` deletes every row and loads the sample data again.
+Supabase's database also needs its first data, and nobody should be able to wipe the team's data from a laptop.
+
+*Decided:* "new" means Accountable has never started against the database: the local file doesn't exist yet, or Supabase's database has none of Accountable's tables. `npm run clear` keeps the file and its tables and deletes every row, so the next start leaves it empty. `npm run seed` deletes every row and loads the sample data again. Both only ever change the local file, even with the Supabase settings in `.env` ([decision 17](platform.md#decision-17-local-mode-and-supabase-mode)). Supabase's database gets the sample data once, the first time Accountable starts against it, and never again: sample records the team deletes stay deleted. There's no command to reset or empty the team's data.
 
 ### Decision 10: Sample data that stays alive
 
@@ -18,7 +20,9 @@ The sample data is there so every screen looks alive the first time Accountable 
 
 ## Sample data
 
-Loaded when the database file is first created, and by `npm run seed`. Every date is set relative to the day it's loaded (decision 10). The organizations are community clinical exercise programs, and the people and names are made up.
+Loaded into the local file when it's first created and by `npm run seed`, and into Supabase's database once, the first time Accountable starts against it (decision 9). Every date is set relative to the day it's loaded (decision 10), so on Supabase the sample records age like real ones from that first day. The organizations are community clinical exercise programs, and the people and names are made up.
+
+Nobody added the sample records, so they show "Sample data" where a record shows who added it (see ["Who added what"](sign-in.md#who-added-what)). The made-up teammates who sign in in local mode aren't part of the sample data (see ["Local mode's made-up teammates"](sign-in.md#local-modes-made-up-teammates)).
 
 - **6 organizations**, of several kinds, recorded as their industry: cardiac rehab, pulmonary rehab, cancer survivorship exercise, falls prevention, a community wellness center, and one combined cardiac and pulmonary program. Most have a website and notes. One has no deals.
 - **15 contacts**, from 1 to 4 per organization, with realistic job titles (program director, exercise physiologist, clinical manager, operations lead): 6 leads, 4 qualified, 5 customers.

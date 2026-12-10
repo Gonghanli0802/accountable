@@ -19,7 +19,7 @@ Part of the spec. [`docs/spec.md`](../spec.md) has the summary of the whole prod
 
 ## Record page
 
-- **Organization:** its details, its contacts (name, job title, status) and its deals (name, stage, value, close date), each a link. Buttons to edit and delete it, to add a contact (with the organization already chosen) and to add a deal.
+- **Organization:** its details, who added it and who last changed it, its contacts (name, job title, status) and its deals (name, stage, value, close date), each a link. Buttons to edit and delete it, to add a contact (with the organization already chosen) and to add a deal.
 
 ## Deleting
 
@@ -32,9 +32,9 @@ Part of the spec. [`docs/spec.md`](../spec.md) has the summary of the whole prod
 | Method and path | Purpose |
 |---|---|
 | `GET, POST /api/organizations` | List (with counts and open pipeline), add |
-| `GET, PATCH, DELETE /api/organizations/{id}` | One organization with its contacts and deals; edit; delete |
+| `GET, PATCH, DELETE /api/organizations/{id}` | One organization with its contacts and deals, and who added it and who last changed it; edit; delete |
 | `GET /api/organizations/{id}/delete-preview` | Counts for the delete dialog |
 
 ## Database table
 
-- `organizations`: id, name, website, industry, notes, created_at, updated_at
+- `organizations`: id, name, website, industry, notes, created_at, updated_at, created_by and updated_by (nullable, linked to `people`)

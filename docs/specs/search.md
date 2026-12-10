@@ -1,0 +1,30 @@
+# Spec: Search
+
+Part of the spec. [`docs/spec.md`](../spec.md) has the summary of the whole product, the terms every area uses, and the index of the area files.
+
+## Decisions
+
+### Decision 22: What the search finds
+
+The search box could look through every field, or only names, and a common word could match a long list.
+
+*Decided:* it finds organizations, contacts and deals by part of their name, and nothing else (not emails, notes or activities), so it's clear why each result is there. It shows up to five of each kind, the closest first, with how many there are in all, so typing more narrows a long list. It runs on the backend, so it searches every record, and it works the same on SQLite and Postgres.
+
+## Search box
+
+- In every page's header, "Not found" included, on the right of the title row, before the page's own buttons: a search box with a Lucide search icon and the placeholder "Search orgs, contacts, deals". Its accessible label is "Search organizations, contacts and deals". How it looks is under ["Layout"](design.md#layout).
+- Results open in a floating panel under the box as you type, from the first letter, after a short pause. Spaces at either end are ignored, and text that's only spaces shows nothing.
+- A name matches when the text appears anywhere in it, ignoring upper and lower case, accented letters included: "LAKE" finds "Lakeside Cardiac Rehab" and "JOSÉ" finds "José". Accents still count, as in the tables' own search, so "jose" doesn't find "José". `%` and `_` are ordinary characters, so "50%" finds only names with "50%" in them.
+- The results are grouped as Organizations, Contacts and Deals, in that order, each heading with the kind on the left and its count on the right. A group with no matches is left out. Each group lists up to five, the closest first: names that start with the text, then names that have it further in, each from A to Z.
+- Each result shows the kind's Lucide icon in a small rounded square (Building2 for an organization, User for a contact, CircleDollarSign for a deal), then its name, with the part that matched in bold, and under it, in secondary text: an organization's industry; a contact's organization; a deal's organization and stage. A missing link shows "No organization". The chosen result sits on the soft surface.
+- Clicking a result, or pressing Enter on it, opens its page, empties the box and closes the results.
+- The down and up arrows move through the results, Enter opens the one chosen, and Escape closes the results and keeps the text. The results close when the focus leaves the box or you click elsewhere. Screen readers hear the box as a combobox, and the number of results.
+- Nothing found: "No matches for 'xyz'", as in the tables. If the search can't be fetched: "Couldn't search".
+- Each search asks the backend again, so it finds what teammates have just added.
+- The tables keep their own search boxes, which filter their rows (see ["Search, sort and filter"](common.md#search-sort-and-filter)).
+
+## API
+
+| Method and path | Purpose |
+|---|---|
+| `GET /api/search?q=` | Up to five organizations, contacts and deals whose names contain `q`, closest first, each with the line shown under it, and each kind's total. An empty `q`, or one longer than any name can be (200 characters), finds nothing |
