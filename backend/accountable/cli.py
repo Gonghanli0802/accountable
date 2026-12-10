@@ -3,14 +3,17 @@
     uv run python -m accountable.cli seed    deletes every row and loads the sample data
     uv run python -m accountable.cli clear   deletes every row and keeps the tables
 
-Both bring the database up to the latest migration first. Each area provides its own
-delete_all and load_sample.
+Both only ever change the local file, even with DATABASE_URL in the environment, so nobody can
+reset or empty the team's data on Supabase from a laptop (decision 9). They bring it up to the
+latest migration first. Each area provides its own delete_all and load_sample. People are
+emptied too: each one is saved again from their token on their next request.
 """
 
 import sys
 
 from accountable import clock
-from accountable.config import database_path
+from accountable.auth import people
+from accountable.config import database_path, database_url
 from accountable.crm import sample as crm_sample
 from accountable.db import transaction
 from accountable.upgrade import upgrade
@@ -18,30 +21,33 @@ from accountable.upgrade import upgrade
 AREAS = [crm_sample]
 
 
-def delete_all() -> None:
-    with transaction() as conn:
-        for area in reversed(AREAS):
-            area.delete_all(conn)
+def _delete_every_row(conn) -> None:
+    for area in reversed(AREAS):
+        area.delete_all(conn)
+    people.delete_all(conn)
 
 
-def load_sample() -> None:
-    with transaction() as conn:
+def load_sample(url: str | None = None) -> None:
+    """Load the sample data into a database, the local file unless another URL is given."""
+    with transaction(url or database_url()) as conn:
         for area in AREAS:
             area.load_sample(conn, clock.today())
 
 
 def seed() -> None:
-    upgrade()
-    with transaction() as conn:
-        for area in reversed(AREAS):
-            area.delete_all(conn)
+    url = database_url()
+    upgrade(url)
+    with transaction(url) as conn:
+        _delete_every_row(conn)
         for area in AREAS:
             area.load_sample(conn, clock.today())
 
 
 def clear() -> None:
-    upgrade()
-    delete_all()
+    url = database_url()
+    upgrade(url)
+    with transaction(url) as conn:
+        _delete_every_row(conn)
 
 
 COMMANDS = {"seed": seed, "clear": clear}

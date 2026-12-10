@@ -5,6 +5,7 @@ import { Button } from '../../components/Button'
 import { PageHeader } from '../../components/PageHeader'
 import { formatDate, todayISO } from '../../lib/dates'
 import { usd } from '../../lib/money'
+import { AddedBy } from '../AddedBy'
 import { LateBadge, StageBadge } from '../badges'
 import { expectedRevenue } from '../board'
 import { DeleteRecord } from '../DeleteRecord'
@@ -16,8 +17,8 @@ import { Timeline } from '../Timeline'
 import {
   ContactLink,
   LoadError,
-  Loading,
   OrganizationLink,
+  RecordLoading,
   RecordNotFound,
   isNotFound,
 } from './common'
@@ -29,7 +30,7 @@ export function Deal() {
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  if (query.isPending) return <Loading />
+  if (query.isPending) return <RecordLoading table="Deals" to="/deals" />
   if (query.isError)
     return isNotFound(query.error) ? <RecordNotFound table="Deals" to="/deals" /> : <LoadError />
   const deal = query.data
@@ -45,6 +46,7 @@ export function Deal() {
         title={deal.name}
         subtitle={deal.organization_name ?? 'Deal'}
         back={{ to: '/deals', label: 'Deals' }}
+        meta={<AddedBy record={deal} />}
         actions={
           <>
             <Button icon={<Pencil size={15} />} onClick={() => setEditing(true)}>

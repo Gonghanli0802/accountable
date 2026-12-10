@@ -6,11 +6,11 @@ from sqlalchemy import Connection, func, select
 from sqlalchemy import update as sql_update
 
 from accountable import clock
-from accountable.crm.records import fetch, insert_row, merged
+from accountable.crm.records import fetch, insert_row, merged, named, with_who
 from accountable.crm.schemas import OrganizationIn
 from accountable.crm.stages import OPEN_STAGES
 from accountable.crm.tables import contacts, deals, organizations
-from accountable.errors import validate
+from accountable.errors import NotFound, validate
 
 FIELDS = ("name", "website", "industry", "notes")
 
@@ -47,8 +47,13 @@ def list_all(conn: Connection) -> list[dict[str, Any]]:
 
 
 def get(conn: Connection, organization_id: int) -> dict[str, Any]:
-    """One organization with its contacts and its deals."""
-    organization = fetch(conn, organizations, organization_id, what="Organization")
+    """One organization with its contacts and its deals, and who added and last changed it."""
+    row = conn.execute(
+        with_who(select(organizations), organizations).where(organizations.c.id == organization_id)
+    ).first()
+    if row is None:
+        raise NotFound("Organization not found")
+    organization = named(row)
     organization["contacts"] = [
         dict(row._mapping)
         for row in conn.execute(
@@ -81,19 +86,23 @@ def get(conn: Connection, organization_id: int) -> dict[str, Any]:
     return organization
 
 
-def create(conn: Connection, data: dict[str, Any]) -> dict[str, Any]:
+def create(conn: Connection, data: dict[str, Any], *, by: str) -> dict[str, Any]:
     values = validate(OrganizationIn, data).model_dump()
     now = clock.now()
-    new_id = insert_row(conn, organizations, **values, created_at=now, updated_at=now)
+    new_id = insert_row(
+        conn, organizations, **values, created_at=now, updated_at=now, created_by=by
+    )
     return get(conn, new_id)
 
 
-def update(conn: Connection, organization_id: int, changes: dict[str, Any]) -> dict[str, Any]:
+def update(
+    conn: Connection, organization_id: int, changes: dict[str, Any], *, by: str
+) -> dict[str, Any]:
     current = fetch(conn, organizations, organization_id, what="Organization")
     values = validate(OrganizationIn, merged(current, changes, FIELDS)).model_dump()
     conn.execute(
         sql_update(organizations)
         .where(organizations.c.id == organization_id)
-        .values(**values, updated_at=clock.now())
+        .values(**values, updated_at=clock.now(), updated_by=by)
     )
     return get(conn, organization_id)

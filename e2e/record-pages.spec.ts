@@ -1,4 +1,4 @@
-import { api, choose, expect, seed, test, uid } from './fixtures'
+import { api, apiAs, choose, expect, seed, test, todayISO, uid } from './fixtures'
 
 type Org = { id: number; name: string }
 type Contact = { id: number; name: string }
@@ -9,6 +9,48 @@ test.beforeAll(() => seed())
 async function idOf(path: string, name: string) {
   return (await api.get<{ id: number; name: string }[]>(path)).find((r) => r.name === name)!.id
 }
+
+test('a record shows who added it, and who last changed it once someone has', async ({ page }) => {
+  const name = `Sam's clinic ${uid()}`
+  const org = await apiAs('sam').post<Org>('/organizations', { name })
+  await page.goto(`/organizations/${org.id}`)
+  const header = page.locator('.page-header')
+  await expect(header).toContainText('Added by Sam Okoro')
+  await expect(header).not.toContainText('Last changed by')
+
+  await page.getByRole('button', { name: 'Edit' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Industry').fill('Cardiac rehab')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(header).toContainText('Added by Sam Okoro')
+  await expect(header).toContainText('Last changed by Nina Hart')
+})
+
+test('a sample record shows "Sample data"', async ({ page }) => {
+  const id = await idOf('/organizations', 'Harbor Heart & Lung Program')
+  await page.goto(`/organizations/${id}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Harbor Heart & Lung Program')
+  await expect(page.locator('.page-header')).toContainText('Sample data')
+  await expect(page.locator('.page-header')).not.toContainText('Added by')
+})
+
+test('each timeline entry shows who added it', async ({ page }) => {
+  const dealId = await idOf('/deals', 'Multi-site expansion')
+  const text = `Sam's note ${uid()}`
+  await apiAs('sam').post('/activities', {
+    type: 'note',
+    description: text,
+    deal_id: dealId,
+    occurred_at: `${todayISO()}T09:00:00`,
+  })
+  await page.goto(`/deals/${dealId}`)
+  const timeline = page.getByRole('region', { name: 'Timeline' })
+  await expect(timeline.getByRole('listitem').filter({ hasText: text })).toContainText('Sam Okoro')
+  await expect(timeline.getByRole('listitem').filter({ hasNotText: text }).first()).toContainText(
+    'Sample data',
+  )
+})
 
 test('an organization’s page links to its contacts and deals', async ({ page }) => {
   const id = await idOf('/organizations', 'Lakeside Cardiac Rehab')

@@ -4,6 +4,7 @@ import pytest
 
 from accountable.crm import deletes
 from accountable.db import transaction
+from conftest import BY
 
 
 def errors(response):
@@ -225,7 +226,7 @@ def test_records_left_unlinked_by_a_delete_can_be_read_but_not_saved_until_linke
 ):
     deal = client.post("/api/deals", json=deal_body(contact)).json()
     with transaction() as conn:
-        deletes.delete(conn, "contact", contact["id"])
+        deletes.delete(conn, "contact", contact["id"], by=BY)
     unlinked_deal = client.get(f"/api/deals/{deal['id']}")
     assert unlinked_deal.status_code == 200 and unlinked_deal.json()["contact_id"] is None
     assert errors(client.patch(f"/api/deals/{deal['id']}", json={"name": "Renamed"})) == {
@@ -241,7 +242,7 @@ def test_records_left_unlinked_by_a_delete_can_be_read_but_not_saved_until_linke
     )
 
     with transaction() as conn:
-        deletes.delete(conn, "organization", org["id"])
+        deletes.delete(conn, "organization", org["id"], by=BY)
     unlinked_contact = client.get(f"/api/contacts/{new_contact['id']}")
     assert (
         unlinked_contact.status_code == 200 and unlinked_contact.json()["organization_id"] is None

@@ -11,6 +11,20 @@ export function Loading() {
   )
 }
 
+/** A record page while it loads: already the header row, with its search box and your initials. */
+export function RecordLoading({ table, to }: { table: string; to: string }) {
+  return (
+    <PageHeader
+      title={
+        <span className="secondary" role="status">
+          Loading…
+        </span>
+      }
+      back={{ to, label: table }}
+    />
+  )
+}
+
 export function LoadError() {
   return (
     <div className="form-error" role="alert">

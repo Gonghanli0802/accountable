@@ -161,5 +161,8 @@ test('recent activity shows the newest entry first', async ({ page }) => {
   const first = page.getByTestId('recent-entry').first()
   await expect(first).toContainText(text)
   await expect(first).toContainText(/Just now|minute/)
+  // Who added each: Nina logged this one, and nobody added the sample data.
+  await expect(first).toContainText('Nina Hart')
+  await expect(page.getByTestId('recent-entry').nth(1)).toContainText('Sample data')
   await expect(page.getByTestId('recent-entry')).toHaveCount(10)
 })

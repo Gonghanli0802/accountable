@@ -30,6 +30,10 @@ const PAIRS: Record<string, string[]> = {
   '--toast-ink': ['--toast-bg'],
   '--on-green': ['--green'],
   '--rail-ink': ['--rail-bg'],
+  '--initials-ink': ['--initials-bg'],
+  '--chosen-ink': ['--chosen-bg'],
+  '--sign-in-ink': ['--sign-in-side'],
+  '--sign-in-caption': ['--sign-in-side'],
 }
 
 describe('color tokens', () => {
@@ -71,6 +75,24 @@ describe('color tokens', () => {
       }
     })
   }
+
+  it('gives the three colors for people, the theme choice and the sign-in screen their values', () => {
+    expect([token('--initials-bg', 'light'), token('--initials-ink', 'light')]).toEqual([
+      '#ddf0f7',
+      '#0b6383',
+    ])
+    expect([token('--initials-bg', 'dark'), token('--initials-ink', 'dark')]).toEqual([
+      '#132f3a',
+      '#4cb5da',
+    ])
+    expect([token('--chosen-bg', 'dark'), token('--chosen-ink', 'dark')]).toEqual([
+      '#10332a',
+      '#5fe5bf',
+    ])
+    expect(token('--chosen-track', 'dark')).toBe(token('--page', 'dark'))
+    expect(token('--sign-in-side', 'light')).toBe('#073b4c')
+    expect(token('--sign-in-side', 'dark')).toBe('#0a0e10')
+  })
 
   it('gives secondary text AA contrast on the dark page', () => {
     // Light mode's secondary text on the page is 4.4:1, as it was before dark mode.

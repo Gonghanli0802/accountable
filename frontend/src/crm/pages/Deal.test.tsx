@@ -7,6 +7,8 @@ import type { Deal as DealRecord } from '../types'
 import { Deal } from './Deal'
 
 const DEAL: DealRecord = {
+  added_by: null,
+  changed_by: null,
   id: 3,
   created_at: '2026-01-01T09:00:00',
   updated_at: '2026-01-01T09:00:00',
@@ -48,6 +50,44 @@ function detail(label: string) {
 }
 
 describe('Deal', () => {
+  it('shows who added it and who last changed it, as chips under the title', async () => {
+    mockDeal({
+      added_by: 'Sam Okoro',
+      changed_by: 'Nina Hart',
+      created_at: '2026-12-03T10:00:00',
+      updated_at: '2026-12-09T16:00:00',
+    })
+    renderDeal()
+
+    await screen.findByRole('heading', { name: 'Lakeside pilot' })
+    const banner = screen.getByRole('banner')
+    expect(banner).toHaveTextContent('Added by Sam Okoro · 3 Dec 2026')
+    expect(banner).toHaveTextContent('Last changed by Nina Hart · 9 Dec 2026')
+  })
+
+  it('shows "Sample data" for a record nobody added', async () => {
+    mockDeal({})
+    renderDeal()
+
+    await screen.findByRole('heading', { name: 'Lakeside pilot' })
+    expect(screen.getByRole('banner')).toHaveTextContent('Sample data')
+    expect(screen.getByRole('banner')).not.toHaveTextContent('Added by')
+  })
+
+  it('shows the header row, with the search box, while it loads', async () => {
+    mockDeal({})
+    renderWithProviders(<Deal />, {
+      ...{ route: '/deals/3', path: '/deals/:id' },
+      header: { search: <input aria-label="Search" /> },
+    })
+
+    const banner = screen.getByRole('banner')
+    expect(banner).toContainElement(screen.getByRole('status'))
+    expect(within(banner).getByRole('textbox', { name: 'Search' })).toBeInTheDocument()
+    expect(within(banner).getByRole('link', { name: '← Deals' })).toBeInTheDocument()
+    await screen.findByRole('heading', { name: 'Lakeside pilot' })
+  })
+
   it('shows its details, with links to its organization and main contact', async () => {
     mockDeal({})
     renderDeal()

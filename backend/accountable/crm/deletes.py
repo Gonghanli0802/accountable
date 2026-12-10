@@ -74,8 +74,11 @@ def preview(conn: Connection, kind: Kind, record_id: int) -> dict[str, Any]:
     return _counts(conn, kind, record_id)
 
 
-def delete(conn: Connection, kind: Kind, record_id: int) -> dict[str, Any]:
-    """Delete a record and apply its rule, in the caller's transaction. Returns what was done."""
+def delete(conn: Connection, kind: Kind, record_id: int, *, by: str) -> dict[str, Any]:
+    """Delete a record and apply its rule, in the caller's transaction. Returns what was done.
+
+    The records a delete leaves unlinked were changed by it, so `by` becomes their last changer.
+    """
     done = _counts(conn, kind, record_id)
     now = clock.now()
     if kind == "organization":
@@ -88,7 +91,7 @@ def delete(conn: Connection, kind: Kind, record_id: int) -> dict[str, Any]:
         conn.execute(
             sql_update(contacts)
             .where(contacts.c.organization_id == record_id)
-            .values(organization_id=None, updated_at=now)
+            .values(organization_id=None, updated_at=now, updated_by=by)
         )
         conn.execute(sql_delete(organizations).where(organizations.c.id == record_id))
         for stage in stages_touched:
@@ -107,7 +110,7 @@ def delete(conn: Connection, kind: Kind, record_id: int) -> dict[str, Any]:
         conn.execute(
             sql_update(deals)
             .where(deals.c.contact_id == record_id)
-            .values(contact_id=None, updated_at=now)
+            .values(contact_id=None, updated_at=now, updated_by=by)
         )
         conn.execute(sql_delete(contacts).where(contacts.c.id == record_id))
     elif kind == "deal":

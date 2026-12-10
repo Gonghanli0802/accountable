@@ -1,17 +1,27 @@
-import type { ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import { Link } from 'react-router'
+
+/** What every page's header row holds beside the page's own buttons: the search box and the account menu. */
+export type HeaderToolsValue = { search?: ReactNode; account?: ReactNode }
+
+/** Filled by the shell, so every page's header gets the same tools without asking for them. */
+export const HeaderTools = createContext<HeaderToolsValue>({})
 
 type Props = {
   title: ReactNode
   subtitle?: ReactNode
   back?: { to: string; label: string }
+  /** Under the subtitle, such as who added the record. */
+  meta?: ReactNode
   actions?: ReactNode
 }
 
-export function PageHeader({ title, subtitle, back, actions }: Props) {
+/** The header row: the title on the left; then on the right the search box, the page's buttons and your initials. */
+export function PageHeader({ title, subtitle, back, meta, actions }: Props) {
+  const { search, account } = useContext(HeaderTools)
   return (
     <header className="page-header">
-      <div>
+      <div className="page-heading">
         {back && (
           <Link to={back.to} className="back">
             ← {back.label}
@@ -19,8 +29,15 @@ export function PageHeader({ title, subtitle, back, actions }: Props) {
         )}
         <h1>{title}</h1>
         {subtitle && <div className="subtitle">{subtitle}</div>}
+        {meta && <div className="page-meta">{meta}</div>}
       </div>
-      {actions && <div className="actions">{actions}</div>}
+      {(search || actions || account) && (
+        <div className="header-tools">
+          {search}
+          {actions && <div className="actions">{actions}</div>}
+          {account}
+        </div>
+      )}
     </header>
   )
 }

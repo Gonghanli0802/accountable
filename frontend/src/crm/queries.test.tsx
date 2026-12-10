@@ -88,6 +88,8 @@ function holdRequests(fetchMock: FetchMock) {
 
 function deal(id: number, stage: StageKey, position: number, extra: Partial<Deal> = {}): Deal {
   return {
+    added_by: null,
+    changed_by: null,
     id,
     created_at: '2026-12-01T09:00:00',
     updated_at: '2026-12-01T09:00:00',

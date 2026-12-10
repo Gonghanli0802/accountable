@@ -14,10 +14,11 @@ from email_validator import EmailNotValidError, validate_email
 from pydantic import BaseModel, ConfigDict, field_validator
 from pydantic_core import PydanticCustomError
 
+from accountable import clock
 from accountable.crm import stages
 
 MAX_VALUE = 100_000_000
-MAX_ID = 2**63 - 1  # The largest id SQLite can store. A bigger one can't name a record.
+MAX_ID = 2**31 - 1  # The largest id a Postgres Integer holds. A bigger one can't name a record.
 CONTACT_STATUSES = ("lead", "qualified", "customer")
 ACTIVITY_TYPES = ("note", "call", "email")
 STAGE_CHANGE = "stage_change"
@@ -250,10 +251,8 @@ def _occurred_at(value: Any) -> Any:
 
 
 def _local(value: datetime) -> datetime:
-    """Times are kept in the computer's local time, without a zone."""
-    if value.tzinfo is not None:
-        value = value.astimezone().replace(tzinfo=None)
-    return value.replace(microsecond=0)
+    """Times are kept as the team's clock time, without a zone (decision 18)."""
+    return clock.to_team_time(value)
 
 
 def _follow_up(value: Any) -> Any:
@@ -397,6 +396,13 @@ class Stamped(Reply):
     updated_at: datetime
 
 
+class Who(Reply):
+    """Who added the record and who last changed it, as shown names, or None (decision 21)."""
+
+    added_by: str | None
+    changed_by: str | None
+
+
 class OrganizationOut(Stamped):
     name: str
     website: str | None
@@ -427,7 +433,7 @@ class LinkedDeal(Reply):
     close_date: date
 
 
-class OrganizationDetail(OrganizationOut):
+class OrganizationDetail(OrganizationOut, Who):
     contacts: list[OrganizationContact]
     deals: list[LinkedDeal]
 
@@ -447,11 +453,11 @@ class ContactDeal(LinkedDeal):
     organization_name: str | None
 
 
-class ContactDetail(ContactOut):
+class ContactDetail(ContactOut, Who):
     deals: list[ContactDeal]
 
 
-class DealOut(Stamped):
+class DealOut(Stamped, Who):
     organization_id: int | None
     contact_id: int | None
     name: str
@@ -467,7 +473,7 @@ class DealOut(Stamped):
     contact_organization_name: str | None
 
 
-class ActivityOut(Stamped):
+class ActivityOut(Stamped, Who):
     contact_id: int | None
     deal_id: int | None
     type: str

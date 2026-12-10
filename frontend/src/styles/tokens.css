@@ -63,6 +63,18 @@
   /* Charts */
   --chart-fill: var(--green); /* the soft fill under the revenue line */
 
+  /* People: initials circles (the initials button, the menu, "Added by" chips), 5.7:1 */
+  --initials-bg: var(--blue-tint);
+  --initials-ink: var(--blue-dark);
+  /* The chosen theme in the menu, on a track of the page color: the Customer badge's colors */
+  --chosen-bg: var(--green-tint);
+  --chosen-ink: var(--green-dark);
+  --chosen-track: var(--page);
+  /* The sign-in screen's left side, as the navigation rail */
+  --sign-in-side: var(--rail-bg);
+  --sign-in-ink: var(--white);
+  --sign-in-caption: var(--mist);
+
   /* Type */
   --font-sans: 'Instrument Sans', system-ui, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
@@ -139,6 +151,9 @@
 
   /* Charts */
   --chart-fill: var(--green-dark);
+
+  /* People: the links' light Cerulean on the dark Cerulean tint, 6.0:1 */
+  --initials-ink: var(--link);
 
   /* Soft black shadows */
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);

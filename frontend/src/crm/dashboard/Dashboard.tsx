@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../components/Button'
 import { PageHeader } from '../../components/PageHeader'
+import * as clock from '../../lib/clock'
 import { formatLongDate, greeting, todayISO } from '../../lib/dates'
 import { DealForm } from '../forms/DealForm'
 import { OrganizationForm } from '../forms/OrganizationForm'
@@ -20,7 +21,7 @@ export function Dashboard() {
   const dashboard = useDashboard()
   const [addingDeal, setAddingDeal] = useState(false)
   const [addingOrg, setAddingOrg] = useState(false)
-  const now = new Date()
+  const now = clock.now()
 
   const data = dashboard.data
   const isEmpty =

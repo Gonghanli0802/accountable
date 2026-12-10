@@ -13,7 +13,18 @@ from sqlalchemy import (
     Text,
 )
 
+from accountable.auth.people import people
 from accountable.db import metadata
+
+
+def who() -> list[Column]:
+    """Who added the record and who last changed it: empty for nobody, as with the sample data,
+    or for a record not changed since it was added."""
+    return [
+        Column("created_by", String(36), ForeignKey(people.c.id), index=True),
+        Column("updated_by", String(36), ForeignKey(people.c.id), index=True),
+    ]
+
 
 organizations = Table(
     "organizations",
@@ -25,6 +36,7 @@ organizations = Table(
     Column("notes", Text),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
+    *who(),
 )
 
 contacts = Table(
@@ -39,6 +51,7 @@ contacts = Table(
     Column("status", String(20), nullable=False),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
+    *who(),
 )
 
 deals = Table(
@@ -56,6 +69,7 @@ deals = Table(
     Column("lost_at_stage", String(40)),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
+    *who(),
     Index("ix_deals_stage_position", "stage", "position"),
 )
 
@@ -74,4 +88,5 @@ activities = Table(
     Column("to_stage", String(40)),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
+    *who(),
 )

@@ -1,0 +1,62 @@
+/* People: initials circles, and who added and last changed a record (docs/specs/design.md). */
+.initials {
+  --size: 38px;
+  width: var(--size);
+  height: var(--size);
+  flex: none;
+  border-radius: 50%;
+  background: var(--initials-bg);
+  color: var(--initials-ink);
+  display: inline-grid;
+  place-items: center;
+  font: 600 13px var(--font-sans);
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+.initials-lg {
+  --size: 40px;
+}
+.initials-sm {
+  --size: 22px;
+  font-size: 10px;
+}
+.initials-xs {
+  --size: 18px;
+  font-size: 9px;
+}
+
+/* "Added by" chips under a record page's title */
+.added-by {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.person-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  padding: 3px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+.person-chip:has(.initials) {
+  padding-left: 3px;
+}
+.person-chip b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Who added a timeline entry, at the end of its line */
+.added-by-short {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  vertical-align: middle;
+}

@@ -25,4 +25,37 @@ describe('PageHeader', () => {
     await user.click(getByRole('link', { name: '← Organizations' }))
     expect(await findByText('All orgs')).toBeInTheDocument()
   })
+
+  it('shows the meta line under the subtitle', () => {
+    const { getByText } = renderWithProviders(
+      <PageHeader title="Acme Care" subtitle="A clinic" meta={<span>Added by Nina Hart</span>} />,
+    )
+    const subtitle = getByText('A clinic')
+    expect(subtitle.nextElementSibling).toHaveTextContent('Added by Nina Hart')
+  })
+
+  it("puts the search box, the page's buttons and the initials on the right, in that order", () => {
+    const { getByRole } = renderWithProviders(
+      <PageHeader title="Deals" actions={<button type="button">Add deal</button>} />,
+      {
+        header: {
+          search: <input aria-label="Search" />,
+          account: <button type="button">NH</button>,
+        },
+      },
+    )
+    const tools = getByRole('banner').querySelector('.header-tools')
+    expect(
+      [...(tools?.querySelectorAll('input, button') ?? [])].map(
+        (el) => el.getAttribute('aria-label') ?? el.textContent,
+      ),
+    ).toEqual(['Search', 'Add deal', 'NH'])
+  })
+
+  it('has the tools even on a page without buttons', () => {
+    const { getByRole } = renderWithProviders(<PageHeader title="Not found" />, {
+      header: { search: <input aria-label="Search" /> },
+    })
+    expect(getByRole('textbox', { name: 'Search' })).toBeInTheDocument()
+  })
 })

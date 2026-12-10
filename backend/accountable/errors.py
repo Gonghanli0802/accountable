@@ -1,6 +1,6 @@
 """Errors every area shares, and the handlers that turn them into replies.
 
-Every 422 has the same shape: {"errors": {"field": "message"}}.
+Every 401 and 422 has the same shape: {"errors": {"field": "message"}}.
 """
 
 from collections.abc import Iterable, Mapping
@@ -10,6 +10,21 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ValidationError
+
+
+class NotSignedIn(Exception):
+    """401: no valid token, or (local mode's sign-in) a wrong email or password."""
+
+    def __init__(self, field: str = "sign_in", message: str = "Sign in to continue") -> None:
+        super().__init__(message)
+        self.errors = {field: message}
+
+
+class SignInUnavailable(Exception):
+    """503: Supabase's signing keys couldn't be fetched, so no token can be checked.
+
+    Not a 401, which would send everyone to the sign-in screen while their sessions are fine.
+    """
 
 
 class NotFound(Exception):
@@ -81,6 +96,16 @@ def validate[M: BaseModel](model: type[M], data: object) -> M:
 
 
 def install_handlers(app: FastAPI) -> None:
+    @app.exception_handler(NotSignedIn)
+    async def not_signed_in(_request: Request, error: NotSignedIn) -> JSONResponse:
+        return JSONResponse(
+            {"errors": error.errors}, status_code=401, headers={"WWW-Authenticate": "Bearer"}
+        )
+
+    @app.exception_handler(SignInUnavailable)
+    async def sign_in_unavailable(_request: Request, _error: SignInUnavailable) -> JSONResponse:
+        return JSONResponse({"detail": "Couldn't reach Supabase"}, status_code=503)
+
     @app.exception_handler(NotFound)
     async def not_found(_request: Request, error: NotFound) -> JSONResponse:
         return JSONResponse({"detail": error.message}, status_code=404)

@@ -8,8 +8,10 @@ import pytest
 from accountable import db
 from accountable.crm import deals as deal_records
 from accountable.crm import stages
+from conftest import BY
 
 TOO_BIG = 10**20  # More than SQLite can store in an id.
+JUST_TOO_BIG = 2**31  # One more than a Postgres Integer holds.
 
 
 @pytest.fixture
@@ -43,32 +45,33 @@ def records(client):
         "/api/deals/{n}/delete-preview",
     ],
 )
-@pytest.mark.parametrize("n", [TOO_BIG, 0, -1])
+@pytest.mark.parametrize("n", [TOO_BIG, JUST_TOO_BIG, 0, -1])
 def test_an_id_no_record_could_have_is_not_found(client, path, n):
     response = client.get(path.format(n=n))
     assert response.status_code == 404
 
 
-def test_too_big_ids_in_a_request_are_field_errors(client, records):
+@pytest.mark.parametrize("too_big", [TOO_BIG, JUST_TOO_BIG])
+def test_too_big_ids_in_a_request_are_field_errors(client, records, too_big):
     deal = {
         "name": "X",
         "contact_id": records["contact"]["id"],
         "value": 1,
         "close_date": "2027-01-01",
     }
-    response = client.post("/api/deals", json={**deal, "organization_id": TOO_BIG})
+    response = client.post("/api/deals", json={**deal, "organization_id": too_big})
     assert response.status_code == 422
     assert response.json()["errors"] == {"organization_id": "Choose an organization"}
 
     activity = {"type": "note", "description": "Hi", "occurred_at": "2026-12-01T10:00"}
-    assert client.post("/api/activities", json={**activity, "deal_id": TOO_BIG}).json()[
+    assert client.post("/api/activities", json={**activity, "deal_id": too_big}).json()[
         "errors"
     ] == {"deal_id": "Choose a deal"}
-    assert client.post("/api/activities", json={**activity, "contact_id": TOO_BIG}).json()[
+    assert client.post("/api/activities", json={**activity, "contact_id": too_big}).json()[
         "errors"
     ] == {"contact_id": "Choose a contact"}
 
-    response = client.get(f"/api/activities?deal_id={TOO_BIG}")
+    response = client.get(f"/api/activities?deal_id={too_big}")
     assert response.status_code == 422
     assert response.json()["errors"] == {"deal_id": "No record has this id"}
 
@@ -141,7 +144,7 @@ def test_moves_at_the_same_time_each_take_effect(engine, make, monkeypatch):
     def move(deal_id):
         try:
             with db.transaction() as conn:
-                deal_records.move(conn, deal_id, {"stage": "demo", "index": 0})
+                deal_records.move(conn, deal_id, {"stage": "demo", "index": 0}, by=BY)
         except Exception as error:  # noqa: BLE001
             errors.append(error)
 

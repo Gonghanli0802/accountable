@@ -9,6 +9,8 @@ import { ActivityForm } from './ActivityForm'
 import { OUT_OF_DATE } from './serverErrors'
 
 const call: Activity = {
+  added_by: null,
+  changed_by: null,
   id: 7,
   contact_id: 4,
   deal_id: 5,

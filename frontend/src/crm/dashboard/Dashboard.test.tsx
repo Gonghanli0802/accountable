@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { COULDNT_LOAD } from '../../lib/api'
 import { mockApi, reply } from '../../test/api'
+import { setTeamTimeZone } from '../../lib/clock'
 import { renderWithProviders } from '../../test/render'
 import type { Activity, Dashboard as DashboardData, FunnelCount, StageKey } from '../types'
 import { Dashboard } from './Dashboard'
@@ -28,6 +29,8 @@ function funnel(reached: number[]): FunnelCount[] {
 
 function activity(id: number, overrides: Partial<Activity> = {}): Activity {
   return {
+    added_by: null,
+    changed_by: null,
     id,
     created_at: '2026-12-01T09:00:00',
     updated_at: '2026-12-01T09:00:00',
@@ -125,6 +128,18 @@ describe('Dashboard', () => {
     renderWithProviders(<Dashboard />)
 
     expect(screen.getByRole('heading', { level: 1, name: greeting })).toBeInTheDocument()
+    expect(screen.getByText('Saturday, 5 December 2026')).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Figures' })).toBeInTheDocument()
+  })
+
+  it("greets and dates the day on the team's clock, not the computer's", async () => {
+    // 04:30 on Sunday in UTC is still Saturday evening in Toronto.
+    vi.setSystemTime(new Date('2026-12-06T04:30:00Z'))
+    setTeamTimeZone('America/Toronto')
+    mockApi({ 'GET /dashboard': FULL })
+    renderWithProviders(<Dashboard />)
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Good evening' })).toBeInTheDocument()
     expect(screen.getByText('Saturday, 5 December 2026')).toBeInTheDocument()
     expect(await screen.findByRole('region', { name: 'Figures' })).toBeInTheDocument()
   })

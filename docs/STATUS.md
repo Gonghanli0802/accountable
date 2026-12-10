@@ -20,6 +20,20 @@ Other commands:
 
 `seed` and `clear` work whether or not the app is running; refresh the page to see the change.
 
+**Signing in.** Accountable opens on its sign-in screen. With `npm run dev` it's in local mode: sign in as one of three made-up teammates, Nina Hart (`nina@example.com`), Sam Okoro (`sam@example.com`) or casey (`casey@example.com`), all with the password `sample-password`. The screen lists them. A local session lasts until you sign out.
+
+### The team's Accountable (Supabase mode)
+
+`npm start` runs Accountable on this computer against the team's Supabase project, at http://localhost:8000. It changes the team's real data, and the first start creates the tables and loads the sample data into Supabase, once (sample records the team deletes stay deleted).
+
+1. Copy `.env.example` to `.env` and fill in its three settings from Supabase's dashboard: `DATABASE_URL` (the Connect panel's session pooler connection string, with the database password in it), `SUPABASE_URL` (the project's address) and `SUPABASE_PUBLISHABLE_KEY` (the publishable key, under API Keys). `npm start` stops with a message naming any that are missing.
+2. Add people in Supabase's dashboard, under Authentication, Users: "Add user", with their email and a password, and confirm them. There's no sign-up page. A person's shown name is their display name, which Accountable reads from the token's `user_metadata.display_name`; with none, it's the part of their email before the @. Whether the dashboard's "Display name" lands in that claim hasn't been checked on a real token yet (plan, Risk 2).
+3. `npm start`. It builds the frontend first, so it takes a little longer to start than `npm run dev`.
+
+The team time zone is `America/Toronto` on Render (`render.yaml`). `npm start` uses the computer's own clock unless `ACCOUNTABLE_TIME_ZONE` is set in `.env`.
+
+On Render, `render.yaml` describes the web service: Render builds the frontend and runs the backend, which serves both the app and the API. Set the same three settings in Render's dashboard; they aren't in the file.
+
 **If a port is taken.** `npm run dev` stops with a clear message if port 8000 or 5173 is already in use, rather than starting somewhere unexpected. Usually it's an earlier Accountable that didn't stop. On Mac or Linux, `lsof -i :8000` shows what holds the port, and `kill <PID>` stops it. On Windows, `netstat -ano | findstr :8000` shows the PID, and `taskkill /PID <PID> /F` stops it.
 
 ## Progress
@@ -124,3 +138,13 @@ Other commands:
 
   New dependencies, each with its case in the plan: psycopg, PyJWT, tzdata, `@supabase/supabase-js` and `@radix-ui/react-popover`. Two choices go beyond the spec: `MAX_ID` drops to 2³¹ − 1 to fit Postgres, and the browser learns it's in Supabase mode from a config script that the backend adds to the page. No code changed. The user agreed the plan's choices: the five dependencies, `MAX_ID` at 2³¹ − 1, the config script in the page, and the new stylesheets.
   - Checked Supabase the same day, reading only: the project's signing-key list (`/auth/v1/.well-known/jwks.json`) has one EC key (ES256), so Risk 1 is settled. The one user in `auth.users` has no display name, and the only user metadata field is `email_verified`, so where the dashboard keeps a display name (Risk 2) is still open.
+- 2026-12-10: `multi-user` Phase 1 of `docs/changes/multi-user/plan.md`, sign-in and the database (Parts A, B, C, D and F). Not committed: the person commits.
+  - Backend: two modes. `accountable.main` is local mode (SQLite, three made-up teammates, tokens signed with a key kept beside the database). `accountable.web` is Supabase mode: Postgres through psycopg, Supabase's tokens checked with its public signing keys (ES256 or RS256), the built frontend served with the Supabase settings in the page, and a stop at start naming any missing setting. The team's time zone comes from `ACCOUNTABLE_TIME_ZONE`. The `people` table, and who added and last changed each record (migration `0002_people`), on every write and through the rules. Every route but local sign-in needs a token. `MAX_ID` is 2³¹ − 1. `npm start`, `render.yaml` and `.env.example` are new.
+  - Frontend: the sign-in screen in place of the app at the same address, the session (local storage in local mode, supabase-js only in Supabase mode, other tabs following), a refused session bringing the sign-in screen back and then the same page, the bearer token on every request, and one retry after renewing in Supabase mode. Also "now" on the team's clock, the header row's search and account slots (empty until phases 2 and 3), "Added by" and "Last changed by" chips on record pages, who added each timeline entry, and pages fetching again on focus.
+  - Tests: `npm run check` passed, and passed again with `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` set to addresses that don't exist: 265 pytest (96.8% coverage), 525 Vitest, 83 Playwright, the same each time. No test failed and then passed. The first full pytest run had slow setups (5.6s on the first test in `test_activities.py`, 4.2s on `test_api.py::test_editing`, with the machine's load around 5); a second run was under 1s each. The tests now copy a database upgraded once per session, and the slowest setup is about 0.4s.
+  - Changed from the plan: Nina's signed-in browser storage for the end-to-end tests is kept in the system's temp folder, not `e2e/.data/`. It holds her token, gitleaks flagged it there, and allowing it in `.gitleaks.toml` would weaken the rule. Unknown `/api` addresses answer 404 for every method in both modes, so Supabase mode's `POST /api/auth/sign-in` is a 404 as the spec says, not a 405. In Chrome the page header inside `<main>` isn't a "banner" landmark, so the end-to-end tests find it by its class.
+  - Screenshots for the person, beside mockup 2: `docs/changes/multi-user/screens/phase-1/sign-in-board.png` (sign-in, light and dark) and `deal-board.png` (a deal added by Nina Hart and changed by Sam Okoro, light and dark), with each screenshot on its own beside them, and `sample-deal-light.png` ("Sample data"). `screens/shoot.mjs` takes them again. The search box and the initials aren't there yet: they come in phases 2 and 3. The rail's theme toggle stays until phase 3.
+  - The person's verdict on the screenshots: "looks good" (10 Dec 2026).
+  - The person ran `npm start` against Supabase (10 Dec 2026): a wrong password was refused, signing in worked, and with two people signed in, a change made by one showed for the other. No one has a display name yet, so where Supabase puts it in the token is still open (plan, Risk 2). Until it's checked, people show by the part of their email before the @.
+  - Waiting for the person: the commit.
+  - Not checked yet, for the deploy: whether Render's health check sends a Host header the Host check accepts; whether `npm ci` on Render runs lefthook's `prepare` without trouble; and the Node version Render uses (plan, Risk 6).

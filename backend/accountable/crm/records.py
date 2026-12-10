@@ -2,8 +2,9 @@
 
 from typing import Any
 
-from sqlalchemy import Connection, Row, Table, insert, select
+from sqlalchemy import Connection, Row, Select, Table, insert, select
 
+from accountable.auth.people import people, shown_name
 from accountable.errors import NotFound
 
 
@@ -37,3 +38,30 @@ def merged(
     if not isinstance(changes, dict):
         changes = {}
     return {field: changes[field] if field in changes else current.get(field) for field in fields}
+
+
+def with_who(query: Select, table: Table) -> Select:
+    """The query, with who added each row and who last changed it, for `named` to turn into names."""
+    adder, changer = people.alias("adder"), people.alias("changer")
+    return (
+        query.add_columns(
+            adder.c.display_name.label("adder_display_name"),
+            adder.c.email.label("adder_email"),
+            changer.c.display_name.label("changer_display_name"),
+            changer.c.email.label("changer_email"),
+        )
+        .outerjoin(adder, adder.c.id == table.c.created_by)
+        .outerjoin(changer, changer.c.id == table.c.updated_by)
+    )
+
+
+def _shown(display_name: str | None, email: str | None) -> str | None:
+    return None if email is None else shown_name(display_name, email)
+
+
+def named(row: Row) -> dict[str, Any]:
+    """A row from a `with_who` query, with `added_by` and `changed_by` as shown names, or None."""
+    record = dict(row._mapping)
+    record["added_by"] = _shown(record.pop("adder_display_name"), record.pop("adder_email"))
+    record["changed_by"] = _shown(record.pop("changer_display_name"), record.pop("changer_email"))
+    return record

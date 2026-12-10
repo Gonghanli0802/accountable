@@ -1,4 +1,4 @@
-/** A small fetch wrapper for the backend's JSON API. */
+/** A small fetch wrapper for the backend's JSON API. Every request carries the session's token. */
 
 export const COULDNT_SAVE = "Couldn't save. Check that Accountable is running and try again."
 export const COULDNT_LOAD = "Couldn't load. Check that Accountable is running and try again."
@@ -20,22 +20,64 @@ export class ApiError extends Error {
   get isNotFound() {
     return this.status === 404
   }
+
+  /** The backend refused the session: the sign-in screen takes the page's place, so say nothing. */
+  get isSignedOut() {
+    return this.status === 401
+  }
+}
+
+export const SIGN_IN_AGAIN = 'Sign in to continue'
+
+/** What the API client needs from the session. */
+export type SessionLink = {
+  token(): Promise<string | null>
+  /** A renewed token after a refusal, or null when it can't be renewed. */
+  renew(): Promise<string | null>
+  sessionEnded(): void
+}
+
+let session: SessionLink | null = null
+
+export function connectSession(link: SessionLink | null) {
+  session = link
+}
+
+function send(method: string, path: string, body: unknown, token: string | null) {
+  const headers: Record<string, string> = {}
+  if (token) headers.Authorization = `Bearer ${token}`
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  return fetch(`/api${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+}
+
+/**
+ * Send a request with the session's token. A 401 means the backend did nothing, so it's safe to
+ * renew the token (Supabase mode) and send it once more. If that fails too, the session has ended.
+ */
+async function sendSignedIn(method: string, path: string, body: unknown): Promise<Response> {
+  let response = await send(method, path, body, (await session?.token()) ?? null)
+  if (response.status !== 401) return response
+  const renewed = await session?.renew()
+  if (renewed) response = await send(method, path, body, renewed)
+  if (response.status === 401) session?.sessionEnded()
+  return response
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const failed = method === 'GET' ? COULDNT_LOAD : COULDNT_SAVE
   let response: Response
   try {
-    response = await fetch(`/api${path}`, {
-      method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
+    response = await sendSignedIn(method, path, body)
   } catch {
     // The backend can't be reached.
     throw new ApiError(0, failed)
   }
   if (response.ok) return (await response.json()) as T
+  if (response.status === 401) throw new ApiError(401, SIGN_IN_AGAIN)
 
   const data = await response.json().catch(() => ({}))
   if (response.status === 422 && data && typeof data.errors === 'object') {
@@ -56,6 +98,7 @@ export const api = {
 
 /** The message to show for a failed load. */
 export function loadErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.isSignedOut) return SIGN_IN_AGAIN
   if (error instanceof ApiError && error.status === 404)
     return 'This record no longer exists. Refresh the page.'
   return COULDNT_LOAD
@@ -63,7 +106,7 @@ export function loadErrorMessage(error: unknown): string {
 
 /** The message to show for a failed save. */
 export function saveErrorMessage(error: unknown): string {
-  if (error instanceof ApiError && error.status === 409) return error.message
+  if (error instanceof ApiError && (error.status === 409 || error.isSignedOut)) return error.message
   if (error instanceof ApiError && error.status === 404)
     return 'This record no longer exists. Refresh the page.'
   return COULDNT_SAVE

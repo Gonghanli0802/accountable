@@ -9,7 +9,7 @@ from sqlalchemy.orm import aliased
 from accountable import clock
 from accountable.crm import contacts as contact_records
 from accountable.crm import stages
-from accountable.crm.records import exists, fetch, insert_row, merged
+from accountable.crm.records import exists, fetch, insert_row, merged, named, with_who
 from accountable.crm.schemas import STAGE_CHANGE, DealIn, MoveIn
 from accountable.crm.stages import LOST, WON
 from accountable.crm.tables import activities, contacts, deals, organizations
@@ -22,7 +22,7 @@ FURTHEST_OPEN_STAGE = stages.OPEN_STAGES[-1]
 
 def _query():
     contact_org = aliased(organizations)
-    return (
+    query = (
         select(
             deals,
             organizations.c.name.label("organization_name"),
@@ -34,12 +34,13 @@ def _query():
         .outerjoin(contacts, contacts.c.id == deals.c.contact_id)
         .outerjoin(contact_org, contact_org.c.id == contacts.c.organization_id)
     )
+    return with_who(query, deals)
 
 
 def list_all(conn: Connection) -> list[dict[str, Any]]:
     """Every deal, with its organization's and main contact's names."""
     query = _query().order_by(deals.c.close_date, deals.c.id)
-    return [dict(row._mapping) for row in conn.execute(query)]
+    return [named(row) for row in conn.execute(query)]
 
 
 def get(conn: Connection, deal_id: int) -> dict[str, Any]:
@@ -47,7 +48,7 @@ def get(conn: Connection, deal_id: int) -> dict[str, Any]:
     row = conn.execute(_query().where(deals.c.id == deal_id)).first()
     if row is None:
         raise NotFound("Deal not found")
-    return dict(row._mapping)
+    return named(row)
 
 
 # ---------- positions ----------
@@ -83,10 +84,11 @@ def change_stage(
     deal_id: int,
     new_stage: str,
     *,
+    by: str,
     probability: int | None = None,
     close_date: Any = None,
 ) -> None:
-    """Apply the six stage rules, in one transaction with the caller.
+    """Apply the six stage rules, in one transaction with the caller. `by` moved the deal.
 
     A probability or close date given here (from the deal form) is used in place of the rules' value.
     Positions are left to the caller.
@@ -95,7 +97,7 @@ def change_stage(
     old_stage = deal["stage"]
     if new_stage == old_stage:
         return
-    values: dict[str, Any] = {"stage": new_stage, "updated_at": clock.now()}
+    values: dict[str, Any] = {"stage": new_stage, "updated_at": clock.now(), "updated_by": by}
 
     # 1. The new stage's usual probability, replacing one set by hand.
     values["probability"] = (
@@ -116,6 +118,7 @@ def change_stage(
             to_stage=new_stage,
             created_at=clock.now(),
             updated_at=clock.now(),
+            created_by=by,
         )
     )
 
@@ -127,7 +130,7 @@ def change_stage(
 
     # 4. Won makes the main contact a customer.
     if new_stage == WON and deal["contact_id"] is not None:
-        contact_records.make_customer(conn, deal["contact_id"])
+        contact_records.make_customer(conn, deal["contact_id"], by=by)
 
     # 5. Lost records the stage it was lost at (the furthest open stage, if it was Won).
     # 6. Any move away from Lost clears it.
@@ -139,13 +142,16 @@ def change_stage(
     conn.execute(sql_update(deals).where(deals.c.id == deal_id).values(**values))
 
 
-def move(conn: Connection, deal_id: int, data: dict[str, Any]) -> dict[str, Any]:
-    """Move a deal to a place in a column. Another column follows the stage rules, with the rules' values."""
+def move(conn: Connection, deal_id: int, data: dict[str, Any], *, by: str) -> dict[str, Any]:
+    """Move a deal to a place in a column. Another column follows the stage rules, with the rules' values.
+
+    A change of place within a column on its own isn't a change: it leaves who changed it, and when, alone.
+    """
     target = validate(MoveIn, data)
     deal = fetch(conn, deals, deal_id, what="Deal")
     if target.stage != deal["stage"]:
         renumber(conn, column_ids(conn, deal["stage"], leave_out=deal_id))
-        change_stage(conn, deal_id, target.stage)
+        change_stage(conn, deal_id, target.stage, by=by)
     _put_at(conn, deal_id, target.stage, target.index)
     return get(conn, deal_id)
 
@@ -166,7 +172,7 @@ def _check_links(conn: Connection, values: dict[str, Any], *, check_match: bool)
         raise FieldErrors({"contact_id": "Choose a contact from this organization"})
 
 
-def create(conn: Connection, data: dict[str, Any]) -> dict[str, Any]:
+def create(conn: Connection, data: dict[str, Any], *, by: str) -> dict[str, Any]:
     """Add a deal at the top of its column. Won or Lost follow rules 3 and 4; nothing is logged."""
     data = dict(data) if isinstance(data, dict) else {}
     if data.get("stage") in CLOSED and not data.get("close_date"):
@@ -177,15 +183,22 @@ def create(conn: Connection, data: dict[str, Any]) -> dict[str, Any]:
         values["probability"] = stages.usual_probability(values["stage"])
     now = clock.now()
     deal_id = insert_row(
-        conn, deals, **values, position=0, lost_at_stage=None, created_at=now, updated_at=now
+        conn,
+        deals,
+        **values,
+        position=0,
+        lost_at_stage=None,
+        created_at=now,
+        updated_at=now,
+        created_by=by,
     )
     _put_at(conn, deal_id, values["stage"], 0)
     if values["stage"] == WON:
-        contact_records.make_customer(conn, values["contact_id"])
+        contact_records.make_customer(conn, values["contact_id"], by=by)
     return get(conn, deal_id)
 
 
-def update(conn: Connection, deal_id: int, changes: dict[str, Any]) -> dict[str, Any]:
+def update(conn: Connection, deal_id: int, changes: dict[str, Any], *, by: str) -> dict[str, Any]:
     """Edit a deal. A stage change follows the stage rules, using the request's probability and
     close date when it has them, and goes to the top of its new column."""
     changes = changes if isinstance(changes, dict) else {}
@@ -211,7 +224,9 @@ def update(conn: Connection, deal_id: int, changes: dict[str, Any]) -> dict[str,
 
     new_stage = values.pop("stage")
     conn.execute(
-        sql_update(deals).where(deals.c.id == deal_id).values(**values, updated_at=clock.now())
+        sql_update(deals)
+        .where(deals.c.id == deal_id)
+        .values(**values, updated_at=clock.now(), updated_by=by)
     )
     if new_stage != current["stage"]:
         renumber(conn, column_ids(conn, current["stage"], leave_out=deal_id))
@@ -219,6 +234,7 @@ def update(conn: Connection, deal_id: int, changes: dict[str, Any]) -> dict[str,
             conn,
             deal_id,
             new_stage,
+            by=by,
             probability=values["probability"],
             close_date=values["close_date"],
         )

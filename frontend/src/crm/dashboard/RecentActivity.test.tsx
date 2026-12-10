@@ -1,11 +1,14 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setTeamTimeZone } from '../../lib/clock'
 import { renderWithProviders } from '../../test/render'
 import type { Activity } from '../types'
 import { RecentActivity } from './RecentActivity'
 
 function activity(id: number, overrides: Partial<Activity> = {}): Activity {
   return {
+    added_by: null,
+    changed_by: null,
     id,
     created_at: '2026-12-01T09:00:00',
     updated_at: '2026-12-01T09:00:00',
@@ -94,6 +97,28 @@ describe('RecentActivity', () => {
     )
     expect(within(onNeither).queryByRole('link')).not.toBeInTheDocument()
     expect(onNeither).not.toHaveTextContent('·')
+  })
+
+  it('ends each line with who added it, or "Sample data"', () => {
+    const activities = [
+      activity(1, { added_by: 'Sam Okoro', occurred_at: '2026-12-05T12:00:00' }),
+      activity(2, { occurred_at: '2026-12-05T11:00:00' }),
+    ]
+    renderWithProviders(<RecentActivity activities={activities} />)
+
+    const [bySam, sample] = screen.getAllByRole('listitem')
+    expect(bySam).toHaveTextContent(/2 hours agoSOSam Okoro$/)
+    expect(sample).toHaveTextContent(/3 hours agoSample data$/)
+  })
+
+  it("says how long ago on the team's clock", () => {
+    // 14:00 on the computer's clock; the team is in Tokyo, where it's later, so the entry is older.
+    vi.setSystemTime(new Date('2026-12-05T03:00:00Z'))
+    setTeamTimeZone('Asia/Tokyo')
+    renderWithProviders(
+      <RecentActivity activities={[activity(1, { occurred_at: '2026-12-05T10:00:00' })]} />,
+    )
+    expect(screen.getByRole('listitem')).toHaveTextContent('2 hours ago')
   })
 
   it('says "No activity yet" when there is none', () => {

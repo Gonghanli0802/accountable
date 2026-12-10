@@ -1,4 +1,16 @@
-import { api, choose, clear, expect, MODES, seed, startIn, test, todayISO } from './fixtures'
+import {
+  api,
+  choose,
+  clear,
+  expect,
+  MODES,
+  seed,
+  signedOut,
+  signInScreen,
+  startIn,
+  test,
+  todayISO,
+} from './fixtures'
 
 test.beforeAll(() => clear())
 test.afterAll(() => seed())
@@ -50,6 +62,23 @@ for (const mode of MODES) {
     await expect(page.getByTestId('expected-revenue')).toHaveText('$0 USD')
   })
 }
+
+test.describe('signed out', () => {
+  test.use({ storageState: signedOut })
+
+  for (const mode of MODES) {
+    test(`the sign-in screen loads after clear, in ${mode} mode`, async ({ page }) => {
+      await startIn(page, mode)
+      await page.goto('/')
+      await expect(page.locator('html')).toHaveAttribute('data-theme', mode)
+      await expect(signInScreen(page)).toBeVisible()
+      await expect(
+        page.getByText('Every customer, deal and follow-up, in one place.'),
+      ).toBeVisible()
+      await expect(page.getByLabel('Email')).toBeFocused()
+    })
+  }
+})
 
 test('an organization, a contact, a deal and an activity can be added from empty, and the dashboard shows them', async ({
   page,

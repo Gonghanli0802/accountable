@@ -4,7 +4,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from accountable import cli, db
+from accountable.app import create_app, local_mode
+from accountable.auth.people import people, save_person
 from accountable.crm.tables import activities, contacts, deals, organizations
+from conftest import NINA
 
 TABLES = (organizations, contacts, deals, activities)
 
@@ -14,11 +17,15 @@ def counts():
         return [conn.scalar(select(func.count()).select_from(t)) for t in TABLES]
 
 
-def start_app():
-    from accountable.main import app
+def people_count() -> int:
+    with db.transaction() as conn:
+        return conn.scalar(select(func.count()).select_from(people)) or 0
 
-    with TestClient(app, base_url="http://localhost") as client:
-        assert client.get("/api/stages").status_code == 200
+
+def start_app():
+    """Start local mode's app and stop it again, as `npm run dev` would. No request is needed."""
+    with TestClient(create_app(local_mode()), base_url="http://localhost"):
+        pass
 
 
 def test_a_new_database_file_is_created_with_the_sample_data_when_the_app_starts(db_path):
@@ -51,6 +58,30 @@ def test_seed_then_clear_then_start_leaves_the_database_empty(db_path):
     cli.main(["clear"])
     start_app()
     assert counts() == [0, 0, 0, 0]
+
+
+def test_seed_and_clear_empty_people_too(db_path):
+    cli.seed()
+    with db.transaction() as conn:
+        save_person(conn, NINA)
+    assert people_count() == 1
+    cli.clear()
+    assert people_count() == 0
+    with db.transaction() as conn:
+        save_person(conn, NINA)
+    cli.seed()
+    assert people_count() == 0
+
+
+def test_seed_and_clear_only_change_the_local_file_whatever_database_url_says(
+    db_path, tmp_path, monkeypatch
+):
+    elsewhere = tmp_path / "team.db"
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{elsewhere}")
+    cli.main(["seed"])
+    cli.main(["clear"])
+    assert db_path.exists()
+    assert not elsewhere.exists()
 
 
 def test_data_written_through_one_engine_is_there_through_a_new_one(db_path):

@@ -3,9 +3,10 @@
  * local dates. `new Date("2026-12-03")` would read them as UTC, the day before for anyone west of Greenwich.
  */
 import { addDays, differenceInMinutes, format, isValid, parseISO, startOfDay } from 'date-fns'
+import * as clock from './clock'
 
-/** Today's date from the computer's local clock. */
-export function todayISO(now: Date = new Date()): string {
+/** Today's date on the team's clock. */
+export function todayISO(now: Date = clock.now()): string {
   return format(now, 'yyyy-MM-dd')
 }
 
@@ -31,7 +32,7 @@ export function formatDateTime(iso: string): string {
 }
 
 /** "Thursday, 3 December 2026", under the dashboard's greeting. */
-export function formatLongDate(now: Date = new Date()): string {
+export function formatLongDate(now: Date = clock.now()): string {
   return format(now, 'EEEE, d MMMM yyyy')
 }
 
@@ -41,7 +42,7 @@ export function isBefore(a: string, b: string): boolean {
 }
 
 /** "2 hours ago" for the last day, then "Yesterday", then the date. */
-export function whenLabel(iso: string, now: Date = new Date()): string {
+export function whenLabel(iso: string, now: Date = clock.now()): string {
   const then = parseISO(iso)
   const minutes = differenceInMinutes(now, then)
   if (minutes < 0) return formatDate(iso.slice(0, 10))
@@ -63,7 +64,7 @@ export function greeting(hour: number): string {
 }
 
 /** The value for an `<input type="datetime-local">`: "2026-12-03T14:30". */
-export function toDateTimeInput(date: Date = new Date()): string {
+export function toDateTimeInput(date: Date = clock.now()): string {
   return format(date, "yyyy-MM-dd'T'HH:mm")
 }
 

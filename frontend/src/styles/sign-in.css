@@ -1,0 +1,97 @@
+/* The sign-in screen: no rail and no page header, split in two (docs/specs/design.md, Layout). */
+.sign-in {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 44% 1fr;
+  background: var(--page);
+}
+.sign-in-side {
+  background: var(--sign-in-side);
+  color: var(--sign-in-ink);
+  padding: 40px 52px;
+  display: flex;
+  flex-direction: column;
+}
+.sign-in-word {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.sign-in-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--green);
+  color: var(--on-green);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 19px;
+}
+.sign-in-line {
+  margin: auto 0;
+  max-width: 460px;
+  font: italic 400 42px / 1.15 var(--font-serif);
+}
+.sign-in-foot {
+  font-size: var(--text-small);
+  color: var(--sign-in-caption);
+}
+.sign-in-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 40px 24px;
+}
+.sign-in-panel {
+  width: 380px;
+  max-width: 100%;
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow);
+  padding: 30px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sign-in-panel h1 {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.sign-in-panel .field,
+.sign-in-panel .form-error {
+  margin: 0;
+}
+.sign-in-panel .btn {
+  width: 100%;
+  height: 40px;
+}
+.sign-in-help {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.sign-in-local {
+  width: 380px;
+  max-width: 100%;
+  padding: 0 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.sign-in-local b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.sign-in-local code {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+}
+
+/* The rare case where the signed-in person can't be fetched. */
+.page-error {
+  margin: 28px;
+}

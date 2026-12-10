@@ -17,6 +17,9 @@ export type ActivityType = 'note' | 'call' | 'email' | 'stage_change'
 
 type Stamps = { id: number; created_at: string; updated_at: string }
 
+/** Who added a record and who last changed it, as shown names, or null (nobody, or not changed yet). */
+export type Who = { added_by: string | null; changed_by: string | null }
+
 export type Organization = Stamps & {
   name: string
   website: string | null
@@ -30,23 +33,24 @@ export type OrganizationListItem = Organization & {
   open_pipeline: number
 }
 
-export type OrganizationDetail = Organization & {
-  contacts: {
-    id: number
-    name: string
-    job_title: string | null
-    status: ContactStatus
-    email: string
-  }[]
-  deals: {
-    id: number
-    name: string
-    stage: StageKey
-    value: number
-    probability: number
-    close_date: string
-  }[]
-}
+export type OrganizationDetail = Organization &
+  Who & {
+    contacts: {
+      id: number
+      name: string
+      job_title: string | null
+      status: ContactStatus
+      email: string
+    }[]
+    deals: {
+      id: number
+      name: string
+      stage: StageKey
+      value: number
+      probability: number
+      close_date: string
+    }[]
+  }
 
 export type Contact = Stamps & {
   organization_id: number | null
@@ -58,48 +62,51 @@ export type Contact = Stamps & {
   status: ContactStatus
 }
 
-export type ContactDetail = Contact & {
-  deals: {
-    id: number
+export type ContactDetail = Contact &
+  Who & {
+    deals: {
+      id: number
+      name: string
+      stage: StageKey
+      value: number
+      probability: number
+      close_date: string
+      organization_id: number | null
+      organization_name: string | null
+    }[]
+  }
+
+export type Deal = Stamps &
+  Who & {
+    organization_id: number | null
+    contact_id: number | null
     name: string
     stage: StageKey
     value: number
     probability: number
     close_date: string
-    organization_id: number | null
+    position: number
+    lost_at_stage: StageKey | null
     organization_name: string | null
-  }[]
-}
+    contact_name: string | null
+    contact_organization_id: number | null
+    contact_organization_name: string | null
+  }
 
-export type Deal = Stamps & {
-  organization_id: number | null
-  contact_id: number | null
-  name: string
-  stage: StageKey
-  value: number
-  probability: number
-  close_date: string
-  position: number
-  lost_at_stage: StageKey | null
-  organization_name: string | null
-  contact_name: string | null
-  contact_organization_id: number | null
-  contact_organization_name: string | null
-}
-
-export type Activity = Stamps & {
-  contact_id: number | null
-  deal_id: number | null
-  type: ActivityType
-  description: string
-  occurred_at: string
-  follow_up_date: string | null
-  done: boolean
-  from_stage: StageKey | null
-  to_stage: StageKey | null
-  contact_name: string | null
-  deal_name: string | null
-}
+export type Activity = Stamps &
+  Who & {
+    contact_id: number | null
+    deal_id: number | null
+    type: ActivityType
+    description: string
+    occurred_at: string
+    follow_up_date: string | null
+    done: boolean
+    from_stage: StageKey | null
+    to_stage: StageKey | null
+    contact_name: string | null
+    deal_name: string | null
+  }
 
 export type FunnelCount = {
   stage: StageKey

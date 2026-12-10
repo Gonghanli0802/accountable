@@ -1,0 +1,121 @@
+"""The FastAPI app, for either mode (decision 17). The module that's started decides the mode:
+`accountable.main` is local mode and `accountable.web` is Supabase mode, never a setting."""
+
+import os
+from collections.abc import Callable, Mapping
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from fastapi import FastAPI
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from accountable import clock, db
+from accountable.auth import install_sign_in
+from accountable.auth.tokens import LocalTokens, SupabaseTokens, Tokens
+from accountable.cli import load_sample
+from accountable.config import SupabaseSettings, database_path, database_url, local_key_path
+from accountable.crm.routes import router as crm_router
+from accountable.errors import NotFound, install_handlers
+from accountable.frontend import DIST_DIR, install_frontend
+from accountable.upgrade import has_accountable_tables, upgrade
+
+# Refusing other Host headers stops a web page from reaching the API through DNS rebinding
+# (a site name that's made to point at 127.0.0.1).
+LOCAL_HOSTS = ["localhost", "127.0.0.1"]
+
+
+@dataclass(frozen=True)
+class Mode:
+    database_url: str
+    tokens: Tokens
+    allowed_hosts: list[str]
+    # Asked before the migrations run: is this a database Accountable has never started against?
+    is_new_database: Callable[[], bool]
+    # Supabase mode serves the built page, carrying these settings for the browser.
+    page_config: dict[str, str] | None = None
+    frontend_dir: Path = field(default=DIST_DIR)
+
+
+def local_mode() -> Mode:
+    """The local SQLite file and the made-up teammates. The Supabase settings are never read."""
+    path = database_path()
+    return Mode(
+        database_url=database_url(),
+        tokens=LocalTokens(local_key_path()),
+        allowed_hosts=LOCAL_HOSTS,
+        is_new_database=lambda: not path.exists(),
+    )
+
+
+def supabase_mode(
+    settings: SupabaseSettings,
+    environ: Mapping[str, str] | None = None,
+    frontend_dir: Path = DIST_DIR,
+) -> Mode:
+    """Postgres and Auth on Supabase. On Render it also answers to its own address."""
+    environ = os.environ if environ is None else environ
+    render_host = environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+    return Mode(
+        database_url=settings.database_url,
+        tokens=SupabaseTokens(settings.supabase_url),
+        allowed_hosts=LOCAL_HOSTS + ([render_host] if render_host else []),
+        is_new_database=lambda: not has_accountable_tables(settings.database_url),
+        page_config={
+            "supabaseUrl": settings.supabase_url,
+            "supabasePublishableKey": settings.publishable_key,
+        },
+        frontend_dir=frontend_dir,
+    )
+
+
+def prepare_database(mode: Mode) -> None:
+    """A new database is upgraded and filled with the sample data. One used before is only
+    upgraded, so a database emptied by `npm run clear`, or sample records the team deleted, stay gone."""
+    is_new = mode.is_new_database()
+    upgrade(mode.database_url)
+    if is_new:
+        load_sample(mode.database_url)
+
+
+def create_app(mode: Mode) -> FastAPI:
+    clock.team_zone()  # An unknown time zone stops at start, not on the first request.
+    serves_page = mode.page_config is not None
+    if serves_page and not (mode.frontend_dir / "index.html").exists():
+        raise SystemExit("Build the frontend first (npm start does): frontend/dist is missing.")
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        db.use_database(mode.database_url)
+        prepare_database(mode)
+        yield
+        db.use_database(None)
+
+    # In Supabase mode every address outside /api is the app's page, so FastAPI's own docs are off.
+    app = FastAPI(
+        title="Accountable",
+        lifespan=lifespan,
+        docs_url=None if serves_page else "/docs",
+        redoc_url=None if serves_page else "/redoc",
+        openapi_url=None if serves_page else "/openapi.json",
+    )
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=mode.allowed_hosts)
+    install_handlers(app)
+    install_sign_in(app, mode.tokens)
+    app.include_router(crm_router, prefix="/api")
+    install_unknown_api_routes(app)
+    if mode.page_config is not None:  # Supabase mode
+        install_frontend(app, mode.page_config, mode.frontend_dir)
+    return app
+
+
+def install_unknown_api_routes(app: FastAPI) -> None:
+    """Any other /api address, with any method, is a JSON 404 (so Supabase mode has no sign-in route)."""
+
+    @app.api_route(
+        "/api/{path:path}",
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        include_in_schema=False,
+    )
+    def unknown_api_route(path: str) -> None:
+        raise NotFound()

@@ -3,6 +3,7 @@
 import pytest
 
 from accountable.crm import deals
+from conftest import BY
 
 
 def column(conn, stage):
@@ -49,7 +50,7 @@ def test_a_new_deal_goes_to_the_top(conn, board):
     ids=["top", "middle", "bottom", "past the end"],
 )
 def test_moving_to_another_column(conn, board, index, expected):
-    moved = deals.move(conn, board["B"], {"stage": "pilot_results", "index": index})
+    moved = deals.move(conn, board["B"], {"stage": "pilot_results", "index": index}, by=BY)
     assert names(conn, "pilot_results") == expected
     assert names(conn, "demo") == ["A", "C"]
     assert moved["position"] == expected.index("B")
@@ -68,18 +69,18 @@ def test_moving_to_another_column(conn, board, index, expected):
     ids=["bottom to top", "top to middle", "top to bottom", "middle to top", "past the end"],
 )
 def test_moving_within_the_same_column(conn, board, name, index, expected):
-    deals.move(conn, board[name], {"stage": "demo", "index": index})
+    deals.move(conn, board[name], {"stage": "demo", "index": index}, by=BY)
     assert names(conn, "demo") == expected
     assert_tidy(conn, "demo")
 
 
 def test_moving_into_an_empty_column(conn, board):
-    moved = deals.move(conn, board["A"], {"stage": "won", "index": 3})
+    moved = deals.move(conn, board["A"], {"stage": "won", "index": 3}, by=BY)
     assert names(conn, "won") == ["A"]
     assert moved["position"] == 0
     assert_tidy(conn, "demo", "won")
 
 
 def test_a_negative_index_means_the_top(conn, board):
-    deals.move(conn, board["C"], {"stage": "demo", "index": -2})
+    deals.move(conn, board["C"], {"stage": "demo", "index": -2}, by=BY)
     assert names(conn, "demo") == ["C", "A", "B"]

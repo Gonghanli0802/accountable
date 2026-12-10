@@ -5,12 +5,13 @@ import { Button } from '../../components/Button'
 import { PageHeader } from '../../components/PageHeader'
 import { formatDate } from '../../lib/dates'
 import { usd } from '../../lib/money'
+import { AddedBy } from '../AddedBy'
 import { StageBadge, StatusBadge } from '../badges'
 import { DeleteRecord } from '../DeleteRecord'
 import { ContactForm } from '../forms/ContactForm'
 import { useContact } from '../queries'
 import { Timeline } from '../Timeline'
-import { LoadError, Loading, OrganizationLink, RecordNotFound, isNotFound } from './common'
+import { LoadError, OrganizationLink, RecordLoading, RecordNotFound, isNotFound } from './common'
 
 export function Contact() {
   const id = Number(useParams().id)
@@ -19,7 +20,7 @@ export function Contact() {
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  if (contact.isPending) return <Loading />
+  if (contact.isPending) return <RecordLoading table="Contacts" to="/contacts" />
   if (contact.isError)
     return isNotFound(contact.error) ? (
       <RecordNotFound table="Contacts" to="/contacts" />
@@ -36,6 +37,7 @@ export function Contact() {
           [person.job_title, person.organization_name].filter(Boolean).join(' at ') || 'Contact'
         }
         back={{ to: '/contacts', label: 'Contacts' }}
+        meta={<AddedBy record={person} />}
         actions={
           <>
             <Button icon={<Pencil size={15} />} onClick={() => setEditing(true)}>

@@ -8,8 +8,9 @@ from sqlalchemy import Connection, select
 from accountable import clock
 from accountable.crm import activities as activity_records
 from accountable.crm import stages
+from accountable.crm.records import named
 from accountable.crm.stages import LOST, OPEN_STAGES, WON
-from accountable.crm.tables import activities, contacts, deals
+from accountable.crm.tables import activities, deals
 
 FOLLOW_UP_DAYS = 7
 RECENT_COUNT = 10
@@ -125,10 +126,8 @@ def funnel(conn: Connection, all_deals: list[dict[str, Any]] | None = None) -> l
 
 def follow_ups(conn: Connection, today: date) -> dict[str, list[dict[str, Any]]]:
     """Follow-ups not done that are overdue, due today, or due in the next 7 days, soonest first."""
-    query = (
-        select(activities, contacts.c.name.label("contact_name"), deals.c.name.label("deal_name"))
-        .outerjoin(contacts, contacts.c.id == activities.c.contact_id)
-        .outerjoin(deals, deals.c.id == activities.c.deal_id)
+    pending = (
+        activity_records.query()
         .where(
             activities.c.follow_up_date.is_not(None),
             activities.c.done.is_(False),
@@ -137,8 +136,8 @@ def follow_ups(conn: Connection, today: date) -> dict[str, list[dict[str, Any]]]
         .order_by(activities.c.follow_up_date, activities.c.occurred_at, activities.c.id)
     )
     groups: dict[str, list[dict[str, Any]]] = {"overdue": [], "today": [], "coming_up": []}
-    for row in conn.execute(query):
-        item = dict(row._mapping)
+    for row in conn.execute(pending):
+        item = named(row)
         due = item["follow_up_date"]
         groups["overdue" if due < today else "today" if due == today else "coming_up"].append(item)
     return groups

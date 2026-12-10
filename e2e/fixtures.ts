@@ -1,11 +1,29 @@
 import { execFileSync } from 'node:child_process'
+import os from 'node:os'
 import path from 'node:path'
 import { test as base, expect, type Locator, type Page } from '@playwright/test'
 
 export type { Page }
 
 export const API_PORT = 8001
+export const API_URL = `http://127.0.0.1:${API_PORT}/api`
 export const DB_PATH = path.resolve(__dirname, '.data/e2e.db')
+/**
+ * The browser's storage once Nina Hart has signed in, saved by sign-in.setup.ts. It holds her
+ * token, so it's kept outside the repo, where gitleaks (rightly) doesn't look.
+ */
+export const NINA_STATE = path.join(os.tmpdir(), 'accountable-e2e', 'nina.json')
+/** For `test.use({ storageState: signedOut })`: a browser where nobody has signed in. */
+export const signedOut = { cookies: [], origins: [] }
+
+/** Local mode's made-up teammates, all with the password `sample-password`. */
+export const PASSWORD = 'sample-password'
+export const TEAMMATES = {
+  nina: { name: 'Nina Hart', email: 'nina@example.com' },
+  sam: { name: 'Sam Okoro', email: 'sam@example.com' },
+  casey: { name: 'casey', email: 'casey@example.com' },
+}
+export type Teammate = keyof typeof TEAMMATES
 const REPO = path.resolve(__dirname, '..')
 
 /** Run one of the backend's commands (seed or clear) against the test database. */
@@ -19,24 +37,53 @@ function cli(command: 'seed' | 'clear') {
 export const seed = () => cli('seed')
 export const clear = () => cli('clear')
 
-/** Read the test backend directly, so a test can compare the screen with the data. */
-export const api = {
-  async get<T = unknown>(pathname: string): Promise<T> {
-    const response = await fetch(`http://127.0.0.1:${API_PORT}/api${pathname}`)
-    if (!response.ok) throw new Error(`GET ${pathname} gave ${response.status}`)
-    return (await response.json()) as T
-  },
-  async post<T = unknown>(pathname: string, body: unknown): Promise<T> {
-    const response = await fetch(`http://127.0.0.1:${API_PORT}/api${pathname}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+/** Sign in through the backend's local route, as the sign-in form does. */
+async function tokenFor(teammate: Teammate): Promise<string> {
+  const response = await fetch(`${API_URL}/auth/sign-in`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: TEAMMATES[teammate].email, password: PASSWORD }),
+  })
+  if (!response.ok) throw new Error(`Signing in as ${teammate} gave ${response.status}`)
+  return ((await response.json()) as { token: string }).token
+}
+
+/** The test backend, signed in as a teammate, so a test can compare the screen with the data. */
+export function apiAs(teammate: Teammate) {
+  let token: Promise<string> | null = null
+  async function send<T>(method: string, pathname: string, body?: unknown): Promise<T> {
+    token ??= tokenFor(teammate)
+    const headers: Record<string, string> = { Authorization: `Bearer ${await token}` }
+    if (body !== undefined) headers['Content-Type'] = 'application/json'
+    const response = await fetch(`${API_URL}${pathname}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
     })
     if (!response.ok)
-      throw new Error(`POST ${pathname} gave ${response.status}: ${await response.text()}`)
+      throw new Error(`${method} ${pathname} gave ${response.status}: ${await response.text()}`)
     return (await response.json()) as T
-  },
+  }
+  return {
+    get: <T = unknown>(pathname: string) => send<T>('GET', pathname),
+    post: <T = unknown>(pathname: string, body: unknown) => send<T>('POST', pathname, body),
+    patch: <T = unknown>(pathname: string, body: unknown) => send<T>('PATCH', pathname, body),
+  }
 }
+
+/** The test backend as Nina Hart, who the browser is signed in as too. */
+export const api = apiAs('nina')
+
+/** Sign in through the form on the sign-in screen. */
+export async function signIn(page: Page, teammate: Teammate = 'nina') {
+  await page.getByLabel('Email').fill(TEAMMATES[teammate].email)
+  await page.getByLabel('Password').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+}
+
+/** The sign-in screen, in place of the page. */
+export const signInScreen = (page: Page) =>
+  page.getByRole('heading', { level: 1, name: 'Sign in', exact: true })
 
 /**
  * Drag a card the way a person does: press, move in small steps (dnd-kit waits for a few
@@ -69,7 +116,18 @@ type Fixtures = {
   allowProblems: (pattern: RegExp) => void
 }
 
-/** A page that fails the test on any console error or warning, page error, or failed /api request. */
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1'])
+
+/** True for a request to another computer. Local mode never contacts Supabase, or anyone else. */
+function leavesLocalhost(url: string): boolean {
+  const { protocol, hostname } = new URL(url)
+  return ['http:', 'https:', 'ws:', 'wss:'].includes(protocol) && !LOCAL_HOSTS.has(hostname)
+}
+
+/**
+ * A page that fails the test on any console error or warning, page error, failed /api request,
+ * or request that leaves localhost.
+ */
 export const test = base.extend<Fixtures & { problems: { allowed: RegExp[]; seen: string[] } }>({
   // Playwright requires the empty braces: this fixture uses no other fixture.
   // eslint-disable-next-line no-empty-pattern
@@ -87,6 +145,9 @@ export const test = base.extend<Fixtures & { problems: { allowed: RegExp[]; seen
       }
     })
     page.on('pageerror', (error) => note(`page error: ${error.message}`))
+    page.on('request', (request) => {
+      if (leavesLocalhost(request.url())) note(`request left localhost: ${request.url()}`)
+    })
     page.on('requestfailed', (request) => {
       const reason = request.failure()?.errorText ?? ''
       // A reload or a page change cancels requests still in flight: that's the browser, not a failure.
@@ -103,7 +164,10 @@ export const test = base.extend<Fixtures & { problems: { allowed: RegExp[]; seen
     const unexpected = problems.seen.filter(
       (message) => !problems.allowed.some((pattern) => pattern.test(message)),
     )
-    expect(unexpected, 'console errors, warnings or failed /api requests').toEqual([])
+    expect(
+      unexpected,
+      'console errors, warnings, failed /api requests or requests leaving localhost',
+    ).toEqual([])
   },
 })
 

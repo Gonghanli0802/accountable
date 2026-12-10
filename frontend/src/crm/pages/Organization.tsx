@@ -5,13 +5,14 @@ import { Button } from '../../components/Button'
 import { PageHeader } from '../../components/PageHeader'
 import { formatDate } from '../../lib/dates'
 import { usd } from '../../lib/money'
+import { AddedBy } from '../AddedBy'
 import { StageBadge, StatusBadge } from '../badges'
 import { DeleteRecord } from '../DeleteRecord'
 import { ContactForm } from '../forms/ContactForm'
 import { DealForm } from '../forms/DealForm'
 import { OrganizationForm } from '../forms/OrganizationForm'
 import { useOrganization } from '../queries'
-import { LoadError, Loading, RecordNotFound, WebsiteLink, isNotFound } from './common'
+import { LoadError, RecordLoading, RecordNotFound, WebsiteLink, isNotFound } from './common'
 
 export function Organization() {
   const id = Number(useParams().id)
@@ -22,7 +23,7 @@ export function Organization() {
   const [addingContact, setAddingContact] = useState(false)
   const [addingDeal, setAddingDeal] = useState(false)
 
-  if (organization.isPending) return <Loading />
+  if (organization.isPending) return <RecordLoading table="Organizations" to="/organizations" />
   if (organization.isError)
     return isNotFound(organization.error) ? (
       <RecordNotFound table="Organizations" to="/organizations" />
@@ -37,6 +38,7 @@ export function Organization() {
         title={org.name}
         subtitle={org.industry ?? 'Organization'}
         back={{ to: '/organizations', label: 'Organizations' }}
+        meta={<AddedBy record={org} />}
         actions={
           <>
             <Button icon={<Pencil size={15} />} onClick={() => setEditing(true)}>

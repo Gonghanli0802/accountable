@@ -40,6 +40,7 @@ Supabase mode:  Browser ──► FastAPI on Render: the built React app and /ap
 - **Backend** in `backend/`: FastAPI, with the data access in SQLAlchemy Core (table definitions and query builders, no raw SQL), and Pydantic models for the requests and replies. The same code runs on SQLite and on Postgres. Business rules (stage changes, deletes, the dashboard figures, search) live in plain Python functions that the routes call, so pytest can test them without HTTP.
 - **Database:** in local mode, one SQLite file at `backend/data/accountable.db`, which git ignores. The path can be changed with the `ACCOUNTABLE_DB_PATH` environment variable, which the tests use to get a database of their own. In Supabase mode, Postgres on Supabase, through `DATABASE_URL`. Foreign keys are turned on in both. Changes that read before they write can't interleave, on either database, so two moves at once can't undo each other.
 - **Sign-in:** in local mode the backend signs the made-up teammates in itself. In Supabase mode the browser signs in with Supabase Auth and the backend checks Supabase's token on every request (see ["Sign-in and people"](sign-in.md)).
+- **How the browser knows its mode:** in Supabase mode, the backend adds Supabase's address and publishable key to the page it serves, as a `<script type="application/json" id="accountable-config">`. A page without it, as Vite serves it in local mode, signs in locally.
 - **Code areas:** the CRM lives in its own `crm` folder in both the backend and the frontend, beside shared code, ready for later areas of the Business OS. Sign-in and people are shared code, since every later area needs them. Search lives in `crm`, since it finds CRM records.
 - **Host check:** the API refuses Host headers other than `localhost` and `127.0.0.1`, so a web page can't reach it through DNS rebinding. In Supabase mode it also answers to its own Render address, which Render provides as `RENDER_EXTERNAL_HOSTNAME`.
 
@@ -67,18 +68,17 @@ Popular, well-supported libraries, as the tech stack asks:
 | Charts | Recharts |
 | Drag and drop | dnd-kit (`@dnd-kit/core`, `@dnd-kit/sortable`) |
 | Forms and checks | React Hook Form with Zod |
-| Dialogs, menus, tooltips, selects | Radix UI primitives |
+| Dialogs, menus, tooltips, selects | Radix UI primitives (the menu and the search results in Radix Popover) |
 | Short messages | Sonner |
 | Icons | Lucide |
 | Dates | date-fns |
 | Fonts | Fontsource |
 | Running backend and frontend together | concurrently |
 | Backend server | Uvicorn |
-| Postgres from SQLAlchemy | Chosen in the plan |
-| Checking Supabase's tokens in the backend | Chosen in the plan |
-| Signing in with Supabase Auth in the browser | Chosen in the plan |
-
-The plan makes the case for each new dependency, as the intent asks, and fills in the last three rows.
+| Postgres from SQLAlchemy | psycopg 3 (`psycopg[binary]`) |
+| Checking Supabase's tokens in the backend | PyJWT (`pyjwt[crypto]`), with its key-set client for Supabase's public signing keys |
+| Signing in with Supabase Auth in the browser | supabase-js (`@supabase/supabase-js`), loaded only in Supabase mode |
+| The team's time zone on any computer | tzdata, so the backend knows every time zone even where the system has none |
 
 ## API
 

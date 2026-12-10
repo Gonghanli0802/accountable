@@ -173,8 +173,18 @@ textarea {
   font-weight: 500;
   margin-bottom: 4px;
 }
-.page-header .actions {
+.page-heading {
+  min-width: 0;
+}
+/* The right of the header row: the search box, the page's own buttons, then your initials. */
+.header-tools {
   margin-left: auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex: none;
+}
+.page-header .actions {
   display: flex;
   gap: 8px;
   align-items: center;

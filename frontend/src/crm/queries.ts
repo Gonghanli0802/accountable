@@ -155,7 +155,9 @@ export function useSetDone() {
       toast.success(done ? 'Follow-up marked done' : 'Follow-up marked not done')
       return refetch()
     },
-    onError: (error) => toast.error(saveErrorMessage(error)),
+    onError: (error) => {
+      if (!(error instanceof ApiError && error.isSignedOut)) toast.error(saveErrorMessage(error))
+    },
   })
 }
 
@@ -255,6 +257,8 @@ export function useMoveDeal() {
       if (error instanceof SkippedMove) return
       refusedMoves += 1
       if (before) client.setQueryData<Deal[]>(keys.deals, before)
+      // Signed out: the sign-in screen has taken the page's place, so there's nothing to say.
+      if (error instanceof ApiError && error.isSignedOut) return
       toast.error(
         error instanceof ApiError && error.status === 409
           ? error.message

@@ -1,4 +1,4 @@
-import { api, expect, MODES, seed, startIn, test } from './fixtures'
+import { api, expect, MODES, seed, signedOut, signInScreen, startIn, test } from './fixtures'
 
 test.beforeAll(() => seed())
 
@@ -43,6 +43,23 @@ for (const mode of MODES) {
     await expect(page.getByTestId('deal-card')).toHaveCount(12)
   })
 }
+
+test.describe('signed out', () => {
+  test.use({ storageState: signedOut })
+
+  for (const mode of MODES) {
+    test(`the sign-in screen loads with the sample data, in ${mode} mode`, async ({ page }) => {
+      await startIn(page, mode)
+      await page.goto('/')
+      await expect(page.locator('html')).toHaveAttribute('data-theme', mode)
+      await expect(signInScreen(page)).toBeVisible()
+      await expect(
+        page.getByText('Every customer, deal and follow-up, in one place.'),
+      ).toBeVisible()
+      await expect(page.getByLabel('Email')).toBeFocused()
+    })
+  }
+})
 
 test('a refresh on a record page stays on it, and its section stays lit', async ({ page }) => {
   const org = (await api.get<{ id: number; name: string }[]>('/organizations')).find(

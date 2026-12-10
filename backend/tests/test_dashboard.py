@@ -6,7 +6,7 @@ from itertools import pairwise
 import pytest
 
 from accountable.crm import dashboard, deals
-from conftest import TODAY
+from conftest import BY, TODAY
 
 
 @pytest.fixture
@@ -21,8 +21,8 @@ def data(conn, make):
 
     def lost_at(name, stage, value, close):
         d = deal(name, stage, value, "2026-12-31")
-        deals.move(conn, d["id"], {"stage": "lost", "index": 0})
-        return deals.update(conn, d["id"], {"close_date": close})
+        deals.move(conn, d["id"], {"stage": "lost", "index": 0}, by=BY)
+        return deals.update(conn, d["id"], {"close_date": close}, by=BY)
 
     # Won: two this month, one last month, one five months ago, one seven months ago (outside the window).
     deal("W1", "won", 30000, "2026-06-10")
@@ -127,14 +127,14 @@ def assert_funnel_adds_up(rows):
 def test_the_funnel_adds_up_after_reopening_won_to_lost_and_straight_into_lost(conn, make):
     contact = make.contact()
     reopened = make.deal(contact, stage="demo")
-    deals.move(conn, reopened["id"], {"stage": "won", "index": 0})
-    deals.move(conn, reopened["id"], {"stage": "pilot_results", "index": 0})
+    deals.move(conn, reopened["id"], {"stage": "won", "index": 0}, by=BY)
+    deals.move(conn, reopened["id"], {"stage": "pilot_results", "index": 0}, by=BY)
     won_then_lost = make.deal(contact, stage="pilot_planning_pricing")
-    deals.move(conn, won_then_lost["id"], {"stage": "won", "index": 0})
-    deals.move(conn, won_then_lost["id"], {"stage": "lost", "index": 0})
+    deals.move(conn, won_then_lost["id"], {"stage": "won", "index": 0}, by=BY)
+    deals.move(conn, won_then_lost["id"], {"stage": "lost", "index": 0}, by=BY)
     lost_then_reopened = make.deal(contact, stage="demo")
-    deals.move(conn, lost_then_reopened["id"], {"stage": "lost", "index": 0})
-    deals.move(conn, lost_then_reopened["id"], {"stage": "intro_call", "index": 0})
+    deals.move(conn, lost_then_reopened["id"], {"stage": "lost", "index": 0}, by=BY)
+    deals.move(conn, lost_then_reopened["id"], {"stage": "intro_call", "index": 0}, by=BY)
     make.deal(contact, stage="lost")  # not counted
 
     rows = dashboard.funnel(conn)

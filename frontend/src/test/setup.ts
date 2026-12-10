@@ -2,8 +2,15 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
+import { connectSession } from '../lib/api'
+import { setTeamTimeZone } from '../lib/clock'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  connectSession(null)
+  setTeamTimeZone(null)
+  localStorage.clear()
+})
 
 // jsdom lacks a few browser APIs that Recharts, Radix and the dashboard use.
 class ResizeObserverStub {

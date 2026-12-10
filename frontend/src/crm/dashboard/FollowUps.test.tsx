@@ -8,6 +8,8 @@ import { FollowUps } from './FollowUps'
 
 function followUp(id: number, overrides: Partial<Activity> = {}): Activity {
   return {
+    added_by: null,
+    changed_by: null,
     id,
     created_at: '2026-11-01T09:00:00',
     updated_at: '2026-11-01T09:00:00',

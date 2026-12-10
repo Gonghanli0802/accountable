@@ -1,11 +1,13 @@
 import { Link } from 'react-router'
+import * as clock from '../../lib/clock'
 import { whenLabel } from '../../lib/dates'
+import { AddedByShort } from '../AddedBy'
 import { ACTIVITY_ICONS } from '../Timeline'
 import type { Activity } from '../types'
 
 /** The 10 newest activities of every type, stage changes included. */
 export function RecentActivity({ activities }: { activities: Activity[] }) {
-  const now = new Date()
+  const now = clock.now()
   return (
     <section className="panel" aria-label="Recent activity">
       <div className="panel-head">
@@ -36,6 +38,7 @@ export function RecentActivity({ activities }: { activities: Activity[] }) {
                     ) : null}
                     {(a.deal_name || a.contact_name) && ' · '}
                     {whenLabel(a.occurred_at, now)}
+                    <AddedByShort name={a.added_by} />
                   </div>
                 </div>
               </li>

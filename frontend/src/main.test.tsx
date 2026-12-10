@@ -1,7 +1,8 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import type { Dashboard } from './crm/types'
 import { mockApi } from './test/api'
+import { NINA } from './test/session'
 
 const emptyDashboard: Dashboard = {
   today: '2026-12-05',
@@ -24,9 +25,10 @@ const emptyDashboard: Dashboard = {
 const IMPORT_TIMEOUT = 30_000
 
 it(
-  'mounts the app on #root, opening on the dashboard in the mode chosen last',
+  'mounts the app on #root behind the sign-in gate, opening on the dashboard in the mode chosen last',
   async () => {
     const fetchMock = mockApi({
+      'GET /me': NINA,
       'GET /dashboard': emptyDashboard,
       'GET /organizations': [],
       'GET /contacts': [],
@@ -35,6 +37,8 @@ it(
     root.id = 'root'
     document.body.append(root)
     localStorage.setItem('accountable-theme', 'dark')
+    // Signed in on this browser before (local mode: there's no Supabase config on the page).
+    localStorage.setItem('accountable-session', 'nina-token')
 
     await import('./main')
 
@@ -46,7 +50,19 @@ it(
     })
     expect(root).toContainElement(heading)
     expect(await screen.findByText(/Nothing here yet/)).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledWith('/api/me', {
+      method: 'GET',
+      headers: { Authorization: 'Bearer nina-token' },
+      body: undefined,
+    })
     expect(fetchMock).toHaveBeenCalledWith('/api/dashboard', expect.anything())
+
+    // Coming back to the tab fetches the page's data again, so teammates' changes show.
+    const dashboardFetches = () =>
+      fetchMock.mock.calls.filter(([url]) => url === '/api/dashboard').length
+    const before = dashboardFetches()
+    window.dispatchEvent(new Event('visibilitychange'))
+    await waitFor(() => expect(dashboardFetches()).toBe(before + 1))
   },
   IMPORT_TIMEOUT,
 )

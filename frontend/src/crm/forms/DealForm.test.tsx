@@ -53,6 +53,8 @@ const contacts = [
 ]
 
 const pilot: Deal = {
+  added_by: null,
+  changed_by: null,
   id: 5,
   organization_id: 1,
   contact_id: 11,

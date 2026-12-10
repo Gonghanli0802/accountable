@@ -4,14 +4,34 @@ import {
   ApiError,
   COULDNT_LOAD,
   COULDNT_SAVE,
+  SIGN_IN_AGAIN,
   api,
+  connectSession,
   loadErrorMessage,
   saveErrorMessage,
+  type SessionLink,
 } from './api'
 
 afterEach(() => {
   vi.unstubAllGlobals()
 })
+
+const SIGNED_OUT = reply(401, { errors: { sign_in: SIGN_IN_AGAIN } })
+
+/** A session that gives `token`, and renews it to `renewed` (or can't). */
+function connect(token: string | null, renewed: string | null = null) {
+  const link: SessionLink = {
+    token: vi.fn(async () => token),
+    renew: vi.fn(async () => renewed),
+    sessionEnded: vi.fn(),
+  }
+  connectSession(link)
+  return link
+}
+
+/** The token each request carried. */
+const tokensSent = (fetchMock: ReturnType<typeof vi.fn>) =>
+  fetchMock.mock.calls.map(([, init]) => (init as RequestInit).headers)
 
 /** The error a request fails with. */
 async function failure(promise: Promise<unknown>): Promise<ApiError> {
@@ -30,9 +50,21 @@ describe('api requests', () => {
     await expect(api.get('/deals')).resolves.toEqual([{ id: 1 }])
     expect(fetchMock).toHaveBeenCalledWith('/api/deals', {
       method: 'GET',
-      headers: undefined,
+      headers: {},
       body: undefined,
     })
+  })
+
+  it("sends the session's token", async () => {
+    connect('nina-token')
+    const fetchMock = mockApi({ 'GET /deals': [], 'POST /deals': { id: 7 } })
+
+    await api.get('/deals')
+    await api.post('/deals', { name: 'Pilot' })
+    expect(tokensSent(fetchMock)).toEqual([
+      { Authorization: 'Bearer nina-token' },
+      { Authorization: 'Bearer nina-token', 'Content-Type': 'application/json' },
+    ])
   })
 
   it('sends a body as JSON with post and patch', async () => {
@@ -136,6 +168,54 @@ describe('api errors', () => {
     const error = await failure(api.get('/deals'))
     expect(error.status).toBe(502)
     expect(error.message).toBe(COULDNT_LOAD)
+  })
+})
+
+describe('a refused session', () => {
+  it('ends the session, and is never "Couldn\'t save"', async () => {
+    const session = connect('old-token')
+    mockApi({ 'POST /deals': SIGNED_OUT })
+
+    const error = await failure(api.post('/deals', {}))
+    expect(error.status).toBe(401)
+    expect(error.isSignedOut).toBe(true)
+    expect(error.message).toBe(SIGN_IN_AGAIN)
+    expect(saveErrorMessage(error)).not.toBe(COULDNT_SAVE)
+    expect(loadErrorMessage(error)).not.toBe(COULDNT_LOAD)
+    expect(session.sessionEnded).toHaveBeenCalledTimes(1)
+  })
+
+  it('renews the token (Supabase mode) and sends the request once more', async () => {
+    const session = connect('old-token', 'new-token')
+    const fetchMock = mockApi({
+      'GET /deals': () => (fetchMock.mock.calls.length === 1 ? SIGNED_OUT : [{ id: 1 }]),
+    })
+
+    await expect(api.get('/deals')).resolves.toEqual([{ id: 1 }])
+    expect(tokensSent(fetchMock)).toEqual([
+      { Authorization: 'Bearer old-token' },
+      { Authorization: 'Bearer new-token' },
+    ])
+    expect(session.sessionEnded).not.toHaveBeenCalled()
+  })
+
+  it('tries only once more, then ends the session', async () => {
+    const session = connect('old-token', 'new-token')
+    const fetchMock = mockApi({ 'PATCH /deals/3': SIGNED_OUT })
+
+    expect((await failure(api.patch('/deals/3', {}))).status).toBe(401)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(session.renew).toHaveBeenCalledTimes(1)
+    expect(session.sessionEnded).toHaveBeenCalledTimes(1)
+  })
+
+  it("doesn't send the request again when the token can't be renewed", async () => {
+    const session = connect('local-token')
+    const fetchMock = mockApi({ 'GET /deals': SIGNED_OUT })
+
+    await failure(api.get('/deals'))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(session.sessionEnded).toHaveBeenCalledTimes(1)
   })
 })
 

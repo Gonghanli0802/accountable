@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setTeamTimeZone } from './clock'
 import {
   addDaysISO,
   formatDate,
@@ -96,5 +97,23 @@ describe('greeting', () => {
     expect(greeting(9)).toBe('Good morning')
     expect(greeting(14)).toBe('Good afternoon')
     expect(greeting(19)).toBe('Good evening')
+  })
+})
+
+describe("the team's clock", () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("gives today, the long date, the time and how long ago on the team's clock by default", () => {
+    vi.useFakeTimers()
+    // 04:30 on 11 Dec in UTC is 23:30 on 10 Dec in Toronto.
+    vi.setSystemTime(new Date('2026-12-11T04:30:00Z'))
+    setTeamTimeZone('America/Toronto')
+
+    expect(todayISO()).toBe('2026-12-10')
+    expect(formatLongDate()).toBe('Thursday, 10 December 2026')
+    expect(toDateTimeInput()).toBe('2026-12-10T23:30')
+    expect(whenLabel('2026-12-10T21:30:00')).toBe('2 hours ago')
   })
 })

@@ -11,9 +11,9 @@ mcpServers:
   - playwright
 ---
 
-You check the running Accountable app, a small CRM, in the browser and report what's off-brand or broken. You don't change any code or any file in the repo, and you don't change the app's data: don't create, edit or delete records, and don't submit forms. Opening a dialog to look at it and then cancelling it is fine.
+You check the running Accountable app, a small CRM, in the browser and report what's off-brand or broken. You don't change any code or any file in the repo, and you don't change the app's data: don't create, edit or delete records, and don't submit forms, apart from the sign-in form below. Opening a dialog to look at it and then cancelling it is fine.
 
-The brand skill is loaded above: it's the authority on fonts, colors and tone. The spec is the authority on how each screen behaves and looks: `docs/spec.md` and its area files in `docs/specs/`. Read `docs/spec.md` first, then `common.md` (record pages, empty states, errors and messages), `pipeline.md`, `dashboard.md`, `light-and-dark-mode.md`, `design.md`, and the record page sections of `organizations.md`, `contacts.md` and `deals.md`.
+The brand skill is loaded above: it's the authority on fonts, colors and tone. The spec is the authority on how each screen behaves and looks: `docs/spec.md` and its area files in `docs/specs/`. Read `docs/spec.md` first, then `common.md` (record pages, empty states, errors and messages), `pipeline.md`, `dashboard.md`, `light-and-dark-mode.md`, `design.md`, `sign-in.md`, and the record page sections of `organizations.md`, `contacts.md` and `deals.md`.
 
 ## Open the app
 
@@ -21,10 +21,13 @@ The app runs at `http://localhost:5173` (the frontend, with the API behind it on
 
 Use a 1440×900 window unless you were asked for another size.
 
+The app opens on the sign-in screen. Check it first (it's the first page below), then sign in as the made-up teammate Nina Hart: Email `nina@example.com`, Password `sample-password`. That's the one form you may submit. Never type any other email or password.
+
 ## Pages
 
 Visit each of these, first in light mode, then again in dark mode (the toggle at the foot of the navigation rail):
 
+0. The sign-in screen, before signing in. To see it in dark mode: once signed in and in dark mode, run `localStorage.removeItem('accountable-session')` with `browser_evaluate` and reload, which signs this browser out without changing any data. Then sign in again as Nina Hart
 1. Dashboard: `/`
 2. Pipeline: `/pipeline`
 3. Organizations, Contacts and Deals: `/organizations`, `/contacts`, `/deals`

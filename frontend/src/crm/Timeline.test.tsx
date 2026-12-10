@@ -11,6 +11,8 @@ const stamps = { created_at: '2026-12-01T09:00:00', updated_at: '2026-12-01T09:0
 
 function activity(fields: Partial<Activity> & Pick<Activity, 'id' | 'description'>): Activity {
   return {
+    added_by: null,
+    changed_by: null,
     contact_id: 4,
     deal_id: 5,
     type: 'note',
@@ -101,6 +103,18 @@ describe('Timeline', () => {
       'Call · 4 Dec 2026, 14:30',
     )
     expect(entry('Moved from Demo to Pilot & Results').getByText(/Stage change ·/)).toBeVisible()
+  })
+
+  it('ends each line with who added it, or "Sample data"', async () => {
+    renderTimeline({ [DEAL_TIMELINE]: [{ ...call, added_by: 'Nina Hart' }, moved] })
+
+    await screen.findByText('Called about pricing')
+    expect(entry('Called about pricing').getByText(/Call ·/)).toHaveTextContent(
+      /Call · 4 Dec 2026, 14:30NHNina Hart$/,
+    )
+    expect(
+      entry('Moved from Demo to Pilot & Results').getByText(/Stage change ·/),
+    ).toHaveTextContent(/Sample data$/)
   })
 
   it('says when there is no activity yet', async () => {

@@ -48,3 +48,5 @@ Hooks run some of these for you:
 - On every push to GitHub, to any branch (`.github/workflows/ci.yml`): gitleaks scans the repo first, then `npm run check:quick` runs. CI leaves out the end-to-end tests, so only a local `npm run check` runs them
 
 To run a single test suite: `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`. The end-to-end tests use their own ports (8001, 5174) and database, so they're safe while `npm run dev` is running.
+
+`npm start` runs Accountable in Supabase mode, on the team's real data, and its first start loads the sample data into Supabase. Never run it unless the person asks you to.

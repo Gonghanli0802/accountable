@@ -1,0 +1,22 @@
+# Accountable on Render: one web service on the free plan, serving the built app and the API
+# from one address. The three Supabase settings are entered in Render's dashboard (sync: false),
+# never written here.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    buildCommand: node --version && npm ci && npm --workspace frontend run build && uv sync --locked
+    startCommand: uv run uvicorn accountable.web:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: ACCOUNTABLE_TIME_ZONE
+        value: America/Toronto
+      - key: NODE_VERSION
+        value: '24'
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

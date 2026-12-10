@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button, IconButton } from '../components/Button'
 import { formatDate, formatDateTime, todayISO } from '../lib/dates'
+import { AddedByShort } from './AddedBy'
 import { DeleteRecord } from './DeleteRecord'
 import { ActivityForm } from './forms/ActivityForm'
 import { useSetDone, useTimeline, type TimelineFor } from './queries'
@@ -103,6 +104,7 @@ export function Timeline({ on, showDeals }: Props) {
                             <Link to={`/deals/${activity.deal_id}`}>{activity.deal_name}</Link>
                           </>
                         )}
+                        <AddedByShort name={activity.added_by} />
                       </div>
                     </div>
                     <div className="event-actions">

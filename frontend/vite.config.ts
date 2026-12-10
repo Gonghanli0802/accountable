@@ -38,6 +38,8 @@ export default defineConfig({
       '@radix-ui/react-select',
       '@radix-ui/react-tooltip',
       '@radix-ui/react-checkbox',
+      '@radix-ui/react-popover',
+      '@supabase/supabase-js',
       'sonner',
       'lucide-react',
       'date-fns',

@@ -11,6 +11,8 @@ const FUTURE = '2099-06-30'
 
 function deal(fields: Partial<Deal> & Pick<Deal, 'id' | 'name'>): Deal {
   return {
+    added_by: null,
+    changed_by: null,
     created_at: '2026-01-01T09:00:00',
     updated_at: '2026-01-01T09:00:00',
     organization_id: 1,
