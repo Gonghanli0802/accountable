@@ -1,0 +1,44 @@
+# Spec: common to every section
+
+Part of the spec. [`docs/spec.md`](../spec.md) has the summary of the whole product, the terms every area uses, and the index of the area files.
+
+## Records
+
+All four kinds of record have an id and the times they were created and last changed. Required fields are checked by the frontend form and again by the backend (which replies 422 with a message for each field, written for people). They're checked only when a record is added or edited. The form and the backend accept the same values, so the form never refuses what the backend would take, such as an email address with an accent (`josé@example.com`).
+
+## Search, sort and filter
+
+Each table has a search box that filters its rows as you type, matching any part of the text, ignoring upper and lower case, in the columns that each area file lists under Table. Clicking a column heading sorts by that column, clicking again reverses it, and an arrow shows which column and direction. The data is small, so searching and sorting happen in the browser.
+
+Clicking a row's name opens its page. Each row ends with edit and delete buttons (icons, with a tooltip and an accessible label).
+
+## Record pages
+
+Each page has its own address (`/organizations/12`, and so on), so a refresh stays on it. A record that doesn't exist, or an address that can't be an id (`/deals/abc`), shows "Not found" with a link back to its table. So does going Back to the page of a record that has just been deleted.
+
+## Deleting
+
+Deleting always asks first, in a dialog that names the record and says what will happen to the linked records, with how many there are. The backend works out the counts (`GET /api/{records}/{id}/delete-preview`). Lines with a count of zero are left out. The delete happens in one transaction, in code rather than through database cascades, so the rules are easy to read and test.
+
+Each area file lists what deleting one of its records does, under Deleting.
+
+The dialog says, for example: "Delete Lakeside Cardiac Rehab? This also deletes 2 deals and 9 activities. 3 contacts will be kept, with no organization." The button reads "Delete organization", in Raspberry.
+
+A record left unlinked shows "No organization" or "No contact" in grey italics wherever the link would be. When it's next edited, the form shows the empty field as required, and it can't be saved until one is chosen.
+
+## Empty states
+
+After `npm run clear`, every screen still works and says what to do next, with a button to do it.
+
+- Tables: "No organizations yet" and an "Add organization" button. When a search finds nothing: "No matches for 'xyz'".
+- Pipeline: each column shows "No deals" and its add button. The figures show `$0 USD`.
+- Dashboard: the figures show `$0 USD` or 0, charts show their axes with zero values and a short note ("No deals won in the last six months"), and the lists say "No follow-ups due" and "No activity yet".
+- Record pages: "No contacts yet", "No deals yet", "No activity yet".
+
+## Errors and messages
+
+- A successful add, edit, delete, move or "mark done" shows a short message at the bottom right that goes after four seconds, such as "Deal added".
+- A form shows each problem below its field, in Raspberry, and keeps what was typed.
+- If the backend can't be reached or replies with an error, a message says "Couldn't save. Check that Accountable is running and try again.", and nothing pretends to have saved. A page whose data can't be fetched says "Couldn't load".
+- Logging an activity on a deal or contact that was deleted elsewhere says to refresh the page.
+- No errors or warnings in the browser's console during normal use.

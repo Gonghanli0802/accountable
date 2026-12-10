@@ -4,7 +4,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- `docs/spec.md`: read this first. It describes the whole product as it stands today, and it's the authority on how Accountable behaves and looks
+- `docs/spec.md`: read this first. It's a short summary of the whole product, with the terms every area uses and an index of the area files in `docs/specs/`, one per product area (such as `docs/specs/deals.md`). Together they describe the whole product as it stands today, and they're the authority on how Accountable behaves and looks. After `docs/spec.md`, read only the area files the current change touches
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far
 - `docs/STANDARDS.md`: how code is written in this repo. Follow it whenever you write or change code
@@ -15,13 +15,13 @@ Update `docs/STATUS.md` when you finish a piece of work
 
 ## Changes
 
-Each change has its own folder, `docs/changes/<branch name>/`, named after its git branch, with its `intent.md` (what the change is for) and `plan.md` (how it gets built). A change also updates `docs/spec.md` on its branch, so the spec describes the product as it will be once the change is merged.
+Each change has its own folder, `docs/changes/<branch name>/`, named after its git branch, with its `intent.md` (what the change is for) and `plan.md` (how it gets built). A change also keeps the spec up to date on its branch, in the same change: every area file in `docs/specs/` that it affects, and `docs/spec.md` when the summary, the terms or the index change (a new area file goes in the index, and a new decision in its list). Then the spec describes the product as it will be once the change is merged.
 
-A change that alters how the product looks starts its Design stage with three different mockups in `docs/changes/<branch name>/mockups/`, each with Playwright screenshots of the dashboard and the pipeline beside it. The person picks one (or a mix) before `docs/spec.md` changes, and the spec records the choice under "Chosen mockup". Dark mode skipped this, the person didn't like the result, and the change had to go back to Design.
+A change that alters how the product looks starts its Design stage with three different mockups in `docs/changes/<branch name>/mockups/`, each with Playwright screenshots of the dashboard and the pipeline beside it. The person picks one (or a mix) before the spec changes, and `docs/specs/design.md` records the choice under "Chosen mockup". Dark mode skipped this, the person didn't like the result, and the change had to go back to Design.
 
 Only the person can judge how the product looks and whether it works by hand: a mockup, a screen, a walk-through. Show it to them (screenshots, or the running app) and write their verdict in `docs/STATUS.md`. Never record your own judgment as theirs, or use it as the reason to keep something they haven't seen. This went wrong twice: the MVP's STATUS counted the end-to-end tests as the walk-through, and dark mode's first build kept black panels because they looked fine to the agent.
 
-Only read the current change's folder, the one named after the branch you're on. The other folders are the history of finished changes: their intents and plans are out of date, and `docs/spec.md` already describes what they did.
+Only read the current change's folder, the one named after the branch you're on. The other folders are the history of finished changes: their intents and plans are out of date, and the spec already describes what they did.
 
 ## Checks
 

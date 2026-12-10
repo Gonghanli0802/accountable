@@ -8,9 +8,9 @@ Make a separate pass over every change for each of these:
 
 - **Bugs:** the code does what it's meant to, including when something goes wrong.
 - **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
-- **Matches spec.md and plan.md:** the change does what `docs/spec.md` and the `plan.md` in its folder, `docs/changes/<branch name>/`, say, with nothing missing and nothing extra.
+- **Matches the spec and plan.md:** the change does what the spec (`docs/spec.md` and the area files in `docs/specs/`) and the `plan.md` in its folder, `docs/changes/<branch name>/`, say, with nothing missing and nothing extra. The change updates every area file whose area it changes, and `docs/spec.md`'s summary, terms and index stay in step with the area files: a new area file is in the index, and each decision is listed with the file it's in.
 - **Follows STANDARDS.md:** the change's code and tests follow the coding standards in `docs/STANDARDS.md`.
-- **Described by spec.md:** flag any code that `docs/spec.md` doesn't describe, so the spec stays a description of the whole product.
+- **Described by the spec:** flag any code that neither `docs/spec.md` nor an area file in `docs/specs/` describes, so the spec stays a description of the whole product.
 
 ## Important
 

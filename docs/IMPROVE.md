@@ -12,6 +12,6 @@ Run this at Deploy, after the review fixes and before the merge.
    - Suggest, don't make, anything that loosens a check (a threshold, a timeout, an exception): AGENTS.md needs the person's agreement for that.
 
    A mistake seen once isn't a rule yet: list it in step 4, so the next round can count it.
-3. Remove anything out of date in AGENTS.md, docs/REVIEW.md, docs/STANDARDS.md, the skills in `.claude/skills/`, `docs/spec.md`, and the entries in `docs/STATUS.md` that a later change replaced.
+3. Remove anything out of date in AGENTS.md, docs/REVIEW.md, docs/STANDARDS.md, the skills in `.claude/skills/`, `docs/spec.md` and the area files in `docs/specs/`, and the entries in `docs/STATUS.md` that a later change replaced.
 4. Write the round in `docs/STATUS.md`: what was added or removed and why, the mistakes seen once, and what was suggested to the person.
 5. Improve this file, so that the next round makes a better change. Keep this as the last step.
