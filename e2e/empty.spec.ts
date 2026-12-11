@@ -3,7 +3,9 @@ import {
   choose,
   clear,
   expect,
+  initialsButton,
   MODES,
+  searchBox,
   seed,
   signedOut,
   signInScreen,
@@ -24,6 +26,8 @@ for (const mode of MODES) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', mode)
     await expect(page.locator('.welcome')).toBeVisible()
     await expect(page.locator('.welcome')).toHaveCSS('font-style', 'italic')
+    await expect(searchBox(page)).toBeVisible()
+    await expect(initialsButton(page)).toBeVisible()
     for (const id of ['revenue-won', 'open-pipeline', 'expected-revenue']) {
       await expect(page.getByTestId(`figure-${id}`).locator('.v')).toHaveText('$0')
     }
@@ -51,6 +55,8 @@ for (const mode of MODES) {
       ['/deals', 'No deals yet', 'Add deal'],
     ]) {
       await page.goto(path)
+      await expect(searchBox(page)).toBeVisible()
+      await expect(initialsButton(page)).toBeVisible()
       await expect(page.locator('.table-empty')).toContainText(message)
       await expect(page.locator('.table-empty').getByRole('button', { name: button })).toBeVisible()
     }

@@ -9,10 +9,15 @@
     />
     <title>Accountable</title>
     <script>
-      // Dark mode before anything draws, so the page never flashes light. The key is
-      // THEME_KEY in src/lib/theme.ts, which this inline script can't import.
+      // The mode before anything draws, so the page never flashes the wrong one. The key is
+      // THEME_KEY in src/lib/theme.ts, which this inline script can't import. System follows
+      // the device's setting.
       try {
-        if (localStorage.getItem('accountable-theme') === 'dark') {
+        var theme = localStorage.getItem('accountable-theme')
+        var dark =
+          theme === 'dark' ||
+          (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) {
           document.documentElement.dataset.theme = 'dark'
           document.documentElement.style.colorScheme = 'dark'
         }

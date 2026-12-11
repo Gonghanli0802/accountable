@@ -536,6 +536,48 @@ class FollowUps(Reply):
     coming_up: list[ActivityOut]
 
 
+class SearchOrganization(Reply):
+    id: int
+    name: str
+    industry: str | None
+
+
+class SearchContact(Reply):
+    id: int
+    name: str
+    organization_name: str | None
+
+
+class SearchDeal(Reply):
+    id: int
+    name: str
+    organization_name: str | None
+    stage: str
+
+
+class OrganizationResults(Reply):
+    total: int
+    results: list[SearchOrganization]
+
+
+class ContactResults(Reply):
+    total: int
+    results: list[SearchContact]
+
+
+class DealResults(Reply):
+    total: int
+    results: list[SearchDeal]
+
+
+class SearchOut(Reply):
+    """Up to five of each kind, closest first, with each kind's total (decision 22)."""
+
+    organizations: OrganizationResults
+    contacts: ContactResults
+    deals: DealResults
+
+
 class DashboardOut(Reply):
     today: date
     figures: Figures

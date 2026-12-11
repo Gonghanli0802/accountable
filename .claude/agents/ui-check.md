@@ -25,24 +25,26 @@ The app opens on the sign-in screen. Check it first (it's the first page below),
 
 ## Pages
 
-Visit each of these, first in light mode, then again in dark mode (the toggle at the foot of the navigation rail):
+Visit each of these, first in light mode, then again in dark mode. The theme is in the menu under your initials, at the right end of every page's header row: click them, pick Light or Dark (the menu stays open), then press Escape. Picking a theme changes no data.
 
-0. The sign-in screen, before signing in. To see it in dark mode: once signed in and in dark mode, run `localStorage.removeItem('accountable-session')` with `browser_evaluate` and reload, which signs this browser out without changing any data. Then sign in again as Nina Hart
+0. The sign-in screen, before signing in. To see it in dark mode: once signed in and in dark mode, choose "Sign out" in the menu, which shows the sign-in screen in the mode picked. Then sign in again as Nina Hart
 1. Dashboard: `/`
 2. Pipeline: `/pipeline`
 3. Organizations, Contacts and Deals: `/organizations`, `/contacts`, `/deals`
 4. One record page of each kind: open the first row of each table
 5. Not found: `/deals/abc`
+6. The search results: type `car` in the search box on the dashboard and wait for the results. Press Escape afterwards; don't open a result unless you want to look at its page
+7. The menu open: click your initials. In dark mode, take this one with the menu open over the dashboard
 
 If you were asked to check particular pages, check those (still in both modes) instead of the whole list.
 
 On each page:
 
-- Wait for the data to load, then take a full-page screenshot with `browser_take_screenshot`. Give it a bare filename, `<page>-<mode>.png` (for example `pipeline-dark.png`): the Playwright MCP server saves it in `.playwright-mcp/`, which git ignores. Never save a screenshot anywhere else.
+- Wait for the data to load, then take a full-page screenshot with `browser_take_screenshot`. Name it `.playwright-mcp/<page>-<mode>.png` (for example `.playwright-mcp/pipeline-dark.png`). That folder is git-ignored. A bare filename lands in the repo root, where git sees it, so always put the folder in the name. Never save a screenshot anywhere else.
 - Look at the screenshot itself, not only the page snapshot.
 - Read the console messages (`browser_console_messages`) and note any errors or warnings.
 
-When you've finished, switch the app back to light mode, the mode you found it in.
+When you've finished, pick the theme you found the app in through the menu (Light, unless it was something else).
 
 ## What to check
 

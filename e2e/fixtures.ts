@@ -81,6 +81,10 @@ export async function signIn(page: Page, teammate: Teammate = 'nina') {
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
+/** The search box in the page's header row. */
+export const searchBox = (page: Page) =>
+  page.getByRole('combobox', { name: 'Search organizations, contacts and deals' })
+
 /** The sign-in screen, in place of the page. */
 export const signInScreen = (page: Page) =>
   page.getByRole('heading', { level: 1, name: 'Sign in', exact: true })
@@ -181,9 +185,24 @@ export function uid(): string {
 export type Mode = 'light' | 'dark'
 export const MODES: Mode[] = ['light', 'dark']
 
-/** Open every page in this mode, as if it had been chosen earlier in this browser. */
-export async function startIn(page: Page, mode: Mode) {
-  await page.addInitScript((theme) => localStorage.setItem('accountable-theme', theme), mode)
+/** Open every page in this theme, as if it had been picked earlier in this browser. */
+export async function startIn(page: Page, theme: Mode | 'system') {
+  await page.addInitScript((picked) => localStorage.setItem('accountable-theme', picked), theme)
+}
+
+/** Your initials at the end of the header row, which open the menu. */
+export const initialsButton = (page: Page, name = 'Nina Hart') =>
+  page.getByRole('button', { name: `Menu for ${name}` })
+
+/** The menu under your initials, once open. */
+export const userMenu = (page: Page) => page.getByRole('dialog', { name: 'Your menu' })
+
+/** Pick a theme in the menu, then close it. */
+export async function pickTheme(page: Page, theme: 'Light' | 'Dark' | 'System') {
+  await initialsButton(page).click()
+  await userMenu(page).getByText(theme, { exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(userMenu(page)).toBeHidden()
 }
 
 /** Pick an option in one of the app's selects (Radix), found by its label. */

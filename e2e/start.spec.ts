@@ -1,4 +1,15 @@
-import { api, expect, MODES, seed, signedOut, signInScreen, startIn, test } from './fixtures'
+import {
+  api,
+  expect,
+  initialsButton,
+  MODES,
+  searchBox,
+  seed,
+  signedOut,
+  signInScreen,
+  startIn,
+  test,
+} from './fixtures'
 
 test.beforeAll(() => seed())
 
@@ -29,6 +40,8 @@ for (const mode of MODES) {
       await rail.getByRole('link', { name: section.label, exact: true }).click()
       await expect(page).toHaveURL(section.path)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(section.heading)
+      await expect(searchBox(page)).toBeVisible()
+      await expect(initialsButton(page)).toHaveText('NH')
       await expect(rail.getByRole('link', { name: section.label, exact: true })).toHaveClass(
         /active/,
       )
@@ -86,9 +99,13 @@ test.describe('at 1024px wide', () => {
       '/deals',
       '/pipeline',
       `/deals/${deal.id}`,
+      '/deals/abc',
+      '/nowhere',
     ]) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(searchBox(page), path).toBeVisible()
+      await expect(initialsButton(page), path).toBeVisible()
       await expect(page.getByText('Loading…')).toHaveCount(0)
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,

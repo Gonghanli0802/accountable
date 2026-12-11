@@ -1,7 +1,9 @@
 import { Link, type RouteObject } from 'react-router'
+import { UserMenu } from './auth/UserMenu'
 import { PageHeader } from './components/PageHeader'
 import { Shell } from './components/Shell'
 import { crmRailItems, crmRoutes } from './crm/routes'
+import { HeaderSearch } from './crm/search/HeaderSearch'
 
 function NotFound() {
   return (
@@ -16,7 +18,7 @@ function NotFound() {
 export const routes: RouteObject[] = [
   {
     path: '/',
-    element: <Shell items={crmRailItems} />,
+    element: <Shell items={crmRailItems} search={<HeaderSearch />} account={<UserMenu />} />,
     children: [...crmRoutes, { path: '*', element: <NotFound /> }],
   },
 ]

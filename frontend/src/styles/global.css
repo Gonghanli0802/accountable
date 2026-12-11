@@ -137,13 +137,6 @@ textarea {
   color: var(--on-green);
   font-weight: 600;
 }
-/* The light and dark toggle: a rail item at the foot of the rail. */
-.theme-toggle {
-  margin-top: auto;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
 
 .main {
   padding: 24px var(--main-padding) 36px;
@@ -188,6 +181,230 @@ textarea {
   display: flex;
   gap: 8px;
   align-items: center;
+}
+
+/* ---------- the search box in the header row (docs/specs/search.md) ---------- */
+.header-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 300px;
+  height: 38px;
+  padding: 0 12px;
+  margin-right: 4px;
+  background: var(--panel);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow);
+  color: var(--ink-2);
+}
+.header-search svg {
+  flex: none;
+}
+.header-search:focus-within {
+  box-shadow: var(--focus), var(--shadow);
+  color: var(--ink);
+}
+.header-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-size: 14px;
+  outline: none;
+}
+/* The ring is on the box around it. */
+.header-search input:focus-visible {
+  box-shadow: none;
+}
+.header-search input::placeholder {
+  color: var(--ink-2);
+}
+@media (max-width: 1279px) {
+  .header-search {
+    width: 220px;
+  }
+}
+
+.search-results {
+  width: 470px;
+  max-width: calc(100vw - 24px);
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+  background: var(--popover);
+  color: var(--ink);
+  border-radius: 12px;
+  box-shadow: var(--shadow-dialog);
+  padding: 8px;
+  z-index: 50;
+}
+.search-group-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--ink-2);
+  padding: 8px 10px 4px;
+}
+.search-result {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.search-result.active {
+  background: var(--soft);
+}
+.search-kind {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--ink-2);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.search-result.active .search-kind {
+  background: var(--panel);
+}
+.search-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.search-name {
+  font-size: 14px;
+}
+.search-name b {
+  font-weight: 700;
+}
+.search-line {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  margin-top: 1px;
+}
+.search-empty {
+  padding: 10px;
+  color: var(--ink-2);
+}
+
+/* ---------- your initials, and the menu under them (docs/specs/sign-in.md, The menu) ---------- */
+.initials-button {
+  width: 38px;
+  height: 38px;
+  margin-left: 6px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--initials-bg);
+  color: var(--initials-ink);
+  font: 600 13px var(--font-sans);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+/* aria-expanded, not data-state: the tooltip sets the button's data-state to its own state. */
+.initials-button[aria-expanded='true'] {
+  box-shadow: var(--focus);
+}
+
+.user-menu {
+  width: 280px;
+  max-width: calc(100vw - 24px);
+  background: var(--popover);
+  color: var(--ink);
+  border-radius: 12px;
+  box-shadow: var(--shadow-dialog);
+  padding: 6px;
+  z-index: 50;
+}
+.menu-head {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  padding: 10px;
+}
+.menu-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.menu-name {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-email {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-line {
+  height: 1px;
+  background: var(--line);
+  margin: 6px 4px;
+}
+.menu-caption {
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--ink-2);
+  padding: 6px 10px;
+}
+.theme-track {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  margin: 0 8px 6px;
+  padding: 3px;
+  background: var(--chosen-track);
+  border-radius: 10px;
+}
+.theme-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0 7px;
+  border-radius: 8px;
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.theme-option:hover {
+  color: var(--ink);
+}
+.theme-option.on {
+  background: var(--chosen-bg);
+  color: var(--chosen-ink);
+  font-weight: 600;
+}
+.theme-option:has(input:focus-visible) {
+  box-shadow: var(--focus);
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-item:hover {
+  background: var(--soft);
 }
 
 /* ---------- panels ---------- */

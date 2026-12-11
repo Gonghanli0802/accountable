@@ -1,6 +1,8 @@
 // Screenshots of the built screens beside mockup 2's, for the person to judge after each phase.
 //
-//   node docs/changes/multi-user/screens/shoot.mjs http://localhost:5175 http://127.0.0.1:8002
+//   node docs/changes/multi-user/screens/shoot.mjs http://localhost:5175 http://127.0.0.1:8002 phase-3
+//
+// The last argument is the folder the screenshots go in, beside this script.
 //
 // Start the app first, in local mode, with fresh sample data in a database of its own, for example:
 //   ACCOUNTABLE_DB_PATH=/tmp/shots.db uv run uvicorn accountable.main:app --port 8002
@@ -18,7 +20,7 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const mockups = path.join(here, '..', 'mockups')
 const base = process.argv[2] ?? 'http://localhost:5175'
 const apiBase = `${process.argv[3] ?? 'http://127.0.0.1:8002'}/api`
-const out = path.join(here, 'phase-1')
+const out = path.join(here, process.argv[4] ?? 'phase-3')
 mkdirSync(out, { recursive: true })
 
 async function tokenFor(email) {
@@ -71,7 +73,19 @@ await send(sam, 'POST', '/activities', {
   occurred_at: at(11),
 })
 
-async function shoot(browser, { name, url, theme, signedIn, ready }) {
+// What to do on a page before its screenshot, after it has loaded.
+const STEPS = {
+  async search(page) {
+    await page.getByRole('combobox', { name: 'Search organizations, contacts and deals' }).fill('car')
+    await page.locator('.search-results [role="option"]').first().waitFor()
+  },
+  async menu(page) {
+    await page.getByRole('button', { name: /^Menu for / }).click()
+    await page.locator('.user-menu').waitFor()
+  },
+}
+
+async function shoot(browser, { name, url, theme, signedIn, ready, step }) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     reducedMotion: 'reduce',
@@ -88,6 +102,7 @@ async function shoot(browser, { name, url, theme, signedIn, ready }) {
   await page.goto(base + url)
   await page.locator(ready).first().waitFor()
   await page.waitForLoadState('networkidle')
+  if (step) await STEPS[step](page)
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(300)
   const file = path.join(out, `${name}.png`)
@@ -119,39 +134,45 @@ async function board(browser, title, tiles, file) {
 
 const browser = await chromium.launch({ channel: 'chrome' })
 const signIn = { url: '/', signedIn: false, ready: '.sign-in-panel h1' }
+const dashboard = { url: '/', signedIn: true, ready: '[data-testid="recent-entry"]' }
 const dealPage = { url: `/deals/${deal.id}`, signedIn: true, ready: '.event' }
-const shots = {
-  signInLight: await shoot(browser, { name: 'sign-in-light', theme: 'light', ...signIn }),
-  signInDark: await shoot(browser, { name: 'sign-in-dark', theme: 'dark', ...signIn }),
-  dealLight: await shoot(browser, { name: 'deal-light', theme: 'light', ...dealPage }),
-  dealDark: await shoot(browser, { name: 'deal-dark', theme: 'dark', ...dealPage }),
-  sampleLight: await shoot(browser, {
-    name: 'sample-deal-light',
-    theme: 'light',
-    url: '/deals/6',
-    signedIn: true,
-    ready: '.event',
-  }),
+// Each comparison: mockup 2's screenshot, then the build in light and dark mode.
+const COMPARISONS = [
+  { name: 'sign-in', title: 'Sign-in', mockup: '2-header-row-sign-in.png', screen: signIn },
+  { name: 'dashboard', title: 'The dashboard', mockup: '2-header-row-dashboard.png', screen: dashboard },
+  {
+    name: 'search',
+    title: 'Search, after typing "car"',
+    mockup: '2-header-row-search.png',
+    screen: { ...dashboard, step: 'search' },
+  },
+  {
+    name: 'menu',
+    title: 'The menu under your initials',
+    mockup: '2-header-row-menu-dark.png',
+    screen: { ...dashboard, step: 'menu' },
+  },
+  {
+    name: 'deal',
+    title: 'A deal: who added it and changed it, and who added each activity',
+    mockup: '2-header-row-record.png',
+    screen: dealPage,
+  },
+]
+for (const comparison of COMPARISONS) {
+  const tiles = [{ label: 'Mockup 2', file: path.join(mockups, comparison.mockup) }]
+  for (const theme of ['light', 'dark']) {
+    const file = await shoot(browser, { name: `${comparison.name}-${theme}`, theme, ...comparison.screen })
+    tiles.push({ label: `Built, ${theme}`, file })
+  }
+  await board(browser, `${comparison.title}: mockup 2 beside the build`, tiles, `${comparison.name}-board.png`)
 }
-await board(
-  browser,
-  'Sign-in: mockup 2 beside the build',
-  [
-    { label: 'Mockup 2', file: path.join(mockups, '2-header-row-sign-in.png') },
-    { label: 'Built, light', file: shots.signInLight },
-    { label: 'Built, dark', file: shots.signInDark },
-  ],
-  'sign-in-board.png',
-)
-await board(
-  browser,
-  'A deal page: mockup 2 beside the build',
-  [
-    { label: 'Mockup 2', file: path.join(mockups, '2-header-row-record.png') },
-    { label: 'Built, light', file: shots.dealLight },
-    { label: 'Built, dark', file: shots.dealDark },
-  ],
-  'deal-board.png',
-)
+await shoot(browser, {
+  name: 'sample-deal-light',
+  theme: 'light',
+  url: '/deals/6',
+  signedIn: true,
+  ready: '.event',
+})
 await browser.close()
 console.log(`Saved in ${out}`)

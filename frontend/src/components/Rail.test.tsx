@@ -34,13 +34,11 @@ describe('Rail', () => {
     expect(getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current')
   })
 
-  it('ends with the light and dark toggle, which is never the current section', () => {
-    const { getByRole } = renderRail('/')
+  it('has no theme toggle: the theme is in the menu under your initials', () => {
+    const { getByRole, queryByRole } = renderRail('/')
     const nav = getByRole('navigation', { name: 'Sections' })
-    const toggle = getByRole('button', { name: 'Switch to dark mode' })
-    expect(nav.lastElementChild).toBe(toggle)
-    expect(toggle).not.toHaveAttribute('aria-current')
-    expect(toggle).not.toHaveClass('active')
+    expect(queryByRole('button')).not.toBeInTheDocument()
+    expect(nav.lastElementChild).toBe(getByRole('link', { name: 'Organizations' }))
   })
 
   it('shows the full section name as a tooltip', async () => {

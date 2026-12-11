@@ -6,7 +6,16 @@ from fastapi import APIRouter, Body, Depends, Path, Query, status
 from pydantic import AfterValidator
 
 from accountable.auth.routes import SignedIn, signed_in
-from accountable.crm import activities, contacts, dashboard, deals, deletes, organizations, stages
+from accountable.crm import (
+    activities,
+    contacts,
+    dashboard,
+    deals,
+    deletes,
+    organizations,
+    search,
+    stages,
+)
 from accountable.crm.schemas import (
     MAX_ID,
     ActivityOut,
@@ -17,6 +26,7 @@ from accountable.crm.schemas import (
     DeletePreview,
     OrganizationDetail,
     OrganizationListItem,
+    SearchOut,
     StageOut,
     problem,
 )
@@ -55,6 +65,12 @@ def list_stages() -> list[dict]:
 def get_dashboard() -> dict:
     with transaction() as conn:
         return dashboard.dashboard(conn)
+
+
+@router.get("/search", response_model=SearchOut)
+def search_records(q: Annotated[str, Query()] = "") -> dict:
+    with transaction() as conn:
+        return search.search(conn, q)
 
 
 # ---------- organizations ----------

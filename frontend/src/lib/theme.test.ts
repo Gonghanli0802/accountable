@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { THEME_KEY, applyTheme, currentTheme, saveTheme, storedTheme } from './theme'
+import { THEME_KEY, applyTheme, chooseTheme, currentTheme, saveTheme, storedTheme } from './theme'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -27,9 +27,9 @@ describe('storedTheme', () => {
     expect(storedTheme()).toBe('light')
   })
 
-  it('is dark when dark is stored', () => {
-    localStorage.setItem(THEME_KEY, 'dark')
-    expect(storedTheme()).toBe('dark')
+  it.each(['light', 'dark', 'system'])('reads back %s', (theme) => {
+    localStorage.setItem(THEME_KEY, theme)
+    expect(storedTheme()).toBe(theme)
   })
 
   it('is light when the browser refuses storage', () => {
@@ -52,23 +52,79 @@ describe('saveTheme', () => {
   })
 })
 
-describe('applyTheme and currentTheme', () => {
-  it('is light before any mode is applied', () => {
-    expect(currentTheme()).toBe('light')
+/** A device whose light or dark setting the test can change. */
+function device(dark: boolean) {
+  const listeners = new Set<() => void>()
+  const media = {
+    matches: dark,
+    addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+  }
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+    expect(query).toBe('(prefers-color-scheme: dark)')
+    return media as unknown as MediaQueryList
   })
+  return {
+    turn(nowDark: boolean) {
+      media.matches = nowDark
+      listeners.forEach((listener) => listener())
+    },
+    listening: () => listeners.size,
+  }
+}
 
-  it('sets and changes data-theme on <html>, and reads it back', () => {
+const mode = () => document.documentElement.dataset.theme
+
+describe('applyTheme', () => {
+  it('sets and changes data-theme on <html>', () => {
     applyTheme('dark')
-    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
-    expect(currentTheme()).toBe('dark')
+    expect(mode()).toBe('dark')
     applyTheme('light')
-    expect(document.documentElement).toHaveAttribute('data-theme', 'light')
-    expect(currentTheme()).toBe('light')
+    expect(mode()).toBe('light')
   })
 
   it("leaves color-scheme to the tokens once the first frame's inline value has done its job", () => {
     document.documentElement.style.colorScheme = 'dark'
     applyTheme('light')
     expect(document.documentElement.style.colorScheme).toBe('')
+  })
+
+  it("follows the device's setting with System, and its changes while the page is open", () => {
+    const phone = device(true)
+    applyTheme('system')
+    expect(mode()).toBe('dark')
+    phone.turn(false)
+    expect(mode()).toBe('light')
+    phone.turn(true)
+    expect(mode()).toBe('dark')
+  })
+
+  it('stops following the device once Light is picked', () => {
+    const phone = device(false)
+    applyTheme('system')
+    expect(phone.listening()).toBe(1)
+    applyTheme('light')
+    expect(phone.listening()).toBe(0)
+    phone.turn(true)
+    expect(mode()).toBe('light')
+  })
+})
+
+describe('chooseTheme and currentTheme', () => {
+  it('shows the theme, remembers it, and reads it back', () => {
+    device(true)
+    chooseTheme('system')
+    expect(mode()).toBe('dark')
+    expect(localStorage.getItem(THEME_KEY)).toBe('system')
+    expect(currentTheme()).toBe('system')
+    chooseTheme('light')
+    expect(currentTheme()).toBe('light')
+  })
+
+  it("still switches when the browser won't store the choice", () => {
+    storageRefuses()
+    chooseTheme('dark')
+    expect(mode()).toBe('dark')
+    expect(currentTheme()).toBe('dark')
   })
 })

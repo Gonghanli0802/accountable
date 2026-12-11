@@ -5,8 +5,12 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { routes } from './App'
+import { meKey } from './auth/me'
+import { SessionProvider } from './auth/session'
+import { SEARCH_LABEL } from './crm/search/HeaderSearch'
 import type { Dashboard } from './crm/types'
 import { mockApi } from './test/api'
+import { NINA, fakeSession } from './test/session'
 
 const emptyDashboard: Dashboard = {
   today: '2026-12-05',
@@ -27,18 +31,25 @@ const emptyDashboard: Dashboard = {
 
 const greeting = /^Good (morning|afternoon|evening)$/
 
+const searchBox = () => screen.getByRole('combobox', { name: SEARCH_LABEL })
+const initials = () => screen.getByRole('button', { name: 'Menu for Nina Hart' })
+
 /** The app's own routes, at an address, the way main.tsx renders them. */
 function renderApp(address: string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
   })
+  // Signed in as Nina Hart, as the gate in main.tsx makes sure before the routes show.
+  queryClient.setQueryData(meKey, NINA)
   const router = createMemoryRouter(routes, { initialEntries: [address] })
   const user = userEvent.setup()
   render(
     <QueryClientProvider client={queryClient}>
-      <Tooltip.Provider delayDuration={0}>
-        <RouterProvider router={router} />
-      </Tooltip.Provider>
+      <SessionProvider session={fakeSession().session}>
+        <Tooltip.Provider delayDuration={0}>
+          <RouterProvider router={router} />
+        </Tooltip.Provider>
+      </SessionProvider>
     </QueryClientProvider>,
   )
   return { user, router }
@@ -58,6 +69,16 @@ describe('App', () => {
     renderApp('/')
     expect(await screen.findByRole('heading', { level: 1, name: greeting })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Sections' })).toBeInTheDocument()
+    // The search box is in the header row, before the page's own button.
+    const header = screen.getByRole('heading', { level: 1, name: greeting }).closest('header')!
+    expect(header).toContainElement(searchBox())
+    expect(
+      searchBox().compareDocumentPosition(screen.getByRole('button', { name: 'Add deal' })),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    // Then your initials, at the end.
+    expect(
+      screen.getByRole('button', { name: 'Add deal' }).compareDocumentPosition(initials()),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   it.each([
@@ -69,6 +90,8 @@ describe('App', () => {
     renderApp(address)
     expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: heading })).toHaveAttribute('aria-current', 'page')
+    expect(searchBox()).toBeInTheDocument()
+    expect(initials()).toBeInTheDocument()
   })
 
   it.each(['/organizations/abc', '/contacts/abc', '/deals/abc'])(
@@ -78,6 +101,8 @@ describe('App', () => {
       expect(
         await screen.findByRole('heading', { level: 1, name: 'Not found' }),
       ).toBeInTheDocument()
+      expect(searchBox()).toBeInTheDocument()
+      expect(initials()).toBeInTheDocument()
     },
   )
 
@@ -96,6 +121,8 @@ describe('App', () => {
     const { user } = renderApp('/nowhere')
     expect(screen.getByRole('heading', { level: 1, name: 'Not found' })).toBeInTheDocument()
     expect(screen.getByText("There's no page at this address.")).toBeInTheDocument()
+    expect(searchBox()).toBeInTheDocument()
+    expect(initials()).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Back to the dashboard' }))
     expect(await screen.findByRole('heading', { level: 1, name: greeting })).toBeInTheDocument()

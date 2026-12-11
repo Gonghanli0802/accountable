@@ -1,4 +1,14 @@
-import { api, expect, seed, startIn, test, type Page } from './fixtures'
+import {
+  api,
+  expect,
+  initialsButton,
+  pickTheme,
+  seed,
+  startIn,
+  test,
+  userMenu,
+  type Page,
+} from './fixtures'
 
 test.beforeAll(() => seed())
 
@@ -13,8 +23,6 @@ const DARK_LINE = 'rgb(38, 50, 54)'
 const DARK_SECONDARY = 'rgb(152, 166, 171)'
 const DARK_INK = 'rgb(220, 227, 229)'
 
-const toggle = (page: Page, to: 'dark' | 'light') =>
-  page.getByRole('button', { name: `Switch to ${to} mode` })
 const html = (page: Page) => page.locator('html')
 const body = (page: Page) => page.locator('body')
 const rail = (page: Page) => page.getByRole('navigation', { name: 'Sections' })
@@ -29,26 +37,48 @@ async function expectLight(page: Page) {
   await expect(body(page)).toHaveCSS('background-color', LIGHT_PAGE)
 }
 
-test('the toggle switches between light and dark', async ({ page }) => {
+test('the menu switches between light and dark, and stays open after a pick', async ({ page }) => {
   await page.goto('/')
   await expectLight(page)
   await expect(rail(page)).toHaveCSS('background-color', MIDNIGHT)
 
-  await toggle(page, 'dark').click()
+  await initialsButton(page).click()
+  const theme = userMenu(page).getByRole('radiogroup', { name: 'Theme' })
+  await expect(theme.getByRole('radio', { name: 'Light' })).toBeChecked()
+  await theme.getByText('Dark', { exact: true }).click()
   await expectDark(page)
+  await expect(userMenu(page)).toBeVisible()
+  await expect(userMenu(page)).toHaveCSS('background-color', DARK_POPOVER)
   await expect(page.locator('.panel').first()).toHaveCSS('background-color', DARK_PANEL)
   await expect(rail(page)).toHaveCSS('background-color', DARK_RAIL)
-  await expect(toggle(page, 'light')).toBeVisible()
 
-  await toggle(page, 'light').click()
+  await theme.getByText('Light', { exact: true }).click()
   await expectLight(page)
   await expect(rail(page)).toHaveCSS('background-color', MIDNIGHT)
-  await expect(toggle(page, 'dark')).toBeVisible()
+})
+
+test("System follows the device's setting, and its changes, without a reload", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/')
+  await expectLight(page)
+  await pickTheme(page, 'System')
+  await expectDark(page)
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expectLight(page)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expectDark(page)
+
+  // Picking Light stops following the device.
+  await pickTheme(page, 'Light')
+  await expectLight(page)
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expectLight(page)
 })
 
 test('the choice is remembered after a reload and in a new page', async ({ page, context }) => {
   await page.goto('/deals')
-  await toggle(page, 'dark').click()
+  await pickTheme(page, 'Dark')
   await page.reload()
   await expectDark(page)
 
@@ -57,7 +87,7 @@ test('the choice is remembered after a reload and in a new page', async ({ page,
   await expectDark(another)
   await another.close()
 
-  await toggle(page, 'light').click()
+  await pickTheme(page, 'Light')
   await page.reload()
   await expectLight(page)
 })
@@ -74,6 +104,16 @@ test('dark mode is set before the app runs, so the page never flashes light', as
   await expect(html(page)).toHaveAttribute('data-theme', 'dark')
   await expect(html(page)).toHaveCSS('color-scheme', 'dark')
   await expect(page.getByRole('navigation', { name: 'Sections' })).toHaveCount(0)
+})
+
+test('System on a dark device is set before the app runs too', async ({ page, allowProblems }) => {
+  allowProblems(/ERR_FAILED|Failed to load/)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await startIn(page, 'system')
+  await page.route('**/src/main.tsx', (route) => route.abort())
+  await page.goto('/')
+  await expect(html(page)).toHaveAttribute('data-theme', 'dark')
+  await expect(html(page)).toHaveCSS('color-scheme', 'dark')
 })
 
 test.describe('in dark mode', () => {
@@ -110,7 +150,9 @@ test.describe('in dark mode', () => {
     await expect(message).toHaveCSS('color', DARK_INK)
   })
 
-  test('the toggle is on every page, record and "Not found" pages included', async ({ page }) => {
+  test('the theme is in the menu on every page, record and "Not found" pages included', async ({
+    page,
+  }) => {
     const deal = (await api.get<{ id: number }[]>('/deals'))[0]
     for (const path of [
       '/',
@@ -123,7 +165,9 @@ test.describe('in dark mode', () => {
     ]) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      await expect(toggle(page, 'light'), path).toBeVisible()
+      await initialsButton(page).click()
+      await expect(userMenu(page).getByRole('radio', { name: 'Dark' }), path).toBeChecked()
+      await page.keyboard.press('Escape')
     }
   })
 
@@ -132,7 +176,7 @@ test.describe('in dark mode', () => {
     const search = page.getByLabel('Search contacts')
     await search.fill('Okafor')
     await expect(page.locator('tbody tr')).toHaveCount(1)
-    await toggle(page, 'light').click()
+    await pickTheme(page, 'Light')
     await expectLight(page)
     await expect(search).toHaveValue('Okafor')
     await expect(page.locator('tbody tr')).toHaveCount(1)

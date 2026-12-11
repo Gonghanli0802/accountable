@@ -20,12 +20,12 @@ test('add an organization, find it with the search box, and sort both ways', asy
     'https://bayside.example',
   )
 
-  await page.getByLabel('Search organizations').fill(name.toUpperCase().slice(-8))
+  await page.getByLabel('Search organizations', { exact: true }).fill(name.toUpperCase().slice(-8))
   await expect(page.locator('tbody tr')).toHaveCount(1)
   await expect(page.locator('tbody tr')).toContainText(name)
-  await page.getByLabel('Search organizations').fill('zzz-nothing')
+  await page.getByLabel('Search organizations', { exact: true }).fill('zzz-nothing')
   await expect(page.getByText("No matches for 'zzz-nothing'")).toBeVisible()
-  await page.getByLabel('Search organizations').fill('')
+  await page.getByLabel('Search organizations', { exact: true }).fill('')
 
   const names = (await api.get<{ name: string }[]>('/organizations')).map((o) => o.name)
   const sorted = [...names].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))
