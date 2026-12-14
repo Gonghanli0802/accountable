@@ -176,11 +176,16 @@ def test_a_database_with_rows_in_every_table_upgrades_from_0001_keeping_every_ro
             assert row["created_at"] == stamp["created_at"]
 
 
-def test_every_migration_renders_as_postgres_sql_with_no_database():
+def _postgres_sql() -> str:
+    """Every migration, rendered as the SQL it would run on Postgres, with no database."""
     config = alembic_config("postgresql+psycopg://accountable@db.invalid/accountable")
     config.output_buffer = io.StringIO()
     command.upgrade(config, "head", sql=True)
-    sql = config.output_buffer.getvalue()
+    return config.output_buffer.getvalue()
+
+
+def test_every_migration_renders_as_postgres_sql_with_no_database():
+    sql = _postgres_sql()
     assert "CREATE TABLE organizations" in sql
     assert "CREATE TABLE people" in sql
     assert "ALTER TABLE deals ADD COLUMN created_by VARCHAR(36)" in sql
@@ -190,3 +195,9 @@ def test_every_migration_renders_as_postgres_sql_with_no_database():
     )
     assert "CREATE INDEX ix_contacts_created_by ON contacts (created_by)" in sql
     assert "_alembic_tmp" not in sql  # Postgres changes tables in place, without copying them.
+
+
+def test_every_table_on_postgres_has_row_level_security_so_supabases_data_api_reaches_none():
+    sql = _postgres_sql()
+    for table in [*metadata.tables, "alembic_version"]:
+        assert f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY" in sql

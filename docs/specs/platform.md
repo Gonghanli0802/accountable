@@ -17,7 +17,7 @@ Accountable runs in two places: on the computer of whoever works on it, with no 
 *Decided:* two modes, and the command decides which, never what's in `.env`:
 
 - **Local mode:** `npm run dev`, `npm run seed`, `npm run clear` and every test, the end-to-end tests and the `ui-check` subagent included. The SQLite file, the made-up teammates (see ["Local mode's made-up teammates"](sign-in.md#local-modes-made-up-teammates)), and no internet. These commands never read `.env`, and ignore the Supabase settings even when they're set in the environment.
-- **Supabase mode:** `npm start`, which takes the settings from `.env`, and Render, which has them in its dashboard. Postgres and Auth on Supabase, with real people signing in. It needs all three Supabase settings, and if any is missing it stops at start with a message naming it, rather than falling back to local mode.
+- **Supabase mode:** `npm start`, which takes the settings from `.env`, and Render, which has them in its dashboard. Postgres and Auth on Supabase, with real people signing in. It needs all three Supabase settings, and if any is missing it stops at start with a message naming it, rather than falling back to local mode. It also stops at start while the Supabase project lets anyone sign up (see ["People"](sign-in.md#people)).
 
 Local mode answers only to `localhost` and `127.0.0.1`, so even if it were started on Render by mistake, nobody could reach it from the internet.
 
@@ -94,6 +94,8 @@ Each area file lists its own table's columns, under Database table. Every record
 
 Indexes on every foreign key and on `(stage, position)`. The tables are created and changed through migrations (Alembic), which the backend runs when it starts, on SQLite and on Postgres alike, so a later change to a table keeps the data already in it.
 
+On Postgres, every table, Alembic's own `alembic_version` included, has row level security turned on with no policies. Supabase's Data API, which anyone with the publishable key can call, then reaches none of them, so the only way to the data is through the backend, which checks the token. The backend owns the tables, so its own queries aren't held back. A migration that adds a table turns it on for that table too.
+
 ## Commands
 
 As in `docs/TECH_STACK.md`, with `npm install` once beforehand (decision 8):
@@ -120,7 +122,8 @@ As in `docs/TECH_STACK.md`, `npm test` runs all of it, each test run with a data
   - Who added what: who added and who last changed each kind of record, including through the rules (a won deal's contact, the contacts a deleted organization leaves) and not for a change of place in a column; the `people` table saved and brought up to date from tokens.
   - Search: part of a name, upper and lower case, accented capitals, `%` and `_`, the order, five of each kind and the totals.
   - Time zone: today, now and this month in a set zone, such as 23:30 in Toronto when it's already the next day in UTC, and the computer's clock without the setting.
-  - Modes: local mode's commands ignore the Supabase settings in `.env` and the environment; Supabase mode stops at start when a setting is missing; seed and clear never touch `DATABASE_URL`; the Host check in each mode; and the sample data loaded only into a database Accountable has never started against.
+  - Modes: local mode's commands ignore the Supabase settings in `.env` and the environment; Supabase mode stops at start when a setting is missing, and unless a stand-in for Supabase Auth on this computer says sign-ups are off; seed and clear never touch `DATABASE_URL`; the Host check in each mode; and the sample data loaded only into a database Accountable has never started against.
+  - Migrations: they create exactly the tables in the code, keep the data already there, and render as Postgres SQL with no database, with row level security on every table.
 - **Frontend (Vitest):** money and date formatting, late and overdue logic, the funnel and month-by-month calculations, form checks, the delete dialog's wording, the contrast of every text color on its backgrounds in both modes, reading and saving the theme choice (light when nothing or something unknown is stored, and when the browser won't store it), shown names and initials, the sign-in form's checks and messages, the menu, System following the device's setting and its changes, today and now in the team's time zone, and the search box's results and keys.
 - **End to end (Playwright with Google Chrome):** every section and action in this spec that a browser can check, signed in as a made-up teammate through the sign-in form, including a drag on the pipeline that survives a refresh, each delete rule, marking a follow-up done from the dashboard and from a timeline, every screen with no console errors, both with the sample data and after clearing it, and in dark mode, and: signed out, every page shows the sign-in screen and the API refuses; a wrong password; signing out; a link opened while signed out leading to its page after signing in; "Added by" with a teammate's name, and "Sample data"; search finding an organization, a contact and a deal by part of a name in any case; and the theme menu switching the mode, the choice surviving a reload, and System following the device's setting.
 - **By hand, with `npm start` against Supabase,** since no test touches it: sign in with a real account and see your name and initials, add and change a record and see your name on it, search with capitals, move a card on the pipeline, and sign out.

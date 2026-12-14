@@ -47,6 +47,7 @@ People live in Supabase, but Accountable shows who added each record. A record a
 ## People
 
 - A person is someone who can sign in. In Supabase mode, people are added and removed, and given their display name and password, in Supabase's dashboard. Accountable has no sign-up page and no screen to manage people. Everyone can do everything.
+- The backend accepts every token the Supabase project signs (decision 19), so the project must let nobody sign up: otherwise anyone with the publishable key, which is in the page, could make an account and get into the team's data. Supabase mode asks Supabase at start, and stops with a message unless its "Allow new users to sign up" setting is off, or when Supabase can't be asked. Adding people in the dashboard works with it off.
 - A person's **shown name** is the display name set for them in Supabase's dashboard. Someone with no display name, or one that's only spaces, is shown by the part of their email before the @: `casey@example.com` is shown as "casey".
 - Their **initials** come from the shown name: the first letter of its first word and the first letter of its last word, in capitals. Words are separated by spaces, dots, hyphens and underscores. "Nina Hart" gives "NH", "Mary Ann de la Cruz" gives "MC", "jordan.lee" gives "JL", and a name of one word gives one letter, so "casey" gives "C".
 - Where a shown name doesn't fit, such as at the top of the menu, it's cut short with "…", and the full name shows in a tooltip.
