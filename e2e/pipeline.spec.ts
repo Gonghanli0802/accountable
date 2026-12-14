@@ -140,8 +140,9 @@ test.describe('on a wide screen, with every column in view', () => {
     page,
   }) => {
     await page.goto('/pipeline')
+    // cardNames reads the column as it is, so wait for the board's deals first.
+    await expect(column(page, 'Won').getByTestId('deal-card')).toHaveCount(4)
     const won = await cardNames(page, 'Won')
-    expect(won.length).toBe(4)
     const last = won[3]
     // Higher in its own column: the bottom Won card onto the top one.
     await dragCard(page, card(page, last), card(page, won[0]), 'top')
