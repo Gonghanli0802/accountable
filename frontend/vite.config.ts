@@ -56,6 +56,8 @@ export default defineConfig({
     css: { include: [/tokens\.css/] },
     coverage: {
       provider: 'v8',
+      // The end-of-turn hook sets its own, so it can run beside `npm run check`.
+      reportsDirectory: process.env.ACCOUNTABLE_COVERAGE_DIR ?? 'coverage',
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
       reporter: ['text-summary', 'text'],

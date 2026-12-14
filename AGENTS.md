@@ -17,6 +17,8 @@ Update `docs/STATUS.md` when you finish a piece of work
 
 Each change has its own folder, `docs/changes/<branch name>/`, named after its git branch, with its `intent.md` (what the change is for) and `plan.md` (how it gets built). A change also keeps the spec up to date on its branch, in the same change: every area file in `docs/specs/` that it affects, and `docs/spec.md` when the summary, the terms or the index change (a new area file goes in the index, and a new decision in its list). Then the spec describes the product as it will be once the change is merged.
 
+When a decision during the change alters something its documents already say (a mockup pick, an answer to a question, a review fix), update `intent.md`, `plan.md` and every area file it touches in the same step. Dark mode's spec and `multi-user`'s intent each kept a line that a later decision in the same change contradicted.
+
 A change that alters how the product looks starts its Design stage with three different mockups in `docs/changes/<branch name>/mockups/`, each with Playwright screenshots of the dashboard and the pipeline beside it. The person picks one (or a mix) before the spec changes, and `docs/specs/design.md` records the choice under "Chosen mockup". Dark mode skipped this, the person didn't like the result, and the change had to go back to Design.
 
 Only the person can judge how the product looks and whether it works by hand: a mockup, a screen, a walk-through. Show it to them (screenshots, or the running app) and write their verdict in `docs/STATUS.md`. Never record your own judgment as theirs, or use it as the reason to keep something they haven't seen. This went wrong twice: the MVP's STATUS counted the end-to-end tests as the walk-through, and dark mode's first build kept black panels because they looked fine to the agent.
@@ -43,7 +45,7 @@ A test that fails and then passes on a re-run is still a finding. Search `docs/S
 Hooks run some of these for you:
 
 - Before each commit (lefthook, `lefthook.yml`): formats the staged files, then runs lint, types and gitleaks on the staged changes. No tests, so it stays quick. `npm install` sets it up
-- When a coding agent finishes a turn (`.claude/settings.json`): runs `npm run check:quick` and sends any failure back to the agent to fix. It blocks once, then lets the agent stop. It skips the check when no file has changed since the check last passed
+- When a coding agent finishes a turn (`.claude/settings.json`): runs `npm run check:quick` and sends any failure back to the agent to fix. It blocks once, then lets the agent stop. It skips the check when no file has changed since the check last passed. It keeps its coverage files outside the repo, so it can run while an `npm run check` you started is still going
 - Any edit to a `.env` file by a coding agent is blocked
 - On every push to GitHub, to any branch (`.github/workflows/ci.yml`): gitleaks scans the repo first, then `npm run check:quick` runs. CI leaves out the end-to-end tests, so only a local `npm run check` runs them
 

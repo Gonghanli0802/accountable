@@ -6,8 +6,8 @@ Every change is reviewed against this policy before it merges. The reviewer repo
 
 Make a separate pass over every change for each of these:
 
-- **Bugs:** the code does what it's meant to, including when something goes wrong.
-- **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
+- **Bugs:** the code does what it's meant to, including when something goes wrong, and when two of the same thing happen at once: two requests, two tabs, or two servers starting on one database. Why: two moves at once could give the MVP's pipeline duplicate positions, and two first starts on an empty Supabase could each load `multi-user`'s sample data.
+- **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't. Check every way into the data, not only the routes the change adds: an outside service's own API and settings (such as Supabase's Data API and its sign-ups) and other web pages (DNS rebinding). A protection that rests on an outside service's setting is enforced or checked by the code, not left for someone to remember. Why: other web pages could reach the MVP's API through DNS rebinding, and `multi-user` left Supabase's Data API and its sign-ups open.
 - **Matches the spec and plan.md:** the change does what the spec (`docs/spec.md` and the area files in `docs/specs/`) and the `plan.md` in its folder, `docs/changes/<branch name>/`, say, with nothing missing and nothing extra. The change updates every area file whose area it changes, and `docs/spec.md`'s summary, terms and index stay in step with the area files: a new area file is in the index, and each decision is listed with the file it's in.
 - **Follows STANDARDS.md:** the change's code and tests follow the coding standards in `docs/STANDARDS.md`.
 - **Described by the spec:** flag any code that neither `docs/spec.md` nor an area file in `docs/specs/` describes, so the spec stays a description of the whole product.

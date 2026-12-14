@@ -5,7 +5,8 @@
 // question, say), skip the check.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 const input = JSON.parse(readFileSync(0, 'utf8') || '{}')
@@ -45,10 +46,21 @@ try {
 }
 if (now === lastPassed) process.exit(0)
 
+// Coverage files of its own, outside the repo, so this check can run while the agent's own
+// `npm run check` is still going: two Vitest runs can't share frontend/coverage (Vitest stops
+// the second), and two pytest runs would overwrite each other's .coverage.
+const repoId = createHash('sha256').update(cwd).digest('hex').slice(0, 12)
+const coverageDir = path.join(tmpdir(), `accountable-check-on-stop-${repoId}`)
+mkdirSync(coverageDir, { recursive: true })
 const result = spawnSync('npm', ['run', 'check:quick'], {
   cwd,
   encoding: 'utf8',
   maxBuffer: 64 * 1024 * 1024,
+  env: {
+    ...process.env,
+    ACCOUNTABLE_COVERAGE_DIR: path.join(coverageDir, 'vitest'),
+    COVERAGE_FILE: path.join(coverageDir, '.coverage'),
+  },
 })
 if (result.status === 0) {
   writeFileSync(passedFile, `${now}\n`)
