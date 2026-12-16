@@ -15,6 +15,25 @@ export const COULDNT_SIGN_IN = "Couldn't sign in. Check your internet connection
 /** A sign-in that failed, with the message to show on the form. */
 export class SignInError extends Error {}
 
+/** Supabase Auth couldn't be reached to renew the token. The session may well be fine, so it carries on. */
+export class SessionUnavailable extends Error {}
+
+/**
+ * Who a token was given to: its `sub`, read without checking the signature (only the backend checks
+ * tokens). A token that names nobody stands for itself.
+ */
+export function personOf(token: string): string {
+  const payload = token.split('.')[1]
+  try {
+    const claims: unknown = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')))
+    const sub = (claims as { sub?: unknown } | null)?.sub
+    if (typeof sub === 'string' && sub) return sub
+  } catch {
+    // Not a JWT.
+  }
+  return token
+}
+
 export type SessionBackend = {
   /** The session kept from before, when the page opened. */
   initialToken: string | null
@@ -108,12 +127,25 @@ export function localBackend(): SessionBackend {
 
 type AuthErrorLike = { status?: number; code?: string; name?: string }
 
+/** Supabase Auth couldn't be reached, or failed on its side, rather than refusing. */
+const unreachable = (error: AuthErrorLike) =>
+  error.name === 'AuthRetryableFetchError' || !error.status || error.status >= 500
+
 /** The form's message for an error from Supabase Auth. */
 export function supabaseSignInMessage(error: AuthErrorLike): string {
   if (error.status === 429 || error.code === 'over_request_rate_limit') return TOO_MANY_TRIES
-  const unreachable =
-    error.name === 'AuthRetryableFetchError' || !error.status || error.status >= 500
-  return unreachable ? COULDNT_SIGN_IN : WRONG_EMAIL_OR_PASSWORD
+  return unreachable(error) ? COULDNT_SIGN_IN : WRONG_EMAIL_OR_PASSWORD
+}
+
+type SessionResult = {
+  data: { session: { access_token: string } | null }
+  error: AuthErrorLike | null
+}
+
+/** The token from supabase-js's answer. Its own failure to reach Supabase isn't the session ending. */
+function tokenFrom({ data, error }: SessionResult): string | null {
+  if (error && unreachable(error)) throw new SessionUnavailable()
+  return data.session?.access_token ?? null
 }
 
 export async function supabaseBackend(config: SupabaseConfig): Promise<SessionBackend> {
@@ -122,13 +154,15 @@ export async function supabaseBackend(config: SupabaseConfig): Promise<SessionBa
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   })
   // getSession renews the token first when it has run out or is about to.
-  const token = async () => (await auth.getSession()).data.session?.access_token ?? null
+  const token = async () => tokenFrom(await auth.getSession())
   return {
-    initialToken: await token(),
+    initialToken: await token().catch(() => null),
     token,
     async renew() {
-      const { data, error } = await auth.refreshSession()
-      return error ? null : (data.session?.access_token ?? null)
+      const renewed = await auth.refreshSession()
+      // Another tab renewed it first, and kept the new token for this one.
+      if (renewed.error?.name === 'AuthRefreshDiscardedError') return token()
+      return tokenFrom(renewed)
     },
     async signIn(email, password) {
       const result = await auth.signInWithPassword({ email, password }).catch(() => null)
@@ -168,11 +202,16 @@ export type SessionState =
 const signedOut = (by: SignedOutBy): SessionState => ({ status: 'signedOut', token: null, by })
 const signedIn = (token: string): SessionState => ({ status: 'signedIn', token })
 
+/** Who is signed in, or null for nobody. */
+export const personSignedIn = (state: SessionState) =>
+  state.status === 'signedIn' ? personOf(state.token) : null
+
 /** The session outside React, so the API client can ask it for the token. */
 export class SessionStore {
   private state: SessionState = { status: 'starting', token: null }
   private backend: SessionBackend | null = null
   private readonly listeners = new Set<() => void>()
+  private readonly personListeners = new Set<() => void>()
 
   constructor(source: SessionBackend | Promise<SessionBackend>) {
     if (source instanceof Promise)
@@ -194,8 +233,21 @@ export class SessionStore {
 
   private set(state: SessionState) {
     if (state.status === this.state.status && state.token === this.state.token) return
+    const personChanged = personSignedIn(state) !== personSignedIn(this.state)
     this.state = state
+    if (personChanged) this.personListeners.forEach((listener) => listener())
     this.listeners.forEach((listener) => listener())
+  }
+
+  /**
+   * Calls `listener` each time the person signed in changes, signing out included, before anything
+   * shows the change. A renewed token for the same person isn't a change.
+   */
+  readonly onPersonChange = (listener: () => void) => {
+    this.personListeners.add(listener)
+    return () => {
+      this.personListeners.delete(listener)
+    }
   }
 
   readonly subscribe = (listener: () => void) => {
@@ -205,9 +257,27 @@ export class SessionStore {
 
   readonly getState = () => this.state
 
+  /**
+   * Whether `token` was given to the person signed in now. A request sent before someone else signed
+   * in on this browser must never be sent again as them, or end their session.
+   */
+  private isCurrent(token: string | null) {
+    return (
+      token !== null &&
+      this.state.status === 'signedIn' &&
+      personOf(token) === personOf(this.state.token)
+    )
+  }
+
   readonly token = async () => (this.backend ? this.backend.token() : null)
 
-  readonly renew = async () => (this.backend ? this.backend.renew() : null)
+  /** After the backend refused `refused`: a renewed token for the same person, or null. */
+  readonly renew = async (refused: string) => {
+    if (!this.backend || !this.isCurrent(refused)) return null
+    const renewed = await this.backend.renew()
+    // Someone else may have signed in while it renewed.
+    return renewed && this.isCurrent(refused) && this.isCurrent(renewed) ? renewed : null
+  }
 
   readonly signIn = async (email: string, password: string) => {
     if (!this.backend) throw new SignInError(COULDNT_SIGN_IN)
@@ -220,9 +290,12 @@ export class SessionStore {
     await this.backend?.signOut()
   }
 
-  /** The backend refused the session (signed out elsewhere, or removed in Supabase). */
-  readonly sessionEnded = () => {
-    if (this.state.status === 'signedOut') return
+  /**
+   * The backend refused `refused` (signed out elsewhere, or removed in Supabase). It ends the session
+   * only while that person is the one signed in.
+   */
+  readonly sessionEnded = (refused: string | null) => {
+    if (!this.isCurrent(refused)) return
     this.set(signedOut('ended'))
     void this.backend?.signOut()
   }
@@ -248,6 +321,6 @@ export function useSession() {
     ...state,
     signIn: session.signIn,
     signOut: session.signOut,
-    sessionEnded: session.sessionEnded,
+    onPersonChange: session.onPersonChange,
   }
 }

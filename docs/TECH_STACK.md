@@ -3,7 +3,7 @@ This project will use the following high level technical stack:
 1. Node.js 26, the current LTS (24 or later works) / TypeScript for the frontend, using React and Vite, in `frontend/`
 2. Python 3.12 for the backend using uv, with FastAPI, in `backend/`, with `pyproject.toml` and `uv.lock` at the repo root
 
-The frontend gets its data from the backend's JSON API. The backend keeps the data with SQLAlchemy Core and no raw SQL: in a local SQLite file in local mode, and in Postgres on Supabase in Supabase mode. It fills a new database with the sample data.
+The frontend gets its data from the backend's JSON API. The backend keeps the data with SQLAlchemy Core and no raw SQL, apart from the two statements SQLAlchemy has no construct for (SQLite's foreign keys pragma and Postgres's row level security): in a local SQLite file in local mode, and in Postgres on Supabase in Supabase mode. It fills a new database with the sample data.
 
 Prefer popular, well-supported libraries to custom code, such as for the data tables, the charts and the drag-and-drop pipeline. Don't hand-roll what a mature library does well.
 

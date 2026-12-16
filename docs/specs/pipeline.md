@@ -10,6 +10,7 @@ Part of the spec. [`docs/spec.md`](../spec.md) has the summary of the whole prod
 - Cards sit inside the column on the soft surface (`#F6F9FA`, or `#1E272B` in dark mode). A card shows the deal's name, the organization, the value, the close date with a calendar icon, and the main contact with the probability (marked "set by hand" when it is). A late deal's card shows a "Late" badge and its close date in Raspberry. Clicking a card, or pressing Enter on it, opens the deal's page.
 - Cards are dragged with the mouse, and with the keyboard (focus a card, Space to lift, arrows to move, Space to drop, Escape to cancel) through the drag-and-drop library's built-in support.
 - When a card is dropped, the board and the column totals change at once, before the server replies. If the server refuses the move, the card goes back and an error message says so, and any moves queued behind it are dropped rather than sent.
+- While a move is on its way, the board doesn't fetch its deals again when its tab comes back into focus (decision 23), which would put the card back until the move landed. Once the last move settles, the board fetches them again.
 
 ## Pipeline order
 

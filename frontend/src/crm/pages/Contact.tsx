@@ -11,7 +11,14 @@ import { DeleteRecord } from '../DeleteRecord'
 import { ContactForm } from '../forms/ContactForm'
 import { useContact } from '../queries'
 import { Timeline } from '../Timeline'
-import { LoadError, OrganizationLink, RecordLoading, RecordNotFound, isNotFound } from './common'
+import {
+  LoadError,
+  OrganizationLink,
+  RecordLoadError,
+  RecordLoading,
+  RecordNotFound,
+  isNotFound,
+} from './common'
 
 export function Contact() {
   const id = Number(useParams().id)
@@ -21,12 +28,8 @@ export function Contact() {
   const [deleting, setDeleting] = useState(false)
 
   if (contact.isPending) return <RecordLoading table="Contacts" to="/contacts" />
-  if (contact.isError)
-    return isNotFound(contact.error) ? (
-      <RecordNotFound table="Contacts" to="/contacts" />
-    ) : (
-      <LoadError />
-    )
+  if (isNotFound(contact.error)) return <RecordNotFound table="Contacts" to="/contacts" />
+  if (contact.isLoadingError) return <RecordLoadError table="Contacts" to="/contacts" />
   const person = contact.data
 
   return (
@@ -49,6 +52,8 @@ export function Contact() {
           </>
         }
       />
+      {/* Fetching it again failed: the page, and any open form, stay as they were. */}
+      {contact.isRefetchError && <LoadError />}
       <div className="record-grid">
         <div className="record-side">
           <section className="panel" aria-label="Details">

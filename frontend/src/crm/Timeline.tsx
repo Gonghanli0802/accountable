@@ -75,9 +75,10 @@ export function Timeline({ on, showDeals }: Props) {
           Log activity
         </Button>
       </div>
+      {timeline.isRefetchError && <p className="caption">Couldn't load the timeline.</p>}
       {timeline.isPending ? (
         <p className="caption">Loading…</p>
-      ) : timeline.isError ? (
+      ) : timeline.isLoadingError ? (
         <p className="caption">Couldn't load the timeline.</p>
       ) : timeline.data.length === 0 ? (
         <p className="empty-inline">No activity yet</p>

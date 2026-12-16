@@ -21,7 +21,7 @@ class NotSignedIn(Exception):
 
 
 class SignInUnavailable(Exception):
-    """503: Supabase's signing keys couldn't be fetched, so no token can be checked.
+    """503: Supabase's signing keys couldn't be fetched or used, so a token can't be checked yet.
 
     Not a 401, which would send everyone to the sign-in screen while their sessions are fine.
     """

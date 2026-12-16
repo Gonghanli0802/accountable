@@ -52,7 +52,9 @@ export const organizationSchema = z.object({
     .trim()
     .max(500, tooLong(500))
     .refine(looksLikeWebAddress, 'Enter a valid web address')
-    .transform(cleanWebsite),
+    .transform(cleanWebsite)
+    // The added `https://` counts too: the database keeps 500 characters at most.
+    .refine((website) => (website ?? '').length <= 500, tooLong(500)),
   industry: optionalText(100),
   notes: optionalText(5000),
 })

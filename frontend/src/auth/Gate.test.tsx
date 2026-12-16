@@ -6,8 +6,9 @@ import { createMemoryRouter } from 'react-router'
 import { COULDNT_LOAD, api, connectSession } from '../lib/api'
 import { now } from '../lib/clock'
 import { mockApi, reply, type Routes } from '../test/api'
-import { NINA, fakeSession } from '../test/session'
+import { NINA, NINA_TOKEN, SAM, SAM_TOKEN, fakeSession, tokenFor } from '../test/session'
 import { Gate } from './Gate'
+import { useMe } from './me'
 import { SessionProvider, SessionStore, useSession } from './session'
 
 const SIGNED_OUT = reply(401, { errors: { sign_in: 'Sign in to continue' } })
@@ -18,9 +19,15 @@ function DealPage() {
     queryFn: () => api.get<{ name: string }>('/deals/3'),
   })
   const { signOut } = useSession()
+  const me = useMe()
   return (
     <>
       <h1>{deal.data?.name ?? 'Loading deal'}</h1>
+      <p>Signed in as {me.data?.name}</p>
+      <label>
+        Notes
+        <input />
+      </label>
       <button type="button" onClick={() => void signOut()}>
         Sign out
       </button>
@@ -28,7 +35,7 @@ function DealPage() {
   )
 }
 
-function renderGate({ route = '/deals/3', token = 'nina-token' as string | null } = {}) {
+function renderGate({ route = '/deals/3', token = NINA_TOKEN as string | null } = {}) {
   const { session, backend } = fakeSession({ token })
   connectSession(session)
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -94,7 +101,7 @@ describe('Gate', () => {
     await act(async () => answer(new Response(JSON.stringify(ME))))
     expect(await screen.findByRole('heading', { name: 'Lakeside pilot' })).toBeInTheDocument()
     // 04:30 UTC is 13:30 in Tokyo.
-    expect(now(new Date('2026-12-11T04:30:00Z')).getHours()).toBe(13)
+    expect(now(Date.parse('2026-12-11T04:30:00Z'))).toBe('2026-12-11T13:30:00')
   })
 
   it("says so when the signed-in person can't be loaded", async () => {
@@ -137,6 +144,35 @@ describe('Gate', () => {
     // Signing in again opens the dashboard.
     await signInAsNina(user)
     expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+  })
+
+  it('starts afresh as whoever signs in from another tab, so nothing shows or saves as the last person', async () => {
+    let me = ME
+    const fetchMock = mockBackend({ 'GET /me': () => me })
+    const { user, backend, queryClient } = renderGate()
+    expect(await screen.findByText('Signed in as Nina Hart')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Notes'), "Nina's draft")
+
+    me = { ...SAM, time_zone: 'Asia/Tokyo' }
+    act(() => backend.emit(SAM_TOKEN))
+
+    expect(await screen.findByText('Signed in as Sam Okoro')).toBeInTheDocument()
+    expect(screen.getByLabelText('Notes')).toHaveValue('')
+    expect(queryClient.getQueryData(['me'])).toEqual(me)
+    const meRequests = fetchMock.mock.calls.filter(([path]) => path === '/api/me')
+    expect(meRequests.at(-1)?.[1]).toMatchObject({
+      headers: { Authorization: `Bearer ${SAM_TOKEN}` },
+    })
+  })
+
+  it("keeps the page and its forms when the same person's token is renewed", async () => {
+    mockBackend()
+    const { user, backend } = renderGate()
+    expect(await screen.findByText('Signed in as Nina Hart')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Notes'), "Nina's draft")
+
+    act(() => backend.emit(tokenFor(NINA, 1)))
+    expect(screen.getByLabelText('Notes')).toHaveValue("Nina's draft")
   })
 
   it('shows nothing while the session is starting', () => {

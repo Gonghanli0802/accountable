@@ -18,6 +18,7 @@ from accountable import clock
 from accountable.crm import stages
 
 MAX_VALUE = 100_000_000
+WEBSITE_LIMIT = 500
 MAX_ID = 2**31 - 1  # The largest id a Postgres Integer holds. A bigger one can't name a record.
 CONTACT_STATUSES = ("lead", "qualified", "customer")
 ACTIVITY_TYPES = ("note", "call", "email")
@@ -111,7 +112,7 @@ class OrganizationIn(Checked):
     @field_validator("website", mode="before")
     @classmethod
     def _website(cls, value: Any) -> str | None:
-        value = text(value, limit=500)
+        value = text(value, limit=WEBSITE_LIMIT)
         if value is None:
             return None
         if not value.lower().startswith(("http://", "https://")):
@@ -120,6 +121,8 @@ class OrganizationIn(Checked):
         host = parsed.hostname or ""
         if " " in value or "." not in host or host.startswith(".") or host.endswith("."):
             raise problem("Enter a valid web address")
+        if len(value) > WEBSITE_LIMIT:  # The column holds the address with https:// added.
+            raise problem(f"Use {WEBSITE_LIMIT:,} characters or fewer")
         return value
 
     @field_validator("industry", mode="before")

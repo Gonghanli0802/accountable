@@ -150,9 +150,11 @@ export function Pipeline() {
         subtitle="Drag cards between stages, or up and down to reorder"
         actions={add}
       />
+      {/* Fetching it again failed: what's on screen stays, below the message. */}
+      {deals.isRefetchError && <LoadError />}
       {deals.isPending ? (
         <Loading />
-      ) : deals.isError ? (
+      ) : deals.isLoadingError ? (
         <LoadError />
       ) : (
         <>

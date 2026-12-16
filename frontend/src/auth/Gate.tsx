@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { RouterProvider, type createBrowserRouter } from 'react-router'
 import { COULDNT_LOAD, ApiError } from '../lib/api'
 import { useMe } from './me'
-import { useSession } from './session'
+import { personSignedIn, useSession } from './session'
 import { SignIn } from './SignIn'
 
 type Router = ReturnType<typeof createBrowserRouter>
@@ -16,18 +16,22 @@ type Router = ReturnType<typeof createBrowserRouter>
 export function Gate({ router }: { router: Router }) {
   const session = useSession()
   const queryClient = useQueryClient()
+  const { onPersonChange } = session
   const signedOutBy = session.status === 'signedOut' ? session.by : null
 
+  // Whenever the person changes (signing out, or someone else signing in from another tab), the
+  // page forgets everything it had loaded before anything shows the change, so the next person
+  // starts fresh and nothing shows as the last one.
+  useEffect(() => onPersonChange(() => queryClient.clear()), [onPersonChange, queryClient])
+
   useEffect(() => {
-    if (signedOutBy === null) return
-    // The next person to sign in on this browser starts fresh.
-    queryClient.clear()
     if (signedOutBy === 'signOut') void router.navigate('/')
-  }, [signedOutBy, queryClient, router])
+  }, [signedOutBy, router])
 
   if (session.status === 'starting') return null
   if (session.status === 'signedOut') return <SignIn />
-  return <SignedIn router={router} />
+  // A new person gets the app afresh, open forms included, so nothing typed saves as them.
+  return <SignedIn key={personSignedIn(session)} router={router} />
 }
 
 function SignedIn({ router }: { router: Router }) {

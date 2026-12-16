@@ -137,6 +137,20 @@ def test_a_website_gets_https_when_its_missing(client):
     ) == {"website": "Enter a valid web address"}
 
 
+def website(length: int) -> str:
+    """A web address with no https://, this many characters long."""
+    return "lakeside.example/" + "x" * (length - len("lakeside.example/"))
+
+
+def test_a_websites_limit_counts_the_https_it_gets(client):
+    """The column holds 500 characters, and https:// adds 8."""
+    saved = client.post("/api/organizations", json={"name": "A", "website": website(492)})
+    assert len(saved.json()["website"]) == 500
+    assert errors(
+        client.post("/api/organizations", json={"name": "B", "website": website(495)})
+    ) == {"website": "Use 500 characters or fewer"}
+
+
 @pytest.mark.parametrize(
     ("value", "ok"), [(-1, False), (0, True), (100_000_000, True), (100_000_001, False)]
 )

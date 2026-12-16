@@ -8,7 +8,7 @@ Part of the spec. [`docs/spec.md`](../spec.md) has the summary of the whole prod
 
 The backend checks the token on every request. It can check it by itself, with the public keys Supabase signs tokens with, or it can ask Supabase about every token.
 
-*Decided:* the backend checks the token's signature and expiry by itself, with Supabase's public signing keys, which it fetches from Supabase and keeps. Requests stay fast and don't wait on Supabase. The cost: someone removed in Supabase's dashboard can't sign in again, but a session they already have open keeps working until its token runs out, which is an hour at most with Supabase's usual settings.
+*Decided:* the backend checks the token's signature and expiry by itself, with Supabase's public signing keys, which it fetches from Supabase and keeps for an hour, fetching them again for a key it doesn't have, at most once every 10 seconds (see API). Requests stay fast and don't wait on Supabase. The cost: someone removed in Supabase's dashboard can't sign in again, but a session they already have open keeps working until its token runs out, which is an hour at most with Supabase's usual settings.
 
 ### Decision 20: Where people's names come from
 
@@ -32,6 +32,8 @@ People live in Supabase, but Accountable shows who added each record. A record a
 - In Supabase mode, the browser signs in with Supabase Auth directly, with the email and password, and holds only Supabase's publishable key. It sends the token it gets to the backend with every request. The backend checks the token (decision 19) and takes the person from it, never from anything else in the request.
 - Signed in, you stay signed in on that browser, through refreshes and restarts of Accountable or the computer, until you sign out. Signing in or out in one tab does the same in that browser's other tabs.
 - If the backend refuses a request because the session has ended (you signed out in another tab, or you were removed in Supabase and your token ran out), the sign-in screen takes the page's place. Anything typed in an open form is lost. After signing in again, the same page opens.
+- If someone else signs in on that browser, in another tab, every tab switches to them: the page forgets everything it had loaded, open forms included, and opens again once it knows who they are, so nothing shows or saves as the person before. A request the person before sent is never sent again as the new person, and its refusal never signs the new person out.
+- In Supabase mode, if Supabase can't be reached to renew the token, the session carries on: the page says "Couldn't load" or "Couldn't save", as when the backend can't be reached, and it works again once Supabase can be reached.
 - Signing in shows no short message: the page simply opens.
 
 ## The menu
@@ -57,7 +59,7 @@ People live in Supabase, but Accountable shows who added each record. A record a
 Every organization, contact, deal and activity records who added it and who last changed it, beside the times it was added and last changed (see ["Records"](common.md#records)).
 
 - **Who added it** is the person signed in when it was added. A stage-change entry was added by whoever moved the deal.
-- **Who last changed it** is whoever's action last changed its details, directly or through a rule, at the same moments as its last-changed time. Moving a deal to Won makes its main contact a customer, so the person who moved it becomes the contact's last changer. Deleting an organization leaves its contacts with no organization, so the person who deleted it becomes theirs. A deal's change of place within its pipeline column, on its own, isn't a change. A record that hasn't been changed since it was added has no last changer.
+- **Who last changed it** is whoever's action last changed its details, directly or through a rule, at the same moments as its last-changed time. Moving a deal to Won makes its main contact a customer, so the person who moved it becomes the contact's last changer. Deleting an organization leaves its contacts with no organization, so the person who deleted it becomes theirs. Deleting a contact leaves their deals with no main contact and the notes, calls and emails on those deals with no contact, so the person who deleted it becomes the last changer of each. A deal's change of place within its pipeline column, on its own, isn't a change. A record that hasn't been changed since it was added has no last changer.
 - **Record pages** (organization, contact and deal) show it under the title, as small chips, each with the person's initials in a circle: "Added by Nina Hart · 3 Dec 2026", and, once it has been changed, "Last changed by Sam Okoro · 9 Dec 2026".
 - **Timelines** show who added each activity at the end of its line of details, after its date and time, with their initials in a small circle, and **recent activity** on the dashboard shows it the same way, after when it happened.
 - Records nobody added, such as the sample data, show "Sample data" in place of "Added by …", with no initials. A sample record that someone has changed also shows "Last changed by …".
@@ -86,9 +88,11 @@ In local mode ([decision 17](platform.md#decision-17-local-mode-and-supabase-mod
 
 Every other route needs the token, as `Authorization: Bearer <token>`. With no token, or one that's expired, badly signed or from another Supabase project, the reply is 401 with `{"errors": {"sign_in": "Sign in to continue"}}`.
 
+In Supabase mode the backend keeps Supabase's list of signing keys for an hour (decision 19). A token signed with a key that isn't on the kept list, as after Supabase rotates its keys, fetches the list again, at most once every 10 seconds, so made-up tokens can't make every request wait on Supabase. When the list can't be fetched or used (Supabase can't be reached, or answers with something that isn't a list of keys), or a token names a key that isn't on a list fetched less than 10 seconds ago, the reply is 503, never 401: the token may be fine, so nobody is signed out. A key still missing from a freshly fetched list is a 401.
+
 The replies for one organization, contact or deal, and the activities in timelines and recent activity, include who added the record and who last changed it, each as the person's shown name, or none.
 
 ## Database table
 
-- `people`: id (the person's id from Supabase, or the made-up teammate's in local mode), email, display_name (nullable), created_at, updated_at. A row is saved, or brought up to date, from the token each time the person uses Accountable (decision 20).
+- `people`: id (the person's id from Supabase, or the made-up teammate's in local mode), email, display_name (nullable, any length, since it comes from Supabase), created_at, updated_at. A row is saved, or brought up to date, from the token each time the person uses Accountable (decision 20).
 - `organizations`, `contacts`, `deals` and `activities` each have created_by and updated_by, linked to `people` and nullable. Empty means nobody, as with the sample data, or that the record hasn't been changed since it was added.

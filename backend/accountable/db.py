@@ -2,9 +2,11 @@
 
 import threading
 from collections.abc import Generator
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
+from pathlib import Path
 
 from sqlalchemy import Connection, Engine, MetaData, create_engine, event, func, select
+from sqlalchemy.pool import NullPool
 
 from accountable.config import database_url as local_database_url
 
@@ -27,8 +29,9 @@ def current_url() -> str:
 
 
 def _turn_on_sqlite_foreign_keys(dbapi_connection, _record) -> None:
-    # SQLite ignores foreign keys unless each connection turns them on, and
-    # SQLAlchemy Core has no construct for this. It is the project's only SQL string.
+    # SQLite ignores foreign keys unless each connection turns them on. SQLAlchemy Core has no
+    # construct for this, or for Postgres's row level security (migration 0003): those are the
+    # project's only SQL strings.
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.close()
@@ -79,3 +82,33 @@ def transaction(url: str | None = None) -> Generator[Connection]:
     with engine.begin() as conn:
         conn.execute(select(func.pg_advisory_xact_lock(_POSTGRES_LOCK_KEY)))
         yield conn
+
+
+@contextmanager
+def schema_transaction(url: str | None = None) -> Generator[Connection]:
+    """A transaction for changing the tables, and loading data along with them.
+
+    Everything in it is kept, or nothing is, and it takes the same lock as every other
+    transaction, so two servers starting on one database take turns.
+    """
+    url = url or current_url()
+    on_sqlite = url.startswith("sqlite")
+    engine = _schema_engine(url)
+    try:
+        with _sqlite_lock if on_sqlite else nullcontext(), engine.begin() as conn:
+            if not on_sqlite:
+                conn.execute(select(func.pg_advisory_xact_lock(_POSTGRES_LOCK_KEY)))
+            yield conn
+    finally:
+        engine.dispose()
+
+
+def _schema_engine(url: str) -> Engine:
+    """An engine without the foreign keys listener: on SQLite, batch migrations copy a table and
+    drop the old one, which SQLite refuses with foreign keys on while other rows point at it."""
+    if not url.startswith("sqlite"):
+        return create_engine(url, poolclass=NullPool)
+    if url.startswith("sqlite:///"):
+        Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
+    # Python's sqlite3 commits each CREATE or ALTER at once, unless autocommit is off.
+    return create_engine(url, poolclass=NullPool, connect_args={"autocommit": False, "timeout": 15})

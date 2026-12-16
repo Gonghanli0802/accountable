@@ -8,9 +8,15 @@ Two kinds, each with `person_from(token)`, which gives the Person or raises NotS
   fetched and kept, so requests don't wait on Supabase (decision 19).
 
 Both carry the person as Supabase does: `sub`, `email` and `user_metadata.display_name`.
+
+A token that can't be checked because of Supabase, rather than because of the token, raises
+SignInUnavailable (503), never NotSignedIn (401), which would sign a real person out.
 """
 
 import secrets
+import threading
+import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +31,11 @@ LOCAL_ALGORITHM = "HS256"
 # Supabase signs with an asymmetric key (ES256 now; RS256 is its other choice). The shared
 # secret (HS256) is refused: checking it would need the secret here.
 SUPABASE_ALGORITHMS = ["ES256", "RS256"]
+# Supabase's key list is kept for an hour. A token signed with a key it doesn't have (after
+# Supabase rotates its keys) fetches it once more, but no more than once in this many seconds,
+# so tokens with made-up key ids can't make every request wait on Supabase.
+KEY_LIST_LIFESPAN = 3600
+REFETCH_SECONDS = 10
 
 
 def _person(claims: dict[str, Any]) -> Person:
@@ -82,18 +93,38 @@ class LocalTokens:
         return _person(claims)
 
 
+def key_list_at(url: str) -> jwt.PyJWKClient:
+    """Supabase's published signing keys at this address, kept for an hour once fetched."""
+    return jwt.PyJWKClient(url, lifespan=KEY_LIST_LIFESPAN, timeout=10)
+
+
+def _key_id(token: str) -> str:
+    """The id of the key the token says it's signed with, read before the signature is checked."""
+    try:
+        key_id = jwt.get_unverified_header(token).get("kid")
+    except jwt.PyJWTError:
+        raise NotSignedIn() from None
+    if not isinstance(key_id, str) or not key_id:
+        raise NotSignedIn()
+    return key_id
+
+
 class SupabaseTokens:
-    def __init__(self, supabase_url: str, key_set: jwt.PyJWKClient | None = None) -> None:
+    def __init__(
+        self,
+        supabase_url: str,
+        key_list: jwt.PyJWKClient | None = None,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self._issuer = f"{supabase_url.rstrip('/')}/auth/v1"
-        # The key list is kept for an hour. A token signed with a key it doesn't know (after
-        # Supabase rotates its keys) fetches the list once more.
-        self._key_set = key_set or jwt.PyJWKClient(
-            f"{self._issuer}/.well-known/jwks.json", lifespan=3600, timeout=10
-        )
+        self._key_list = key_list or key_list_at(f"{self._issuer}/.well-known/jwks.json")
+        self._clock = clock
+        self._refetching = threading.Lock()
+        self._refetched_at: float | None = None
 
     def person_from(self, token: str) -> Person:
+        signing_key = self._signing_key(token)
         try:
-            signing_key = self._key_set.get_signing_key_from_jwt(token)
             claims = jwt.decode(
                 token,
                 signing_key.key,
@@ -102,11 +133,41 @@ class SupabaseTokens:
                 issuer=self._issuer,
                 options={"require": ["exp", "sub", "iss", "aud"]},
             )
-        except jwt.PyJWKClientConnectionError:
-            raise SignInUnavailable() from None
         except jwt.PyJWTError:
             raise NotSignedIn() from None
         return _person(claims)
+
+    def _signing_key(self, token: str) -> jwt.PyJWK:
+        key_id = _key_id(token)
+        key = self._find(key_id)
+        if key is not None:
+            return key
+        with self._refetching:
+            # Another request may have just fetched the list with this key in it.
+            key = self._find(key_id)
+            if key is not None:
+                return key
+            if not self._may_refetch():
+                raise SignInUnavailable()  # Can't tell yet whether Supabase has this key.
+            self._refetched_at = self._clock()
+            key = self._find(key_id, refetch=True)
+        if key is None:
+            raise NotSignedIn()  # Supabase's own list, just fetched, doesn't have it.
+        return key
+
+    def _may_refetch(self) -> bool:
+        last = self._refetched_at
+        return last is None or self._clock() - last >= REFETCH_SECONDS
+
+    def _find(self, key_id: str, *, refetch: bool = False) -> jwt.PyJWK | None:
+        """The key with this id in Supabase's list: the kept one, unless `refetch`."""
+        try:
+            keys = self._key_list.get_signing_keys(refresh=refetch)
+        except (jwt.PyJWKClientError, jwt.PyJWKSetError, ValueError):
+            # Supabase can't be reached, or its answer isn't a list of keys (not JSON, not an
+            # object, or no key that can be used).
+            raise SignInUnavailable() from None
+        return next((key for key in keys if key.key_id == key_id), None)
 
 
 Tokens = LocalTokens | SupabaseTokens

@@ -18,6 +18,7 @@ import {
   ContactLink,
   LoadError,
   OrganizationLink,
+  RecordLoadError,
   RecordLoading,
   RecordNotFound,
   isNotFound,
@@ -31,8 +32,8 @@ export function Deal() {
   const [deleting, setDeleting] = useState(false)
 
   if (query.isPending) return <RecordLoading table="Deals" to="/deals" />
-  if (query.isError)
-    return isNotFound(query.error) ? <RecordNotFound table="Deals" to="/deals" /> : <LoadError />
+  if (isNotFound(query.error)) return <RecordNotFound table="Deals" to="/deals" />
+  if (query.isLoadingError) return <RecordLoadError table="Deals" to="/deals" />
   const deal = query.data
   const late = isLate(deal, todayISO())
   const contactElsewhere =
@@ -58,6 +59,8 @@ export function Deal() {
           </>
         }
       />
+      {/* Fetching it again failed: the page, and any open form, stay as they were. */}
+      {query.isRefetchError && <LoadError />}
       <div className="record-grid">
         <section className="panel" aria-label="Details">
           <div className="panel-head">

@@ -33,6 +33,16 @@ export function LoadError() {
   )
 }
 
+/** A record page whose record couldn't be fetched: still the header row, with its search box and your initials. */
+export function RecordLoadError({ table, to }: { table: string; to: string }) {
+  return (
+    <>
+      <PageHeader title="Couldn't load" back={{ to, label: table }} />
+      <LoadError />
+    </>
+  )
+}
+
 /** "Not found" with a link back to its table. */
 export function RecordNotFound({ table, to }: { table: string; to: string }) {
   return (

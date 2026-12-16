@@ -195,6 +195,8 @@ def test_every_migration_renders_as_postgres_sql_with_no_database():
     )
     assert "CREATE INDEX ix_contacts_created_by ON contacts (created_by)" in sql
     assert "_alembic_tmp" not in sql  # Postgres changes tables in place, without copying them.
+    # A display name of any length, which Postgres would refuse in VARCHAR(200).
+    assert "ALTER TABLE people ALTER COLUMN display_name TYPE TEXT" in sql
 
 
 def test_every_table_on_postgres_has_row_level_security_so_supabases_data_api_reaches_none():

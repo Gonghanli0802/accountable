@@ -12,7 +12,14 @@ import { ContactForm } from '../forms/ContactForm'
 import { DealForm } from '../forms/DealForm'
 import { OrganizationForm } from '../forms/OrganizationForm'
 import { useOrganization } from '../queries'
-import { LoadError, RecordLoading, RecordNotFound, WebsiteLink, isNotFound } from './common'
+import {
+  LoadError,
+  RecordLoadError,
+  RecordLoading,
+  RecordNotFound,
+  WebsiteLink,
+  isNotFound,
+} from './common'
 
 export function Organization() {
   const id = Number(useParams().id)
@@ -24,12 +31,10 @@ export function Organization() {
   const [addingDeal, setAddingDeal] = useState(false)
 
   if (organization.isPending) return <RecordLoading table="Organizations" to="/organizations" />
-  if (organization.isError)
-    return isNotFound(organization.error) ? (
-      <RecordNotFound table="Organizations" to="/organizations" />
-    ) : (
-      <LoadError />
-    )
+  if (isNotFound(organization.error))
+    return <RecordNotFound table="Organizations" to="/organizations" />
+  if (organization.isLoadingError)
+    return <RecordLoadError table="Organizations" to="/organizations" />
   const org = organization.data
 
   return (
@@ -50,6 +55,8 @@ export function Organization() {
           </>
         }
       />
+      {/* Fetching it again failed: the page, and any open form, stay as they were. */}
+      {organization.isRefetchError && <LoadError />}
       <div className="record-grid">
         <section className="panel" aria-label="Details">
           <div className="panel-head">

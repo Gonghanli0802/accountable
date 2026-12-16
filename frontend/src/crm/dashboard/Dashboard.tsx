@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button } from '../../components/Button'
 import { PageHeader } from '../../components/PageHeader'
 import * as clock from '../../lib/clock'
-import { formatLongDate, greeting, todayISO } from '../../lib/dates'
+import { formatLongDate, greeting, hourOf, todayISO } from '../../lib/dates'
 import { DealForm } from '../forms/DealForm'
 import { OrganizationForm } from '../forms/OrganizationForm'
 import { monthRows } from '../months'
@@ -33,17 +33,19 @@ export function Dashboard() {
   return (
     <>
       <PageHeader
-        title={greeting(now.getHours())}
-        subtitle={formatLongDate(now)}
+        title={greeting(hourOf(now))}
+        subtitle={formatLongDate(todayISO(now))}
         actions={
           <Button variant="primary" icon={<Plus size={16} />} onClick={() => setAddingDeal(true)}>
             Add deal
           </Button>
         }
       />
+      {/* Fetching it again failed: what's on screen stays, below the message. */}
+      {dashboard.isRefetchError && <LoadError />}
       {dashboard.isPending ? (
         <Loading />
-      ) : dashboard.isError ? (
+      ) : dashboard.isLoadingError ? (
         <LoadError />
       ) : (
         <>

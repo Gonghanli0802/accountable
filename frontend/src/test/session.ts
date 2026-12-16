@@ -18,6 +18,21 @@ export const SAM: Me = {
   email: 'sam@example.com',
 }
 
+/** Base64url, as a JWT writes each part. */
+const part = (value: object) =>
+  btoa(JSON.stringify(value)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
+
+/**
+ * A token shaped like the real ones, a JWT naming its person, but unsigned: only the backend checks
+ * signatures. `renewal` tells one of a person's tokens from the next.
+ */
+export function tokenFor(person: Me, renewal = 0): string {
+  return `${part({ alg: 'none' })}.${part({ sub: person.id, renewal })}.unsigned`
+}
+
+export const NINA_TOKEN = tokenFor(NINA)
+export const SAM_TOKEN = tokenFor(SAM)
+
 export type FakeBackend = SessionBackend & {
   /** Another tab signed in (a token) or out (null). */
   emit(token: string | null): void
@@ -32,8 +47,8 @@ type Options = {
 }
 
 export function fakeBackend({
-  token = 'nina-token',
-  signIn = async () => 'nina-token',
+  token = NINA_TOKEN,
+  signIn = async () => NINA_TOKEN,
   renew = async () => null,
 }: Options = {}): FakeBackend {
   let current = token

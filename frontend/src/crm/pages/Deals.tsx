@@ -116,9 +116,11 @@ export function Deals() {
   return (
     <>
       <PageHeader title="Deals" subtitle="Every deal, open and closed" actions={add} />
+      {/* Fetching it again failed: what's on screen stays, below the message. */}
+      {deals.isRefetchError && <LoadError />}
       {deals.isPending ? (
         <Loading />
-      ) : deals.isError ? (
+      ) : deals.isLoadingError ? (
         <LoadError />
       ) : (
         <DataTable

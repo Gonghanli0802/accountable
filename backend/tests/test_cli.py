@@ -35,6 +35,14 @@ def test_a_new_database_file_is_created_with_the_sample_data_when_the_app_starts
     assert counts() == [6, 15, 12, 30]
 
 
+def test_a_database_file_with_none_of_accountables_tables_gets_the_sample_data(db_path):
+    """Such as one left by a first start that stopped part way: Accountable has never used it."""
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    db_path.touch()
+    start_app()
+    assert counts() == [6, 15, 12, 30]
+
+
 def test_seed_replaces_changed_data_with_the_sample_data(db_path):
     cli.seed()
     with db.transaction() as conn:

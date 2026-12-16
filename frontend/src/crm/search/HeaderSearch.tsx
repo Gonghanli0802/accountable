@@ -160,7 +160,14 @@ function useSearchBox() {
   const groups = search.isError ? null : search.data ? groupsOf(search.data) : []
   const results = groups?.flatMap((group) => group.results) ?? []
   const showing = open && text.trim() !== '' && term !== '' && (search.isError || !!search.data)
-  const active = chosen.term === term && chosen.index < results.length ? chosen.index : 0
+  // While the typing pauses, or the next search is on its way, the results on show are the last
+  // search's: they stay in view, but the keys can't choose or open them and nothing is announced.
+  const current = showing && term === text.trim() && !search.isPlaceholderData
+  const active = !current
+    ? -1
+    : chosen.term === term && chosen.index < results.length
+      ? chosen.index
+      : 0
   return {
     text,
     setText,
@@ -169,6 +176,7 @@ function useSearchBox() {
     groups,
     results,
     showing,
+    current,
     active,
     choose: (index: number) => setChosen({ term, index }),
   }
@@ -183,7 +191,8 @@ export function HeaderSearch() {
   const listId = useId()
   const box = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
-  const { text, setText, setOpen, term, groups, results, showing, active, choose } = useSearchBox()
+  const { text, setText, setOpen, term, groups, results, showing, current, active, choose } =
+    useSearchBox()
 
   function openResult(result: Result) {
     setText('')
@@ -196,9 +205,10 @@ export function HeaderSearch() {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       if (!showing) return setOpen(text.trim() !== '')
-      if (results.length) choose(moved(active, event.key === 'ArrowDown' ? 1 : -1, results.length))
+      if (current && results.length)
+        choose(moved(active, event.key === 'ArrowDown' ? 1 : -1, results.length))
     }
-    if (event.key === 'Enter' && showing && results[active]) {
+    if (event.key === 'Enter' && current && results[active]) {
       event.preventDefault()
       openResult(results[active])
     }
@@ -215,7 +225,7 @@ export function HeaderSearch() {
             aria-expanded={showing}
             aria-controls={listId}
             aria-autocomplete="list"
-            aria-activedescendant={showing && results.length ? `${listId}-${active}` : undefined}
+            aria-activedescendant={current && results.length ? `${listId}-${active}` : undefined}
             placeholder="Search orgs, contacts, deals"
             autoComplete="off"
             spellCheck={false}
@@ -256,7 +266,7 @@ export function HeaderSearch() {
         </Popover.Content>
       </Popover.Portal>
       <span className="visually-hidden" role="status" aria-live="polite">
-        {showing ? announcement(term, groups) : ''}
+        {current ? announcement(term, groups) : ''}
       </span>
     </Popover.Root>
   )

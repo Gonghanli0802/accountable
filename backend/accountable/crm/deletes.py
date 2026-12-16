@@ -105,7 +105,7 @@ def delete(conn: Connection, kind: Kind, record_id: int, *, by: str) -> dict[str
         conn.execute(
             sql_update(activities)
             .where(activities.c.contact_id == record_id)
-            .values(contact_id=None)
+            .values(contact_id=None, updated_at=now, updated_by=by)
         )
         conn.execute(
             sql_update(deals)

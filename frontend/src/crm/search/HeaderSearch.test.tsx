@@ -177,6 +177,47 @@ describe('HeaderSearch', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
+  it("won't choose, open or announce the last search's results until the new one's are in", async () => {
+    const health: SearchResults = {
+      organizations: { total: 1, results: [{ id: 5, name: 'Beta Health', industry: null }] },
+      contacts: NONE,
+      deals: NONE,
+    }
+    let answer!: () => void
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      if (new URL(String(input), 'http://localhost').searchParams.get('q') === 'car')
+        return new Response(JSON.stringify(CAR))
+      await new Promise<void>((resolve) => (answer = resolve))
+      return new Response(JSON.stringify(health))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const { user, box } = renderSearch()
+    await search(user, box, 'car')
+    await screen.findByRole('listbox')
+    const address = screen.getByTestId('address')
+
+    // Typing "beta" over "car": car's results stay in view during the pause, but are out of reach.
+    await user.type(box, 'beta', { initialSelectionStart: 0, initialSelectionEnd: 3 })
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    expect(screen.queryByRole('option', { selected: true })).not.toBeInTheDocument()
+    expect(box).not.toHaveAttribute('aria-activedescendant')
+    expect(screen.getByRole('status')).toHaveTextContent('')
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(address).toHaveTextContent(/^\/$/)
+
+    // The pause is over and the search has gone out, but its answer hasn't come back.
+    await act(() => vi.advanceTimersByTimeAsync(SEARCH_PAUSE_MS))
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    await user.keyboard('{Enter}')
+    expect(address).toHaveTextContent(/^\/$/)
+
+    await act(async () => answer())
+    expect(await screen.findByRole('option', { selected: true })).toHaveTextContent('Beta Health')
+    expect(screen.getByRole('status')).toHaveTextContent('1 result')
+    await user.keyboard('{Enter}')
+    expect(address).toHaveTextContent('/organizations/5')
+  })
+
   it('opens a result that is clicked', async () => {
     mockApi({ 'GET /search?q=car': CAR })
     const { user, box } = renderSearch()

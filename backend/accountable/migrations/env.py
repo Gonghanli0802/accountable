@@ -1,11 +1,11 @@
-"""Alembic's environment, configured in code from the URL that upgrade.py passes in."""
+"""Alembic's environment, configured in code by upgrade.py: a connection already in a
+transaction, or a URL."""
 
 from alembic import context
-from sqlalchemy import create_engine
-from sqlalchemy.pool import NullPool
+from sqlalchemy import Connection
 
 import accountable.cli  # noqa: F401  (wires in every area, which puts their tables on the metadata, for autogenerate)
-from accountable.db import metadata
+from accountable.db import metadata, schema_transaction
 
 
 def database_url() -> str:
@@ -21,21 +21,17 @@ def run_offline(url: str) -> None:
         context.run_migrations()
 
 
-def run_online(url: str) -> None:
-    # An engine of its own, without the app's foreign keys listener: on SQLite, batch mode copies
-    # a table and drops the old one, which SQLite refuses with foreign keys on while other rows
-    # point at it. Postgres changes tables in place, so it doesn't mind.
-    engine = create_engine(url, poolclass=NullPool)
-    try:
-        with engine.connect() as connection:
-            context.configure(connection=connection, target_metadata=metadata, render_as_batch=True)
-            with context.begin_transaction():
-                context.run_migrations()
-    finally:
-        engine.dispose()
+def run_in(connection: Connection) -> None:
+    # In the caller's transaction, Alembic neither begins nor commits one of its own.
+    context.configure(connection=connection, target_metadata=metadata, render_as_batch=True)
+    with context.begin_transaction():
+        context.run_migrations()
 
 
 if context.is_offline_mode():
     run_offline(database_url())
+elif (given := context.config.attributes.get("connection")) is not None:
+    run_in(given)
 else:
-    run_online(database_url())
+    with schema_transaction(database_url()) as connection:
+        run_in(connection)

@@ -1,12 +1,17 @@
 """Signing in, and checking the token on every request (decision 19).
 
-The Supabase tests sign tokens with EC keys made here, and the key list is a fake with no
-network, so nothing reaches Supabase.
+The Supabase tests sign tokens with EC keys made here, and Supabase's key list is a stand-in on
+this computer, read by the same client Supabase mode uses, so nothing reaches Supabase.
 """
 
 import dataclasses
+import json
 import re
+import threading
 import time
+from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor, wait
+from dataclasses import dataclass, field
 
 import jwt
 import pytest
@@ -17,9 +22,9 @@ from jwt.algorithms import ECAlgorithm
 from accountable.app import create_app, local_mode, supabase_mode
 from accountable.auth.people import Person
 from accountable.auth.teammates import TEAMMATES
-from accountable.auth.tokens import LocalTokens, SupabaseTokens
+from accountable.auth.tokens import REFETCH_SECONDS, LocalTokens, SupabaseTokens, key_list_at
 from accountable.config import local_key_path
-from conftest import NINA, bearer
+from conftest import NINA, Answer, bearer, unreachable_url
 
 SUPABASE_URL = "https://project.supabase.example"
 ISSUER = f"{SUPABASE_URL}/auth/v1"
@@ -44,25 +49,30 @@ def published(key, kid: str) -> dict:
     }
 
 
-class FakeKeyList(jwt.PyJWKClient):
-    """Supabase's key list, served from memory. `keys` can change, as when Supabase rotates them."""
+@dataclass
+class StandInKeyList:
+    """Supabase's key list. `keys` can change, as when Supabase rotates them, and `body`, when
+    set, is served in their place."""
 
-    def __init__(self, *keys: dict) -> None:
-        super().__init__(f"{ISSUER}/.well-known/jwks.json", cooldown_duration=0)
-        self.keys = list(keys)
-        self.fetches = 0
+    url: str = ""
+    keys: list[dict] = field(default_factory=lambda: [published(KEY_A, "a")])
+    body: bytes | None = None
+    fetches: int = 0
 
-    def fetch_data(self):
+    def answer(self, path: str, _headers: Mapping[str, str]) -> Answer:
+        assert path == "/auth/v1/.well-known/jwks.json"
         self.fetches += 1
-        return {"keys": self.keys}
+        return 200, self.body if self.body is not None else json.dumps({"keys": self.keys}).encode()
 
 
-class UnreachableKeyList(jwt.PyJWKClient):
+class Clock:
+    """A clock that moves only when told to."""
+
     def __init__(self) -> None:
-        super().__init__(f"{ISSUER}/.well-known/jwks.json")
+        self.seconds = 1000.0
 
-    def fetch_data(self):
-        raise jwt.PyJWKClientConnectionError("Supabase can't be reached")
+    def __call__(self) -> float:
+        return self.seconds
 
 
 def supabase_token(key=KEY_A, kid="a", person: Person = ADA, **changes) -> str:
@@ -81,16 +91,32 @@ def supabase_token(key=KEY_A, kid="a", person: Person = ADA, **changes) -> str:
 
 
 @pytest.fixture
-def key_list():
-    return FakeKeyList(published(KEY_A, "a"))
+def key_list(serve) -> StandInKeyList:
+    stand_in = StandInKeyList()
+    stand_in.url = serve(stand_in.answer)
+    return stand_in
 
 
 @pytest.fixture
-def web(supabase_settings, built_frontend, key_list):
-    """Supabase mode's app, with the fake key list."""
-    mode = supabase_mode(supabase_settings, {}, built_frontend)
-    mode = dataclasses.replace(mode, tokens=SupabaseTokens(SUPABASE_URL, key_set=key_list))
-    with TestClient(create_app(mode), base_url="http://localhost") as client:
+def clock() -> Clock:
+    return Clock()
+
+
+def web_app(supabase_settings, built_frontend, key_list_url: str, clock: Clock) -> TestClient:
+    """Supabase mode's app, whose client reads the key list at this address."""
+    tokens = SupabaseTokens(
+        SUPABASE_URL,
+        key_list=key_list_at(f"{key_list_url}/auth/v1/.well-known/jwks.json"),
+        clock=clock,
+    )
+    mode = dataclasses.replace(supabase_mode(supabase_settings, {}, built_frontend), tokens=tokens)
+    return TestClient(create_app(mode), base_url="http://localhost")
+
+
+@pytest.fixture
+def web(supabase_settings, built_frontend, key_list, clock):
+    """Supabase mode's app, with the stand-in key list."""
+    with web_app(supabase_settings, built_frontend, key_list.url, clock) as client:
         yield client
 
 
@@ -193,30 +219,100 @@ def test_supabase_mode_accepts_a_good_token_and_saves_the_person(web):
     }
 
 
-def test_an_unknown_key_id_fetches_the_keys_once_more_as_after_supabase_rotates_them(web, key_list):
-    assert web.get("/api/me", headers=as_bearer(supabase_token())).status_code == 200
+def test_the_key_list_is_fetched_once_and_kept(web, key_list):
+    for _ in range(3):
+        assert web.get("/api/me", headers=as_bearer(supabase_token())).status_code == 200
     assert key_list.fetches == 1
 
+
+def test_a_key_rotated_seconds_after_the_last_fetch_is_accepted_after_one_more_fetch(
+    web, key_list, clock
+):
+    assert web.get("/api/me", headers=as_bearer(supabase_token())).status_code == 200
+    clock.seconds += 1
     key_list.keys.append(published(KEY_B, "b"))  # Supabase rotates its keys.
     rotated = as_bearer(supabase_token(key=KEY_B, kid="b"))
     assert web.get("/api/me", headers=rotated).status_code == 200
-    assert key_list.fetches == 2
     assert web.get("/api/me", headers=rotated).status_code == 200
-    assert key_list.fetches == 2  # Kept, not fetched for every request.
+    assert key_list.fetches == 2
 
-    never_published = as_bearer(supabase_token(key=STRANGER, kid="c"))
-    assert web.get("/api/me", headers=never_published).status_code == 401
+
+def test_an_unknown_key_soon_after_a_fetch_for_one_cant_be_checked_yet_and_later_is_refused(
+    web, key_list, clock
+):
+    """Tokens with made-up key ids can't make every request wait on Supabase."""
+    unknown = as_bearer(supabase_token(key=STRANGER, kid="c"))
+    assert web.get("/api/me", headers=unknown).status_code == 401
+    assert key_list.fetches == 2  # The list, then once more for the unknown key.
+
+    clock.seconds += REFETCH_SECONDS - 1
+    assert web.get("/api/me", headers=unknown).status_code == 503
+    assert key_list.fetches == 2
+    assert web.get("/api/me", headers=as_bearer(supabase_token())).status_code == 200
+
+    clock.seconds += 1
+    assert web.get("/api/me", headers=unknown).status_code == 401
     assert key_list.fetches == 3
 
 
-def test_when_supabase_cant_be_reached_for_its_keys_pages_cant_load_rather_than_sign_out(
-    supabase_settings, built_frontend
-):
-    mode = supabase_mode(supabase_settings, {}, built_frontend)
-    mode = dataclasses.replace(
-        mode, tokens=SupabaseTokens(SUPABASE_URL, key_set=UnreachableKeyList())
+def test_two_requests_at_once_with_a_rotated_key_fetch_the_list_once_and_both_get_in(serve, clock):
+    fetching_again, carry_on = threading.Event(), threading.Event()
+    key_list = StandInKeyList()
+
+    def answer(path: str, headers: Mapping[str, str]) -> Answer:
+        if key_list.fetches == 1:  # The fetch for the rotated key waits, so both are in flight.
+            fetching_again.set()
+            carry_on.wait(timeout=5)
+        return key_list.answer(path, headers)
+
+    url = serve(answer)
+    tokens = SupabaseTokens(
+        SUPABASE_URL, key_list=key_list_at(f"{url}/auth/v1/.well-known/jwks.json"), clock=clock
     )
-    with TestClient(create_app(mode), base_url="http://localhost") as client:
+    assert tokens.person_from(supabase_token()) == ADA
+    key_list.keys.append(published(KEY_B, "b"))  # Supabase rotates its keys.
+    rotated = supabase_token(key=KEY_B, kid="b")
+    with ThreadPoolExecutor(max_workers=2) as requests:
+        first = requests.submit(tokens.person_from, rotated)
+        assert fetching_again.wait(timeout=5)
+        second = requests.submit(tokens.person_from, rotated)
+        finished, _ = wait([second], timeout=0.1)
+        assert not finished  # It waits for the first one's fetch, rather than making its own.
+        carry_on.set()
+        assert first.result(timeout=5) == second.result(timeout=5) == ADA
+    assert key_list.fetches == 2
+
+
+def test_a_token_that_names_no_key_is_refused_without_asking_supabase(web, key_list):
+    no_key_id = jwt.encode(
+        {"sub": ADA.id, "email": ADA.email, "aud": "authenticated", "iss": ISSUER},
+        KEY_A,
+        algorithm="ES256",
+    )
+    assert web.get("/api/me", headers=as_bearer(no_key_id)).status_code == 401
+    assert key_list.fetches == 0
+
+
+@pytest.mark.parametrize(
+    "body",
+    [b'{"keys": []}', b"<html>Not here</html>", b"[]", b'{"keys": [{"kty": "nonsense"}]}'],
+    ids=["no keys", "not JSON", "not an object", "no usable key"],
+)
+def test_a_key_list_that_cant_be_used_means_pages_cant_load_rather_than_sign_out(
+    web, key_list, body
+):
+    key_list.body = body
+    reply = web.get("/api/me", headers=as_bearer(supabase_token()))
+    assert reply.status_code == 503
+
+    key_list.body = None  # Supabase answers properly again.
+    assert web.get("/api/me", headers=as_bearer(supabase_token())).status_code == 200
+
+
+def test_when_supabase_cant_be_reached_for_its_keys_pages_cant_load_rather_than_sign_out(
+    supabase_settings, built_frontend, clock
+):
+    with web_app(supabase_settings, built_frontend, unreachable_url(), clock) as client:
         assert client.get("/api/me", headers=as_bearer(supabase_token())).status_code == 503
 
 
@@ -253,6 +349,16 @@ def test_me_gives_the_person_and_the_teams_time_zone(client, monkeypatch):
     }
     monkeypatch.setenv("ACCOUNTABLE_TIME_ZONE", "America/Toronto")
     assert client.get("/api/me").json()["time_zone"] == "America/Toronto"
+
+
+def test_a_display_name_of_any_length_is_kept_in_full(app):
+    """Supabase sets no limit on a display name, and it's saved on every request."""
+    long_name = "Ada " + "L" * 996
+    ada = dataclasses.replace(ADA, display_name=long_name)
+    with TestClient(app, base_url="http://localhost", headers=bearer(ada)) as client:
+        assert client.get("/api/me").json()["name"] == long_name
+        added = client.post("/api/organizations", json={"name": "Lakeside"}).json()
+    assert added["added_by"] == long_name
 
 
 # ---------- local mode's sign-in ----------

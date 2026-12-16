@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query'
 import { act, renderHook, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { Toaster, toast } from 'sonner'
@@ -507,6 +507,30 @@ describe('useMoveDeal', () => {
     releaseNext()
     await waitFor(() => expect(sent(fetchMock)).toContain('GET /deals'))
     await waitFor(() => expect(result.current.deals.isFetching).toBe(false))
+  })
+
+  it("doesn't fetch the board again on focus while a move is on its way", async () => {
+    const { result, waiting, releaseNext } = await loadBoard({
+      'POST /deals/1/move': deal(1, 'won', 0, { probability: 100 }),
+    })
+    act(() => result.current.mover.move({ id: 1, stage: 'won', index: 0 }))
+    await waitFor(() => expect(waiting).toHaveLength(1))
+
+    // The tab comes back into focus with the move still held.
+    act(() => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+    expect(waiting).toHaveLength(1)
+    expect(placeOf(result.current.deals.data, 1)).toMatchObject({ stage: 'won' })
+
+    releaseNext()
+    expect(await screen.findByText('Moved to Won')).toBeInTheDocument()
+    // Once it settles, the board is fetched again, and the card stays where it went.
+    await waitFor(() => expect(waiting).toHaveLength(1))
+    releaseNext()
+    await waitFor(() => expect(result.current.deals.isFetching).toBe(false))
+    focusManager.setFocused(undefined)
   })
 
   it('says the deal moved when it stays in its column', async () => {

@@ -118,9 +118,11 @@ export function Contacts() {
         subtitle="The people at the organizations you sell to"
         actions={add}
       />
+      {/* Fetching it again failed: what's on screen stays, below the message. */}
+      {contacts.isRefetchError && <LoadError />}
       {contacts.isPending ? (
         <Loading />
-      ) : contacts.isError ? (
+      ) : contacts.isLoadingError ? (
         <LoadError />
       ) : (
         <DataTable

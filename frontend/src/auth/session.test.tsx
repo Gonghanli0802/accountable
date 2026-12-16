@@ -1,17 +1,19 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockApi, reply } from '../test/api'
-import { fakeBackend } from '../test/session'
+import { NINA, NINA_TOKEN, SAM_TOKEN, fakeBackend, tokenFor } from '../test/session'
 import {
   COULDNT_SIGN_IN,
   SESSION_KEY,
   SessionProvider,
   SessionStore,
+  SessionUnavailable,
   SignInError,
   TOO_MANY_TRIES,
   WRONG_EMAIL_OR_PASSWORD,
   chooseBackend,
   localBackend,
+  personOf,
   supabaseBackend,
   supabaseSignInMessage,
   useSession,
@@ -227,9 +229,52 @@ describe('Supabase mode', () => {
     await expect(backend.renew()).resolves.toBe('renewed-token')
     supabase.auth.refreshSession.mockResolvedValueOnce({
       data: { session: null },
-      error: { status: 400 },
+      error: { status: 400, name: 'AuthApiError' },
     })
     await expect(backend.renew()).resolves.toBeNull()
+  })
+
+  it('takes the token another tab renewed first, rather than ending the session', async () => {
+    const backend = await supabaseBackend(CONFIG)
+    supabase.auth.refreshSession.mockResolvedValueOnce({
+      data: { session: null },
+      error: { status: 409, name: 'AuthRefreshDiscardedError' },
+    })
+    supabase.auth.getSession.mockResolvedValueOnce({
+      data: { session: { access_token: 'other-tab-renewed' } },
+      error: null,
+    })
+    await expect(backend.renew()).resolves.toBe('other-tab-renewed')
+  })
+
+  it("keeps the session when Supabase Auth can't be reached to renew it", async () => {
+    const backend = await supabaseBackend(CONFIG)
+    const unreachable = {
+      data: { session: null },
+      error: { status: 0, name: 'AuthRetryableFetchError' },
+    }
+    supabase.auth.getSession.mockResolvedValueOnce(unreachable)
+    await expect(backend.token()).rejects.toBeInstanceOf(SessionUnavailable)
+    supabase.auth.refreshSession.mockResolvedValueOnce({
+      ...unreachable,
+      error: { status: 503, name: 'AuthApiError' },
+    })
+    await expect(backend.renew()).rejects.toBeInstanceOf(SessionUnavailable)
+    // A refresh Supabase refused means the session is over.
+    supabase.auth.getSession.mockResolvedValueOnce({
+      data: { session: null },
+      error: { status: 400, name: 'AuthApiError' },
+    })
+    await expect(backend.token()).resolves.toBeNull()
+  })
+
+  it("starts signed out when Supabase Auth can't be reached to renew the kept session", async () => {
+    supabase.auth.getSession.mockResolvedValue({
+      data: { session: null },
+      error: { status: 0, name: 'AuthRetryableFetchError' },
+    })
+    const backend = await supabaseBackend(CONFIG)
+    expect(backend.initialToken).toBeNull()
   })
 
   it("signs out of this browser only, and follows Supabase's sign-ins and sign-outs", async () => {
@@ -260,7 +305,7 @@ describe('the session', () => {
     const session = new SessionStore(loading.promise)
     expect(session.getState().status).toBe('starting')
     await expect(session.token()).resolves.toBeNull()
-    await expect(session.renew()).resolves.toBeNull()
+    await expect(session.renew(NINA_TOKEN)).resolves.toBeNull()
     expect(await signInFailure(session.signIn('a@b.c', 'x'))).toBe(COULDNT_SIGN_IN)
 
     await act(async () => loading.resolve(fakeBackend({ token: null })))
@@ -275,30 +320,56 @@ describe('the session', () => {
   })
 
   it('signs in, ends, and follows other tabs', async () => {
-    const backend = fakeBackend({ token: null, renew: async () => 'renewed' })
+    const renewed = tokenFor(NINA, 1)
+    const backend = fakeBackend({ token: null, renew: async () => renewed })
     const session = new SessionStore(backend)
     const changes = vi.fn()
     session.subscribe(changes)
 
     await session.signIn('nina@example.com', 'sample-password')
-    expect(session.getState()).toEqual({ status: 'signedIn', token: 'nina-token' })
-    await expect(session.token()).resolves.toBe('nina-token')
-    await expect(session.renew()).resolves.toBe('renewed')
+    expect(session.getState()).toEqual({ status: 'signedIn', token: NINA_TOKEN })
+    await expect(session.token()).resolves.toBe(NINA_TOKEN)
+    await expect(session.renew(NINA_TOKEN)).resolves.toBe(renewed)
 
-    session.sessionEnded()
+    session.sessionEnded(NINA_TOKEN)
     expect(session.getState()).toEqual({ status: 'signedOut', token: null, by: 'ended' })
     expect(backend.signOutCalls).toBe(1)
     // Ending again changes nothing.
-    session.sessionEnded()
+    session.sessionEnded(NINA_TOKEN)
     expect(backend.signOutCalls).toBe(1)
 
-    backend.emit('other-tab-token')
-    expect(session.getState()).toEqual({ status: 'signedIn', token: 'other-tab-token' })
+    backend.emit(SAM_TOKEN)
+    expect(session.getState()).toEqual({ status: 'signedIn', token: SAM_TOKEN })
     backend.emit(null)
     expect(session.getState()).toEqual({ status: 'signedOut', token: null, by: 'ended' })
     // Signed out already, another tab's sign-out changes nothing.
     backend.emit(null)
     expect(changes).toHaveBeenCalledTimes(4)
+  })
+
+  it('never renews, or ends, the session of someone who signed in after the request was sent', async () => {
+    const renew = vi.fn(async () => tokenFor(NINA, 1))
+    const backend = fakeBackend({ renew })
+    const session = new SessionStore(backend)
+    backend.emit(SAM_TOKEN) // Sam signs in in another tab while Nina's request is on its way.
+
+    await expect(session.renew(NINA_TOKEN)).resolves.toBeNull()
+    expect(renew).not.toHaveBeenCalled()
+    session.sessionEnded(NINA_TOKEN)
+    session.sessionEnded(null)
+    expect(session.getState()).toEqual({ status: 'signedIn', token: SAM_TOKEN })
+    expect(backend.signOutCalls).toBe(0)
+  })
+
+  it('drops a renewed token when someone else signed in while it was renewed', async () => {
+    const backend = fakeBackend({
+      renew: async () => {
+        backend.emit(SAM_TOKEN)
+        return tokenFor(NINA, 1)
+      },
+    })
+    const session = new SessionStore(backend)
+    await expect(session.renew(NINA_TOKEN)).resolves.toBeNull()
   })
 
   it('signs out when chosen in this tab', async () => {
@@ -320,9 +391,17 @@ describe('the session', () => {
         <Status />
       </SessionProvider>,
     )
-    expect(screen.getByText('signedIn nina-token')).toBeInTheDocument()
+    expect(screen.getByText(`signedIn ${NINA_TOKEN}`)).toBeInTheDocument()
     await act(() => session.signOut())
     expect(screen.getByText('signedOut null')).toBeInTheDocument()
+  })
+
+  it("reads a token's person without checking it, and a token naming nobody stands for itself", () => {
+    expect(personOf(NINA_TOKEN)).toBe(NINA.id)
+    expect(personOf(tokenFor(NINA, 1))).toBe(NINA.id)
+    expect(personOf('nina-token')).toBe('nina-token')
+    expect(personOf('a.bm90IGpzb24.c')).toBe('a.bm90IGpzb24.c')
+    expect(personOf('a.bnVsbA.c')).toBe('a.bnVsbA.c') // "null"
   })
 
   it('needs a SessionProvider', () => {

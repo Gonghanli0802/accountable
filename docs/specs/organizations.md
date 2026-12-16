@@ -7,7 +7,7 @@ Part of the spec. [`docs/spec.md`](../spec.md) has the summary of the whole prod
 | Field | Rules |
 |---|---|
 | Name | Required, up to 200 characters |
-| Website | Optional. If entered, it must look like a web address; `https://` is added if it's left out. Shown as a link that opens in a new tab |
+| Website | Optional, up to 500 characters, counting the `https://` that's added if it's left out. If entered, it must look like a web address. Shown as a link that opens in a new tab |
 | Industry | Optional free text, up to 100 characters, such as "Cardiac rehab" |
 | Notes | Optional, multi-line, up to 5,000 characters |
 

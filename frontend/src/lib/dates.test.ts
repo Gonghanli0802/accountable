@@ -7,6 +7,7 @@ import {
   formatLongDate,
   formatShortDate,
   greeting,
+  hourOf,
   isBefore,
   isoToDateTimeInput,
   toDateTimeInput,
@@ -39,10 +40,10 @@ describe('other formats', () => {
     expect(formatDateTime('2026-12-03T14:30:00')).toBe('3 Dec 2026, 14:30')
   })
   it('writes the long date under the greeting', () => {
-    expect(formatLongDate(new Date(2026, 11, 3, 9, 0))).toBe('Thursday, 3 December 2026')
+    expect(formatLongDate('2026-12-03')).toBe('Thursday, 3 December 2026')
   })
   it('fills a date and time input', () => {
-    expect(toDateTimeInput(new Date(2026, 11, 3, 14, 30))).toBe('2026-12-03T14:30')
+    expect(toDateTimeInput('2026-12-03T14:30:00')).toBe('2026-12-03T14:30')
     expect(isoToDateTimeInput('2026-12-03T14:30:00')).toBe('2026-12-03T14:30')
   })
   it('uses the computer’s clock when given no time', () => {
@@ -53,9 +54,11 @@ describe('other formats', () => {
 })
 
 describe('todayISO and isBefore', () => {
-  it('takes today from local parts', () => {
-    expect(todayISO(new Date(2026, 11, 3, 23, 59))).toBe('2026-12-03')
-    expect(todayISO(new Date(2026, 11, 3, 0, 1))).toBe('2026-12-03')
+  it('takes today, and the hour, from a clock time', () => {
+    expect(todayISO('2026-12-03T23:59:00')).toBe('2026-12-03')
+    expect(todayISO('2026-12-03T00:01:00')).toBe('2026-12-03')
+    expect(hourOf('2026-12-03T09:05:00')).toBe(9)
+    expect(hourOf('2026-12-03T23:59:00')).toBe(23)
   })
   it('compares dates', () => {
     expect(isBefore('2026-12-02', '2026-12-03')).toBe(true)
@@ -65,7 +68,7 @@ describe('todayISO and isBefore', () => {
 })
 
 describe('whenLabel', () => {
-  const now = new Date(2026, 11, 3, 15, 0)
+  const now = '2026-12-03T15:00:00'
   it('counts minutes', () => {
     expect(whenLabel('2026-12-03T14:55:00', now)).toBe('5 minutes ago')
     expect(whenLabel('2026-12-03T14:59:00', now)).toBe('1 minute ago')
@@ -103,6 +106,7 @@ describe('greeting', () => {
 describe("the team's clock", () => {
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllEnvs()
   })
 
   it("gives today, the long date, the time and how long ago on the team's clock by default", () => {
@@ -115,5 +119,23 @@ describe("the team's clock", () => {
     expect(formatLongDate()).toBe('Thursday, 10 December 2026')
     expect(toDateTimeInput()).toBe('2026-12-10T23:30')
     expect(whenLabel('2026-12-10T21:30:00')).toBe('2 hours ago')
+  })
+
+  it("isn't moved by the browser's own change to summer time", () => {
+    // 06:30 UTC on 29 March 2026 is 02:30 in Toronto, an hour that doesn't exist in Berlin that night.
+    vi.stubEnv('TZ', 'Europe/Berlin')
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-03-29T06:30:00Z'))
+    setTeamTimeZone('America/Toronto')
+
+    expect(toDateTimeInput()).toBe('2026-03-29T02:30')
+    expect(formatDateTime('2026-03-29T02:30:00')).toBe('29 Mar 2026, 02:30')
+    expect(whenLabel('2026-03-29T01:30:00')).toBe('1 hour ago')
+  })
+
+  it("counts real time across the team's own change to summer time", () => {
+    setTeamTimeZone('America/Toronto')
+    // Toronto's clocks went from 02:00 to 03:00 on 8 March 2026: an hour passed, not two.
+    expect(whenLabel('2026-03-08T01:30:00', '2026-03-08T03:30:00')).toBe('1 hour ago')
   })
 })

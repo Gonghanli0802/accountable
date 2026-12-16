@@ -11,6 +11,8 @@ emptied too: each one is saved again from their token on their next request.
 
 import sys
 
+from sqlalchemy import Connection
+
 from accountable import clock
 from accountable.auth import people
 from accountable.config import database_path, database_url
@@ -21,17 +23,16 @@ from accountable.upgrade import upgrade
 AREAS = [crm_sample]
 
 
-def _delete_every_row(conn) -> None:
+def _delete_every_row(conn: Connection) -> None:
     for area in reversed(AREAS):
         area.delete_all(conn)
     people.delete_all(conn)
 
 
-def load_sample(url: str | None = None) -> None:
-    """Load the sample data into a database, the local file unless another URL is given."""
-    with transaction(url or database_url()) as conn:
-        for area in AREAS:
-            area.load_sample(conn, clock.today())
+def fill_with_sample(conn: Connection) -> None:
+    """Load every area's sample data, in the caller's transaction."""
+    for area in AREAS:
+        area.load_sample(conn, clock.today())
 
 
 def seed() -> None:
@@ -39,8 +40,7 @@ def seed() -> None:
     upgrade(url)
     with transaction(url) as conn:
         _delete_every_row(conn)
-        for area in AREAS:
-            area.load_sample(conn, clock.today())
+        fill_with_sample(conn)
 
 
 def clear() -> None:

@@ -29,12 +29,16 @@ export class ApiError extends Error {
 
 export const SIGN_IN_AGAIN = 'Sign in to continue'
 
-/** What the API client needs from the session. */
+/**
+ * What the API client needs from the session. A refusal names the token the request carried, so it
+ * only ever renews, resends or ends the session of the person who sent it.
+ */
 export type SessionLink = {
+  /** The token to send, or a throw when Supabase Auth can't be reached to renew it. */
   token(): Promise<string | null>
-  /** A renewed token after a refusal, or null when it can't be renewed. */
-  renew(): Promise<string | null>
-  sessionEnded(): void
+  /** A renewed token for whoever `refused` was given to, or null when it can't be renewed. */
+  renew(refused: string): Promise<string | null>
+  sessionEnded(refused: string | null): void
 }
 
 let session: SessionLink | null = null
@@ -59,11 +63,12 @@ function send(method: string, path: string, body: unknown, token: string | null)
  * renew the token (Supabase mode) and send it once more. If that fails too, the session has ended.
  */
 async function sendSignedIn(method: string, path: string, body: unknown): Promise<Response> {
-  let response = await send(method, path, body, (await session?.token()) ?? null)
+  const sent = (await session?.token()) ?? null
+  let response = await send(method, path, body, sent)
   if (response.status !== 401) return response
-  const renewed = await session?.renew()
+  const renewed = sent ? await session?.renew(sent) : null
   if (renewed) response = await send(method, path, body, renewed)
-  if (response.status === 401) session?.sessionEnded()
+  if (response.status === 401) session?.sessionEnded(sent)
   return response
 }
 
@@ -73,7 +78,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   try {
     response = await sendSignedIn(method, path, body)
   } catch {
-    // The backend can't be reached.
+    // The backend, or Supabase Auth for a renewed token, can't be reached.
     throw new ApiError(0, failed)
   }
   if (response.ok) return (await response.json()) as T

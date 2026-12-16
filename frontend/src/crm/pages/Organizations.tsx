@@ -87,9 +87,11 @@ export function Organizations() {
         subtitle="The clinics and programs you sell to"
         actions={add}
       />
+      {/* Fetching it again failed: what's on screen stays, below the message. */}
+      {organizations.isRefetchError && <LoadError />}
       {organizations.isPending ? (
         <Loading />
-      ) : organizations.isError ? (
+      ) : organizations.isLoadingError ? (
         <LoadError />
       ) : (
         <DataTable

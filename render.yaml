@@ -7,7 +7,9 @@ services:
     runtime: python
     plan: free
     buildCommand: node --version && npm ci && npm --workspace frontend run build && uv sync --locked
-    startCommand: uv run uvicorn accountable.web:app --host 0.0.0.0 --port $PORT
+    # No access log: Uvicorn's includes each address's query string, and a search's text names
+    # contacts and deals.
+    startCommand: uv run uvicorn accountable.web:app --host 0.0.0.0 --port $PORT --no-access-log
     healthCheckPath: /
     envVars:
       - key: ACCOUNTABLE_TIME_ZONE

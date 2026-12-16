@@ -6,7 +6,7 @@ Records point to a person by id, so a record added by someone else can show thei
 import re
 from dataclasses import dataclass
 
-from sqlalchemy import Column, Connection, DateTime, String, Table, delete, select
+from sqlalchemy import Column, Connection, DateTime, String, Table, Text, delete, select
 from sqlalchemy.dialects import postgresql, sqlite
 
 from accountable import clock
@@ -18,7 +18,8 @@ people = Table(
     # Supabase's user id (a UUID), or a made-up teammate's in local mode.
     Column("id", String(36), primary_key=True),
     Column("email", String(320), nullable=False),
-    Column("display_name", String(200)),
+    # Text, not a length: it comes from Supabase, which sets no limit (migration 0004).
+    Column("display_name", Text),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
 )

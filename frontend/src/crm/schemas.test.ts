@@ -64,6 +64,14 @@ describe('organization form', () => {
       website: 'Enter a valid web address',
     })
   })
+  it('counts the https:// it adds towards the 500 characters a website can have', () => {
+    const name = (length: number) => `${'a'.repeat(length - '.example'.length)}.example`
+    // 492 typed, and 500 with https://.
+    expect(organizationSchema.parse({ ...org, website: name(492) }).website).toHaveLength(500)
+    expect(errors(organizationSchema, { ...org, website: name(495) })).toEqual({
+      website: 'Use 500 characters or fewer',
+    })
+  })
   it('refuses a website that can’t be read as an address', () => {
     expect(errors(organizationSchema, { ...org, website: 'https://lake[side.example' })).toEqual({
       website: 'Enter a valid web address',

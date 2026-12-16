@@ -11,7 +11,7 @@
     "dev": "concurrently --kill-others --names api,web \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "uv run uvicorn accountable.main:app --port 8000 --reload --reload-dir backend",
     "dev:web": "npm --workspace frontend run dev",
-    "start": "npm --workspace frontend run build && uv run --env-file .env uvicorn accountable.web:app --port 8000",
+    "start": "npm --workspace frontend run build && uv run --env-file .env uvicorn accountable.web:app --port 8000 --no-access-log",
     "check": "npm run check:quick && npm run test:e2e",
     "check:quick": "npm run lint && npm run typecheck && npm run secrets && npm run test:backend && npm run test:frontend",
     "format": "prettier --write . && uv run ruff format backend",

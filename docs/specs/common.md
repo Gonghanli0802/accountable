@@ -8,7 +8,7 @@ Part of the spec. [`docs/spec.md`](../spec.md) has the summary of the whole prod
 
 Several people work on the same records, and pages don't update live. Someone can look at a deal that a teammate has just changed, or two people can edit it at once.
 
-*Decided:* a page fetches its data again each time it opens, and each time its browser tab comes back into focus, so teammates' changes show without a refresh. Nothing updates while you look at a page. If two people save changes to the same record, the last save wins, with no warning: the team is small, and each record page shows who changed it last. A record a teammate has deleted shows "Not found" when its page next loads, as after any delete.
+*Decided:* a page fetches its data again each time it opens, and each time its browser tab comes back into focus, so teammates' changes show without a refresh. Nothing updates while you look at a page. If two people save changes to the same record, the last save wins, with no warning: the team is small, and each record page shows who changed it last. A record a teammate has deleted shows "Not found" when its page next loads, as after any delete. If fetching a page's data again fails for any other reason (the backend or the connection is down for a moment), the page keeps what it showed, and anything typed in an open form, with "Couldn't load" above it until a fetch works again.
 
 ## Records
 
@@ -47,7 +47,7 @@ With no data, as after `npm run clear`, every screen still works and says what t
 
 - A successful add, edit, delete, move or "mark done" shows a short message at the bottom right that goes after four seconds, such as "Deal added".
 - A form shows each problem below its field, in Raspberry, and keeps what was typed.
-- If the backend can't be reached or replies with an error, a message says "Couldn't save. Check your connection and try again.", and nothing pretends to have saved. A page whose data can't be fetched says "Couldn't load".
+- If the backend can't be reached or replies with an error, a message says "Couldn't save. Check your connection and try again.", and nothing pretends to have saved. A page whose data can't be fetched says "Couldn't load", under its header row, so the search box and your initials are still there. A page fetching its data again keeps what it already showed, and any open form, with "Couldn't load" above it (decision 23).
 - If the backend refuses a request because you're no longer signed in (401), the sign-in screen takes the page's place instead of an error message (see ["Signing in"](sign-in.md#signing-in)).
 - Logging an activity on a deal or contact that was deleted elsewhere says to refresh the page.
 - No errors or warnings in the browser's console during normal use.

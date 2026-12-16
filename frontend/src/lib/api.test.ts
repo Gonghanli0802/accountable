@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { SessionUnavailable } from '../auth/session'
 import { mockApi, reply } from '../test/api'
+import { SAM, SAM_TOKEN, fakeSession, tokenFor } from '../test/session'
 import {
   ApiError,
   COULDNT_LOAD,
@@ -20,11 +22,11 @@ const SIGNED_OUT = reply(401, { errors: { sign_in: SIGN_IN_AGAIN } })
 
 /** A session that gives `token`, and renews it to `renewed` (or can't). */
 function connect(token: string | null, renewed: string | null = null) {
-  const link: SessionLink = {
-    token: vi.fn(async () => token),
-    renew: vi.fn(async () => renewed),
-    sessionEnded: vi.fn(),
-  }
+  const link = {
+    token: vi.fn(async (): Promise<string | null> => token),
+    renew: vi.fn(async (refused: string): Promise<string | null> => refused && renewed),
+    sessionEnded: vi.fn<(refused: string | null) => void>(),
+  } satisfies SessionLink
   connectSession(link)
   return link
 }
@@ -182,7 +184,7 @@ describe('a refused session', () => {
     expect(error.message).toBe(SIGN_IN_AGAIN)
     expect(saveErrorMessage(error)).not.toBe(COULDNT_SAVE)
     expect(loadErrorMessage(error)).not.toBe(COULDNT_LOAD)
-    expect(session.sessionEnded).toHaveBeenCalledTimes(1)
+    expect(session.sessionEnded).toHaveBeenCalledExactlyOnceWith('old-token')
   })
 
   it('renews the token (Supabase mode) and sends the request once more', async () => {
@@ -205,8 +207,9 @@ describe('a refused session', () => {
 
     expect((await failure(api.patch('/deals/3', {}))).status).toBe(401)
     expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(session.renew).toHaveBeenCalledTimes(1)
-    expect(session.sessionEnded).toHaveBeenCalledTimes(1)
+    // Both name the token the request went with, so the session can tell whose request it was.
+    expect(session.renew).toHaveBeenCalledExactlyOnceWith('old-token')
+    expect(session.sessionEnded).toHaveBeenCalledExactlyOnceWith('old-token')
   })
 
   it("doesn't send the request again when the token can't be renewed", async () => {
@@ -216,6 +219,47 @@ describe('a refused session', () => {
     await failure(api.get('/deals'))
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(session.sessionEnded).toHaveBeenCalledTimes(1)
+  })
+
+  it('renews nothing for a request sent without a token', async () => {
+    const session = connect(null, 'new-token')
+    const fetchMock = mockApi({ 'GET /deals': SIGNED_OUT })
+
+    await failure(api.get('/deals'))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(session.renew).not.toHaveBeenCalled()
+    expect(session.sessionEnded).toHaveBeenCalledExactlyOnceWith(null)
+  })
+
+  it('never sends a refused request again as someone who signed in after it was sent', async () => {
+    const { session, backend } = fakeSession({ renew: async () => tokenFor(SAM, 1) })
+    connectSession(session)
+    let answer!: (response: Response) => void
+    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve)))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const saving = failure(api.patch('/organizations/1', { notes: "Nina's notes" }))
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    backend.emit(SAM_TOKEN) // Sam signs in in another tab before Nina's save is answered.
+    answer(new Response(JSON.stringify(SIGNED_OUT.body), { status: 401 }))
+
+    expect((await saving).status).toBe(401)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(session.getState()).toEqual({ status: 'signedIn', token: SAM_TOKEN })
+  })
+})
+
+describe("Supabase Auth can't be reached for a renewed token", () => {
+  it('is a connection problem, and the session carries on', async () => {
+    const session = connect(null)
+    session.token.mockRejectedValue(new SessionUnavailable())
+    const fetchMock = mockApi({})
+
+    const error = await failure(api.post('/deals', {}))
+    expect(error.status).toBe(0)
+    expect(error.message).toBe(COULDNT_SAVE)
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(session.sessionEnded).not.toHaveBeenCalled()
   })
 })
 

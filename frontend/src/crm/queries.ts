@@ -1,5 +1,5 @@
 /** The CRM's query and mutation hooks. After a change, the CRM's queries are refetched. */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ApiError, api, saveErrorMessage } from '../lib/api'
 import { todayISO } from '../lib/dates'
@@ -67,8 +67,22 @@ export const useContacts = () =>
 export const useContact = (id: number) =>
   useQuery({ queryKey: keys.contact(id), queryFn: () => getRecord<ContactDetail>('contacts', id) })
 
-export const useDeals = () =>
-  useQuery({ queryKey: keys.deals, queryFn: () => api.get<Deal[]>('/deals') })
+const MOVES = ['crm', 'move'] as const
+
+const movesPending = (client: QueryClient) => client.isMutating({ mutationKey: MOVES }) > 0
+
+export function useDeals() {
+  const client = useQueryClient()
+  // Fetching the board again while a move is on its way would put the card back until the move
+  // lands. The last move to settle fetches it again instead.
+  const unlessMoving = () => !movesPending(client)
+  return useQuery({
+    queryKey: keys.deals,
+    queryFn: () => api.get<Deal[]>('/deals'),
+    refetchOnWindowFocus: unlessMoving,
+    refetchOnReconnect: unlessMoving,
+  })
+}
 
 export const useDeal = (id: number) =>
   useQuery({ queryKey: keys.deal(id), queryFn: () => getRecord<Deal>('deals', id) })
@@ -226,7 +240,7 @@ let refusedMoves = 0
 export function useMoveDeal() {
   const client = useQueryClient()
   const mutation = useMutation({
-    mutationKey: ['crm', 'move'],
+    mutationKey: MOVES,
     scope: { id: 'deal-moves' },
     mutationFn: ({
       id,
@@ -266,7 +280,7 @@ export function useMoveDeal() {
       )
     },
     onSettled: () => {
-      if (client.isMutating({ mutationKey: ['crm', 'move'] }) <= 1)
+      if (client.isMutating({ mutationKey: MOVES }) <= 1)
         return client.invalidateQueries({ queryKey: keys.all })
     },
   })

@@ -123,6 +123,16 @@ def test_deleting_a_contact_makes_the_deleter_its_deals_last_changer(client, as_
     assert who(deal) == ("Nina Hart", "Sam Okoro")
 
 
+def test_deleting_a_contact_makes_the_deleter_the_last_changer_of_the_deal_notes_it_was_on(
+    client, as_sam, world
+):
+    assert world["note"]["contact_id"] == world["contact"]["id"]
+    client.delete(f"/api/contacts/{world['contact']['id']}", headers=as_sam)
+    [note] = timeline(client, world["deal"]["id"])
+    assert note["contact_id"] is None
+    assert who(note) == ("Nina Hart", "Sam Okoro")
+
+
 def test_a_change_of_place_in_a_column_changes_neither_who_nor_when(client, as_sam, world):
     other = client.post(
         "/api/deals",

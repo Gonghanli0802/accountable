@@ -3,7 +3,10 @@ client and record builders."""
 
 import shutil
 import socket
+import threading
+from collections.abc import Callable, Iterator, Mapping
 from datetime import date, datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 from fastapi.testclient import TestClient
@@ -224,3 +227,48 @@ def supabase_settings(team_database):
         supabase_url="https://project.supabase.example",
         publishable_key="sb_publishable_sample",
     )
+
+
+# An answer to a GET: its status, and its body as JSON.
+Answer = tuple[int, bytes]
+
+
+@pytest.fixture
+def serve(monkeypatch) -> Iterator[Callable[[Callable[[str, Mapping[str, str]], Answer]], str]]:
+    """Start a stand-in for one of Supabase's services on 127.0.0.1, so no test needs the internet:
+    `url = serve(answer)`, where `answer(path, headers)` gives each GET's status and body (the
+    headers' names in lower case)."""
+    for name in ("http_proxy", "HTTP_PROXY", "all_proxy", "ALL_PROXY"):
+        monkeypatch.delenv(name, raising=False)
+    servers: list[ThreadingHTTPServer] = []
+
+    def start(answer: Callable[[str, Mapping[str, str]], Answer]) -> str:
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                headers = {name.lower(): value for name, value in self.headers.items()}
+                status, body = answer(self.path, headers)
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format: str, *args: object) -> None:
+                pass  # Keep the test output quiet.
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}).start()
+        servers.append(server)
+        return f"http://127.0.0.1:{server.server_port}"
+
+    yield start
+    for server in servers:
+        server.shutdown()
+        server.server_close()
+
+
+def unreachable_url() -> str:
+    """An address on this computer where nothing answers."""
+    with socket.socket() as closed:
+        closed.bind(("127.0.0.1", 0))
+        port = closed.getsockname()[1]
+    return f"http://127.0.0.1:{port}"

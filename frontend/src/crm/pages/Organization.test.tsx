@@ -1,5 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { focusManager } from '@tanstack/react-query'
+import { act, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
 import { COULDNT_LOAD } from '../../lib/api'
 import { mockApi, reply, type Routes } from '../../test/api'
 import { renderWithProviders } from '../../test/render'
@@ -60,6 +61,18 @@ function detail(label: string) {
   const details = screen.getByRole('region', { name: 'Details' })
   return within(details).getByText(label, { selector: 'dt' }).nextElementSibling as HTMLElement
 }
+
+/** The tab comes back into focus, so the page fetches its data again (decision 23). */
+function refocus() {
+  act(() => {
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+  })
+}
+
+afterEach(() => {
+  focusManager.setFocused(undefined)
+})
 
 describe('Organization', () => {
   it('shows who added it and who last changed it, as chips under the title', async () => {
@@ -167,11 +180,53 @@ describe('Organization', () => {
     )
   })
 
-  it("says it couldn't load when the request fails", async () => {
+  it("says it couldn't load when the request fails, under the header row with its search box", async () => {
     mockApi({ 'GET /organizations/1': reply(500) })
-    renderOrganization()
+    renderWithProviders(<Organization />, {
+      ...{ route: '/organizations/1', path: '/organizations/:id' },
+      header: { search: <input aria-label="Search" /> },
+    })
 
     expect(await screen.findByRole('alert')).toHaveTextContent(COULDNT_LOAD)
+    const banner = screen.getByRole('banner')
+    expect(within(banner).getByRole('textbox', { name: 'Search' })).toBeInTheDocument()
+    expect(within(banner).getByRole('link', { name: '← Organizations' })).toBeInTheDocument()
+  })
+
+  it("keeps the page and what's typed in an open form when fetching it again fails", async () => {
+    let failing = false
+    mockApi({ 'GET /organizations/1': () => (failing ? reply(503) : ORGANIZATION) })
+    const { user } = renderOrganization()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit organization' })
+    const notes = within(dialog).getByLabelText(/Notes/)
+    await user.clear(notes)
+    await user.type(notes, 'A draft')
+
+    failing = true
+    refocus()
+    // The open dialog hides the rest of the page from screen readers, so find the message by its text.
+    expect(await screen.findByText(COULDNT_LOAD)).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Edit organization' })).toBe(dialog)
+    expect(notes).toHaveValue('A draft')
+
+    failing = false
+    refocus()
+    await waitFor(() => expect(screen.queryByText(COULDNT_LOAD)).not.toBeInTheDocument())
+    expect(notes).toHaveValue('A draft')
+  })
+
+  it('shows "Not found" when fetching it again finds a teammate has deleted it', async () => {
+    let deleted = false
+    mockApi({
+      'GET /organizations/1': () => (deleted ? reply(404, { detail: 'Not found' }) : ORGANIZATION),
+    })
+    renderOrganization()
+    await screen.findByRole('heading', { name: 'Lakeside Cardiac Rehab' })
+
+    deleted = true
+    refocus()
+    expect(await screen.findByRole('heading', { name: 'Not found' })).toBeInTheDocument()
   })
 
   it('opens the edit form with its values', async () => {
