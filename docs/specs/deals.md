@@ -51,7 +51,7 @@ The stages and their probabilities are fixed in code, in one place that both the
 
 ## Changing a deal's stage
 
-A deal's stage can change in three ways: by dragging its card on the pipeline, by choosing another stage in the deal form, or by adding the deal in a pipeline column. The same rules apply to all three, in the backend, in one transaction:
+A deal's stage can change in four ways: by dragging its card on the pipeline, with its card's Move button in the phone and tablet layouts ([decision 26](pipeline.md#decision-26-moving-a-deal-by-touch)), by choosing another stage in the deal form, or by adding the deal in a pipeline column. The same rules apply to all four, in the backend, in one transaction:
 
 1. The probability becomes the new stage's usual probability. This replaces a probability set by hand.
 2. A stage-change activity is logged on the deal, linked to the deal's main contact if it has one: "Moved from Demo to Pilot Planning & Pricing". Adding a deal doesn't log one, since nothing moved.
@@ -88,7 +88,7 @@ Sorting by Stage follows the pipeline order, not the alphabet. A late deal's clo
 | `GET, POST /api/deals` | List, add (a stage can be given) |
 | `GET, PATCH, DELETE /api/deals/{id}` | One deal, with who added it and who last changed it; edit (a stage change follows the stage rules); delete |
 | `GET /api/deals/{id}/delete-preview` | Counts for the delete dialog |
-| `POST /api/deals/{id}/move` | Body `{stage, index}`: move to a column, at a place in it |
+| `POST /api/deals/{id}/move` | Body `{stage, index}`: move to a column, at a place in it. Dragging and the Move button both use it |
 
 ## Database table
 

@@ -13,6 +13,11 @@ The search box could look through every field, or only names, and a common word 
 ## Search box
 
 - In every page's header, "Not found" included, on the right of the title row, before the page's own buttons: a search box with a Lucide search icon and the placeholder "Search orgs, contacts, deals". Its accessible label is "Search organizations, contacts and deals". How it looks is under ["Layout"](design.md#layout).
+- In the phone and tablet layouts, the search is on the bar at the top of every page, and finds the same things in the same way. In a window 1100px wide or more, the box is always there. In a narrower one it's an icon, with the same accessible label:
+  - Tapping the icon opens the box across the whole bar, ready to type in, with a cross at its end, labelled "Close search".
+  - The cross, a tap elsewhere on the page, opening a result, or Escape when no results are showing closes the box and empties it. After the cross or Escape, the focus goes back to the icon.
+  - Turning the device or changing the window's width keeps what you typed.
+  - On a phone, the results take the window's full width, less a small margin, and scroll when they don't fit above the device's keyboard.
 - Results open in a floating panel under the box as you type, from the first letter, after a short pause. Spaces at either end are ignored, and text that's only spaces shows nothing.
 - A name matches when the text appears anywhere in it, ignoring upper and lower case, accented letters included: "LAKE" finds "Lakeside Cardiac Rehab" and "JOSÉ" finds "José". Accents still count, as in the tables' own search, so "jose" doesn't find "José". `%` and `_` are ordinary characters, so "50%" finds only names with "50%" in them.
 - The results are grouped as Organizations, Contacts and Deals, in that order, each heading with the kind on the left and its count on the right. A group with no matches is left out. Each group lists up to five, the closest first: names that start with the text, then names that have it further in, each from A to Z.

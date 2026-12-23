@@ -44,7 +44,7 @@ The look follows **mockup 4**, `docs/mockups/4-combined.html`, with its screensh
 
 - **From mockup 2:** the dark navigation rail on the left, the funnel-shaped sales funnel, the two charts stacked beside it, the follow-ups in three columns (Overdue, Today, Coming up), recent activity as a timeline, and the whole pipeline board.
 - **From mockup 3:** the four figures at the top of the dashboard, in one white panel, in place of mockup 2's dark panel. They're clearer and easier to read.
-- **Why:** navigation belongs on the left rather than across the top, and mockup 2's funnel, follow-ups, activity and pipeline were the clearest of the three.
+- **Why:** on a computer, navigation belongs on the left rather than across the top, and mockup 2's funnel, follow-ups, activity and pipeline were the clearest of the three.
 
 **Dark mode follows mockup 3, Graphite**, `docs/changes/dark-mode/mockups/3-graphite.css`, with its screenshots beside it (`3-graphite-dashboard.png` and `3-graphite-pipeline.png`). It was chosen by the user on 7 Dec 2026, after the first build's dark mode (the brand's teal page and black panels) didn't look right. Each of the three mockups was a set of dark token values loaded into the running app, so the screenshots show the real screens:
 
@@ -64,13 +64,21 @@ Where a mockup and this spec differ, the spec wins. Mockup 4's search box in the
 
 Its parts are under "Layout", "Typography" and "Colors" below. The names beside its timeline entries are for show.
 
+**The phone and tablet layouts follow mockup 2, Top bar**, `docs/changes/adptive-view/mockups/2-top-bar.mjs`, with its screenshots beside it: every screen on `2-top-bar-iphone-board.png` and `2-top-bar-ipad-board.png`, and the dashboard and pipeline on their own (`2-top-bar-iphone-dashboard.png`, `-iphone-pipeline.png`, `-ipad-dashboard.png` and `-ipad-pipeline.png`). It was chosen by the user on 23 Dec 2026 from three mockups, each drawn over the running app by `shoot.mjs` in the same folder:
+
+- **1 Tab bar:** the rail along the bottom of a phone, and kept on the left of a tablet. On a phone, buttons as icons, and follow-ups straight after the figures.
+- **2 Top bar (chosen):** a Midnight bar across the top of both. A phone opens the five sections from a menu button, and a tablet spells them out. Buttons keep their words, the dashboard keeps the computer's order, a phone shows all eight stages at once, and the Move button is as wide as its card.
+- **3 Search first:** the search box always open at the top, a floating bar with the five sections at the bottom of both, and one large figure with three small ones.
+
+Its parts are under "On phones and tablets" below. `2-top-bar-more-board.png`, drawn after the choice, adds the search opened from its icon, and dark mode, which the user agreed to the same day. In a table that scrolls sideways, the Name column stays in place, which the user chose the same day from a drawing of both options. The computer layout keeps its rail on the left.
+
 ## Layout
 
-Designed for a laptop or desktop screen, 1280px wide and up, and still usable at 1024px.
+This is the computer layout, for windows 1280px wide and up. Smaller windows get the tablet or the phone layout (see "On phones and tablets" below).
 
 - **Navigation rail** on the left, 84px wide, the full height of the window, in Midnight: an "A" mark at the top (a 40px Sea Green rounded square with a Midnight letter), then the five sections, each a Lucide icon with a short label under it: Dashboard, Orgs, Contacts, Deals, Pipeline. Labels and icons are Sea Mist. The current section is a Sea Green rounded block with Midnight text and icon. Each item has the full section name as its accessible label and tooltip. The theme isn't on the rail but in the menu under your initials (["Light and dark mode"](light-and-dark-mode.md)). In dark mode the rail's background is near-black `#0A0E10`, the darkest surface; its items, labels, icons and current section look the same in both modes.
 - **Main area** on the page background (`#F0F4F5`, or `#0F1416` in dark mode), with 28px padding. Each page starts with its header row: its title (28px, semibold) with a line under it in secondary text on the left, and on the right, in this order, the search box, the page's own buttons ("Add deal"; "Edit" and "Delete" on record pages) and your initials. Every page has the search box and the initials, "Not found" and a page that's still loading included. The dashboard's title is "Good morning" (or afternoon, or evening), with today's date under it, both in the team's time zone ([decision 18](platform.md#decision-18-one-time-zone-for-the-team)). Record pages show a link back to their table above the title ("← Deals"), and under the title's line, who added the record and who last changed it, as chips (below).
-- **Search box** (["Search"](search.md)): 300px wide and 38px high, white with 10px corners and the panels' soft shadow, no outline, with a 16px Lucide search icon and the placeholder in secondary text. While you type in it, it shows the 2px Cerulean focus ring. On screens narrower than 1280px it narrows to 220px, so the row still fits at 1024px, and a long title wraps onto a second line.
+- **Search box** (["Search"](search.md)): 300px wide and 38px high, white with 10px corners and the panels' soft shadow, no outline, with a 16px Lucide search icon and the placeholder in secondary text. While you type in it, it shows the 2px Cerulean focus ring. A long title wraps onto a second line rather than squeezing it.
 - **Search results:** a floating panel 470px wide under the box, lined up with its left edge and kept inside the window, with 12px corners, the dialog shadow and 8px padding. Each group's heading is 12px secondary text, the kind on the left and its count on the right. Each result has the kind's 15px icon in a 30px square with 8px corners on the soft surface, then the name in 14px, with the matched part in bold, and its line under it in 12px secondary text. The chosen result has 8px corners on the soft surface, and its icon square turns to the panel color.
 - **Initials button:** a 38px circle in Cerulean tint with the initials in the links' Cerulean, 13px, semibold, after the page's buttons. While the menu is open it shows the focus ring.
 - **The menu under your initials:** a floating panel 280px wide, lined up with the button's right edge, with 12px corners and the dialog shadow. At the top, a 40px initials circle beside your name (14px, semibold) and email (12px, secondary text); then a line; the caption "Theme" (12px, secondary text); the three theme choices side by side on a track of the page color with 10px corners, each an icon above its name (12px, medium), the current one in Sea Green tint with dark Sea Green text, semibold; another line; and "Sign out" with its icon.
@@ -79,15 +87,37 @@ Designed for a laptop or desktop screen, 1280px wide and up, and still usable at
 - **Panels and cards** are white, with 14px rounded corners and no outline. Depth comes from a very soft shadow (`0 1px 2px rgba(7, 59, 76, 0.06)`), never from a border on one edge. Table rows are separated by a light line inside the panel (`#E6ECEE`). In dark mode, panels and dialogs are `#171E21`, cards inside them `#1E272B`, the shadow is black (`0 1px 2px rgba(0, 0, 0, 0.4)`), and rows are separated by `#263236` (decision 15).
 - **Dialogs** open in the middle, 520px wide, over a dimmed page (in dark mode, dimmed with black at 65%). Forms and delete confirmations use dialogs, so a page never loses its place. Escape or Cancel closes them.
 
+### On phones and tablets
+
+The same colors, fonts, panels, corners, shadows, badges and stage colors as on a computer, in light and dark mode. What each page does is under ["The three layouts"](screen-sizes.md#the-three-layouts). These parts look different:
+
+- **Top bar**, in place of the rail: across the full width, in the rail's colors (Midnight, or near-black `#0A0E10` in dark mode), and always in view as the page scrolls. The search and your initials are on it, so the page's header doesn't have them.
+  - *On a phone* it's 56px high. From the left: a menu button (Lucide Menu, 22px) and "Accountable" in white, 16px, semibold. At the right end: a search icon and your initials, in a 36px circle.
+  - *On a tablet* it's 64px high. From the left: the "A" mark, then the five sections in a row, each with its icon beside its short label (14px). The current one is a Sea Green rounded block, 44px high, as on the rail. At the right end: the search and your initials, in a 44px circle. A section has 13px of padding on each side, or 10px in a window under 820px, so that the sections don't touch the search icon on the narrowest iPad.
+- **Sections menu**, on a phone: a panel in the bar's color, 280px wide and the full height of the window, over the left of the page, which is dimmed. A cross (Lucide X) takes the menu button's place, beside "Accountable". Under it are the five sections by their full names ("Organizations", not "Orgs"), each 52px high, with its icon beside its name in 16px. The current one is a Sea Green rounded block.
+- **Search:** an icon on the bar in a window under 1100px. Tapping it puts the search box across the whole bar, 44px high, in the panel color, with a cross at its right end. From 1100px up the box is always there, 280px wide. The results look as they do on a computer. On a phone they're as wide as the window, less 16px on each side.
+- **Page header:** the title (24px on a phone, 28px on a tablet) with its line under it on the left, and the page's button, with its words, on the right. A record page has its link back above the title. On a phone, its "Edit" and "Delete" buttons sit side by side under the title, its line and the chips, and share the full width.
+- **Main area:** 16px of padding at the sides on a phone, and 28px on a tablet, as on a computer.
+- **The four figures:** on a phone, one to a line with a thin line between them, the label with its note under it on the left, and the figure (22px) with "USD" under it on the right. On a tablet, side by side as on a computer, in 27px. A figure too long for its place, such as `$1,250,000` on an iPad held upright, is drawn smaller so that it fits.
+- **The funnel's bars** are 46px high and hold two centred lines: the stage's name, then its count and value in 12px.
+- **The strip of stages**, on a phone: eight white chips in two rows of four, each at least 44px high, with the stage's dot and short name (11px) above its number of deals (14px, semibold). The stage on screen has the colors of the chosen status filter.
+- **Move button:** the full width of its card, at the card's foot, 40px high, in the panel color with the panels' soft shadow and 8px corners. It has an icon (Lucide ArrowLeftRight) and the word "Move", 13px, semibold.
+- **Move list:** a floating panel 300px wide, with 12px corners and the dialog shadow. The page behind it isn't dimmed. At the top, "Move Balance program license" (15px, semibold) and "Pick a stage. It goes to the top." (12px, secondary text). Then the eight stages, each 44px high, with a 12px dot in its color and its full name (15px). The deal's own stage is on the soft surface, in secondary text, with "Here now" at its right end. On a phone the list opens above or below the button, wherever it fits. On a tablet it opens beside the card, so the card stays in view. It's always inside the window, and scrolls if it's taller.
+- **Sign-in screen:** on a phone, one column on the rail's color: the "A" mark beside "Accountable" in white, then the white panel, as wide as the window less 16px on each side, then local mode's list of teammates in Sea Mist. The Instrument Serif line and the caption at the foot are left out. On a tablet it's split in two, as on a computer.
+- **The Name column** of a table that scrolls sideways has the panel's color, so nothing shows through it, and a soft shadow on its right while other columns are behind it, never a line. In the phone layout it's 128px wide, and long names wrap.
+- **Dialogs** in the phone layout are the window's width, less 16px on each side.
+- **What you tap** is at least 44px high (see ["Touch"](screen-sizes.md#touch)). Icons, checkboxes and badges are drawn at their usual size, with the extra room around them.
+
 ## Typography
 
 | Use | Font | Size and weight |
 |---|---|---|
-| Page titles | Instrument Sans | 28px, 600 |
+| Page titles | Instrument Sans | 28px, 600 (24px in the phone layout) |
 | Section and panel titles | Instrument Sans | 18px, 600 |
 | Body, labels, table text | Instrument Sans | 14px, 400 (labels 500) |
 | Small text, captions | Instrument Sans | 12px, 500 |
-| Money, counts, percentages, dates in tables and figures | JetBrains Mono | as the text around it; dashboard figures 32px, 600 |
+| Text in fields, in the phone and tablet layouts | Instrument Sans | 16px, 400, so Safari doesn't zoom in |
+| Money, counts, percentages, dates in tables and figures | JetBrains Mono | as the text around it; dashboard figures 32px, 600 (27px in the tablet layout, 22px in the phone layout) |
 | The empty-dashboard welcome line | Instrument Serif | 22px, italic |
 | The sign-in screen's line | Instrument Serif | 42px, italic |
 
@@ -104,7 +134,7 @@ Every color is a token in `frontend/src/styles/tokens.css`, with a light value a
 | Page background | `#F0F4F5` | Charcoal `#0F1416` | |
 | Panels, cards, dialogs | White | `#171E21` | |
 | Soft surface | `#F6F9FA` | `#1E272B` | Cards inside panels |
-| Floating panels | White, with a soft shadow | `#232D31`, with a black shadow | Select menus, chart tooltips, the menu under your initials and the search results, which open over panels and dialogs |
+| Floating panels | White, with a soft shadow | `#232D31`, with a black shadow | Select menus, chart tooltips, the menu under your initials, the search results and the Move list, which open over panels and dialogs |
 | Short messages | As today: white, a light grey outline, near-black text | The floating panel color, a `#263236` outline, the light grey text | |
 | Lines | `#E6ECEE` | `#263236` | Table rows, chart grid lines |
 | Primary button | Sea Green `#06D6A0`, Midnight text | The same | "Add deal", "Save" |
@@ -112,16 +142,16 @@ Every color is a token in `frontend/src/styles/tokens.css`, with a light value a
 | Danger button | Deep Raspberry `#D62C55`, white text (4.8:1), 600 weight | The same | Delete in dialogs (decision 16) |
 | Links, focus rings, information | Cerulean `#118AB2` | Light Cerulean `#4CB5DA` (7.2:1 on panels, 7.9:1 on the page) | Focus ring 2px |
 | Late deals, overdue follow-ups, errors | Raspberry, darkened to `#D62C55` for small text | Raspberry, lightened to `#F4708F` for small text (6.1:1 on panels, 6.7:1 on the page) | Badges filled with Raspberry ("Late", the Overdue count) use deep Raspberry `#D62C55` with white text in both modes (decision 16) |
-| Navigation rail | Midnight `#073B4C`, Sea Mist `#CDD8DB` text | Near-black `#0A0E10`, Sea Mist text (13.3:1) | The current section in Sea Green with Midnight text |
+| Navigation rail | Midnight `#073B4C`, Sea Mist `#CDD8DB` text | Near-black `#0A0E10`, Sea Mist text (13.3:1) | The current section in Sea Green with Midnight text. The top bar and the sections menu, in the phone and tablet layouts, are the same |
 | Sea Green for text | Dark `#037A5B` (5.3:1 on white) | Light `#5FE5BF` (10.8:1 on panels) | Positive change |
 | Marigold for text | Dark `#8F6200` (5.4:1 on white) | Light `#FFD27A` (11.9:1 on panels) | |
 | Coral for text | Dark `#B4532F` (5.0:1 on white) | Light `#F9A68C` (8.7:1 on panels) | |
 | Muted | `#9DB0B6` | The same | Checkbox outlines, the Lost stage, arrows |
 | Raspberry tint | `#FDE7EC` with `#C8284E` text (4.6:1) | `#3B1A22` with `#F4708F` text (5.6:1) | The form error box and the "biggest drop" chip (decision 16) |
-| Tooltips and the chosen status filter | Midnight with white text | Sea Mist with black text (14.4:1) | |
+| Tooltips, the chosen status filter, and the stage on screen in a phone's strip | Midnight with white text | Sea Mist with black text (14.4:1) | |
 | Initials circles | Cerulean tint `#DDF0F7` with Cerulean-dark `#0B6383` (5.7:1) | `#132F3A` with light Cerulean `#4CB5DA` (6.0:1) | The initials button, the menu and the "Added by" chips: the Cerulean tint with the links' color |
 | The chosen theme | Sea Green tint `#D9F8EE` with dark Sea Green text (4.7:1), on a track of the page color | `#10332A` with light Sea Green text (8.8:1), on a track of the page color | The Customer badge's colors |
-| The sign-in screen's left side | Midnight with white text and Sea Mist captions | Near-black `#0A0E10`, the same text | As the navigation rail |
+| The sign-in screen's left side, or the whole screen in the phone layout | Midnight with white text and Sea Mist captions | Near-black `#0A0E10`, the same text | As the navigation rail |
 | Shadows | Panels `0 1px 2px rgba(7, 59, 76, 0.06)` | Panels `0 1px 2px rgba(0, 0, 0, 0.4)`, dialogs `0 12px 40px rgba(0, 0, 0, 0.6)` | Decision 15 |
 
 Sea Green and Marigold are never used for text on light backgrounds; their darker versions are, as the brand asks. On dark backgrounds, their lighter versions are. Gradients are left out, apart from a soft fill under the line chart's line.
@@ -149,4 +179,4 @@ Plain business English, in sentence case: "Add deal", "Log activity", "Mark done
 
 ## Accessibility
 
-Every control can be reached and used with the keyboard, with a visible Cerulean focus ring (light Cerulean in dark mode), the sign-in form, the search results and the menu under your initials included. Icon buttons, and the initials button, have labels for screen readers. Text meets WCAG AA contrast (4.5:1, or 3:1 for large text) in both modes. Late and overdue are shown with a word ("Late", "Overdue"), not just with color.
+Every control can be reached and used with the keyboard, with a visible Cerulean focus ring (light Cerulean in dark mode), the sign-in form, the search results, the menu under your initials, the phone's sections menu and the Move list included. Icon buttons, and the initials button, have labels for screen readers. Text meets WCAG AA contrast (4.5:1, or 3:1 for large text) in both modes. Late and overdue are shown with a word ("Late", "Overdue"), not just with color. In the phone and tablet layouts, everything that can be done by dragging, apart from changing a deal's place within its stage, can also be done with a tap.

@@ -20,16 +20,26 @@ A bar's length shows the number of deals, since conversion is about how many dea
 
 The landing page, at `/`. Everything on it comes from one request, `GET /api/dashboard`, and is fetched again each time the dashboard opens, so it reflects every change made elsewhere, teammates' included. Today, this month and the six months follow the team's time zone (see "Terms" in [`docs/spec.md`](../spec.md#terms)).
 
-The dashboard is laid out in three rows: the four figures across the top; the sales funnel on the left with the two charts stacked on its right; then follow-ups on the left and recent activity on the right.
+On a computer, the dashboard is laid out in three rows: the four figures across the top; the sales funnel on the left with the two charts stacked on its right; then follow-ups on the left and recent activity on the right.
 
 - **Four figures** at the top, in one white panel, divided into four by thin lines, each with a label, the figure in 32px JetBrains Mono with "USD" under it, and a note: revenue won this month, open pipeline value, expected revenue of the open pipeline, and overdue follow-ups (a count, in Raspberry when it's above zero). The first three show money in USD. Revenue won this month also shows the change from last month, and overdue follow-ups show the date of the oldest ("Oldest from 12 Nov") or "Nothing overdue".
 - **Revenue won, month by month:** a line chart of the last six months, this month included, with months that had no wins at zero, and this month's figure written beside its point ("$54,000 USD").
 - **Deals won and lost, month by month:** a bar chart of the same six months, with won and lost deals side by side, and the Y axis titled "Deals".
-- **Sales funnel:** one bar for each of the six open stages and Won, stacked and centred so they form a funnel, showing the deals that reached that stage, lost deals included up to the stage they were lost at (decision 1). The bar's width follows the number of deals, from 40% of the panel for none to 100% for the most, so the labels always fit. Inside each bar: the stage name on the left, the count and total value on the right. Between two bars, a small chip says what share of the deals moved on and how many were lost at that stage ("↓ 92% moved on · 1 lost"). The chip with the biggest drop is in Raspberry and says "biggest drop". Hovering over a bar shows how many deals are still at that stage, how many moved on, and how many were lost there. The funnel counts every deal ever recorded, not just recent ones. Clicking it opens the Pipeline.
+- **Sales funnel:** one bar for each of the six open stages and Won, stacked and centred so they form a funnel, showing the deals that reached that stage, lost deals included up to the stage they were lost at (decision 1). The bar's width follows the number of deals, from 40% of the panel for none to 100% for the most, so the labels always fit. Inside each bar: the stage name on the left, the count and total value on the right. Between two bars, a small chip says what share of the deals moved on and how many were lost at that stage ("↓ 92% moved on · 1 lost"). The chip with the biggest drop is in Raspberry and says "biggest drop". Hovering over a bar shows how many deals are still at that stage, how many moved on, and how many were lost there. The funnel counts every deal ever recorded, not just recent ones. Clicking it opens the Pipeline. By touch, tapping a bar shows those details with an "Open the pipeline" link ([decision 27](screen-sizes.md#decision-27-what-hovering-shows-by-touch)).
 - **Follow-ups:** the follow-ups that aren't done and are overdue, due today or due in the next 7 days, in three columns (Overdue, Today, Coming up), each with its count (Overdue's in a Raspberry badge), soonest first. Each one is a small card on the soft surface that shows its date, description, and the contact or deal it's on, as a link, with a checkbox to mark it done. It leaves the list when it's checked.
 - **Recent activity:** a timeline, with a round icon for each entry on a thin vertical line, Sea Green for stage changes. The 10 newest activities of every type, stage changes included, with when they happened ("2 hours ago", "Yesterday", then the date), who added them ("Sample data" for the sample data), and links to their contact or deal.
 
-Each chart has a title and readable labels, and shows the exact figure when hovered. Each part of the dashboard has an empty state (see ["Empty states"](common.md#empty-states)).
+Each chart has a title and readable labels, and shows the exact figure when hovered or tapped. Each part of the dashboard has an empty state (see ["Empty states"](common.md#empty-states)).
+
+## On phones and tablets
+
+Every part of the dashboard is there in every layout, with the same figures, the same wording and the same order. How it looks is under ["On phones and tablets"](design.md#on-phones-and-tablets) in `design.md`.
+
+- **On a phone** everything is in one column: the four figures, one to a line; the sales funnel; revenue won; deals won and lost; follow-ups, with Overdue, Today and Coming up one under another; then recent activity.
+- **On a tablet** the four figures are across the top, and the sales funnel is on the left with the two charts stacked on its right, as on a computer. Under them come the follow-ups, in their three columns, then recent activity, each the full width. In a window 1100px wide or more, those two sit side by side, as on a computer.
+- **The four figures** are never broken across lines, however large. One that's too long for its place is drawn smaller.
+- **The funnel's bars**, in both layouts, hold the stage's name with its count and value on a line under it. Their width runs from 65% of the panel for no deals to 100% for the most, so that every label fits on a phone. The "moved on" chips between them are the same.
+- **The charts** keep all six months, with labels that don't overlap.
 
 ## API
 

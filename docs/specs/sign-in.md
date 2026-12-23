@@ -23,7 +23,7 @@ People live in Supabase, but Accountable shows who added each record. A record a
 ## Signing in
 
 - Signed out, every page shows the sign-in screen in its place, at the page's own address, and every API route refuses with 401, apart from local mode's sign-in route. After signing in, the page at that address opens, so a link to `/deals/12` opened while signed out leads to that deal once you've signed in.
-- The sign-in screen has no rail and no page header. It's split in two (see ["Layout"](design.md#layout)): on the left, the "A" mark and "Accountable", with the line "Every customer, deal and follow-up, in one place."; on the right, a panel headed "Sign in", with a form of Email, Password and a "Sign in" button (primary). Enter in either field signs in. Under the button: "No account, or forgot your password? Ask whoever set up Accountable for your team." There's no sign-up page and no password reset.
+- The sign-in screen has no rail and no page header. It's split in two (see ["Layout"](design.md#layout)): on the left, the "A" mark and "Accountable", with the line "Every customer, deal and follow-up, in one place."; on the right, a panel headed "Sign in", with a form of Email, Password and a "Sign in" button (primary). Enter in either field signs in. Under the button: "No account, or forgot your password? Ask whoever set up Accountable for your team." There's no sign-up page and no password reset. In the phone layout the screen is one column, all in the left side's color: the "A" mark and "Accountable", then the panel, as wide as the window less a small margin, and in local mode the list of teammates below it. It leaves out the line "Every customer, deal and follow-up, in one place."
 - While it waits, the button reads "Signing in…" and can't be pressed again. Problems show on the form, in Raspberry, as on other forms, and what was typed is kept:
   - An empty field: "Enter your email", "Enter your password".
   - A wrong password, or an email with no account: "Wrong email or password". It's the same message for both, so the screen never tells anyone which emails have an account.
@@ -38,7 +38,7 @@ People live in Supabase, but Accountable shows who added each record. A record a
 
 ## The menu
 
-- At the right end of every page's header, "Not found" included, after the page's own buttons: a round button showing your initials. Its tooltip is your shown name, and its accessible label "Menu for Nina Hart".
+- At the right end of every page's header, "Not found" included, after the page's own buttons, or at the right end of the bar across the top in the phone and tablet layouts: a round button showing your initials. Its tooltip is your shown name, and its accessible label "Menu for Nina Hart".
 - Clicking it, or pressing Enter, Space or the down arrow on it, opens the menu under it:
   - At the top, your initials in a larger circle, with your shown name and your email beside them, as text.
   - "Theme", with three choices side by side, each an icon above its name: Light (Lucide Sun), Dark (Moon) and System (Monitor). The current one is highlighted (see ["Light and dark mode"](light-and-dark-mode.md)). Picking one switches the whole app at once, and the menu stays open, so you can see the change.
@@ -52,7 +52,7 @@ People live in Supabase, but Accountable shows who added each record. A record a
 - The backend accepts every token the Supabase project signs (decision 19), so the project must let nobody sign up: otherwise anyone with the publishable key, which is in the page, could make an account and get into the team's data. Supabase mode asks Supabase at start, and stops with a message unless its "Allow new users to sign up" setting is off, or when Supabase can't be asked. Adding people in the dashboard works with it off.
 - A person's **shown name** is the display name set for them in Supabase's dashboard. Someone with no display name, or one that's only spaces, is shown by the part of their email before the @: `casey@example.com` is shown as "casey".
 - Their **initials** come from the shown name: the first letter of its first word and the first letter of its last word, in capitals. Words are separated by spaces, dots, hyphens and underscores. "Nina Hart" gives "NH", "Mary Ann de la Cruz" gives "MC", "jordan.lee" gives "JL", and a name of one word gives one letter, so "casey" gives "C".
-- Where a shown name doesn't fit, such as at the top of the menu, it's cut short with "…", and the full name shows in a tooltip.
+- Where a shown name doesn't fit, such as at the top of the menu, it's cut short with "…", and the full name shows in a tooltip. In the phone and tablet layouts it wraps onto another line instead, since a finger can't open a tooltip.
 
 ## Who added what
 
