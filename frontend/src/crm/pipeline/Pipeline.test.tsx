@@ -2,38 +2,14 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { COULDNT_LOAD } from '../../lib/api'
 import { mockApi, reply } from '../../test/api'
+import { makeDeal } from '../../test/deals'
+import { setWindowWidth } from '../../test/layout'
 import { renderWithProviders } from '../../test/render'
 import { STAGE_KEYS } from '../stages'
-import type { Deal, StageKey } from '../types'
+import type { StageKey } from '../types'
 import { Pipeline } from './Pipeline'
 
-const FUTURE = '2099-12-31'
 const PAST = '2020-01-15'
-
-let nextId = 1
-
-function makeDeal(fields: Partial<Deal> & Pick<Deal, 'name' | 'stage'>): Deal {
-  const id = fields.id ?? nextId++
-  return {
-    added_by: null,
-    changed_by: null,
-    id,
-    created_at: '2026-11-01T09:00:00',
-    updated_at: '2026-11-01T09:00:00',
-    organization_id: 1,
-    contact_id: 1,
-    value: 10_000,
-    probability: 5,
-    close_date: FUTURE,
-    position: 0,
-    lost_at_stage: null,
-    organization_name: 'Harbor Clinic',
-    contact_name: 'Ana Ruiz',
-    contact_organization_id: 1,
-    contact_organization_name: 'Harbor Clinic',
-    ...fields,
-  }
-}
 
 const rollout = makeDeal({
   id: 1,
@@ -477,6 +453,99 @@ describe('Pipeline', () => {
       ).toBeInTheDocument()
       expect(within(column('Pilot Planning & Pricing')).getByText('No deals')).toBeInTheDocument()
       expect(moveRequests(fetchMock)).toEqual([])
+    })
+  })
+
+  describe('by touch', () => {
+    it.each([
+      [1440, 'Drag cards between stages, or up and down to reorder'],
+      [820, 'Press and hold a card to drag it'],
+      [390, 'Swipe between stages'],
+    ])('says how to move around at %ipx', async (width, line) => {
+      setWindowWidth(width)
+      await renderBoard()
+      expect(screen.getByText(line)).toBeInTheDocument()
+    })
+
+    it('has a Move button on each card, apart from on a computer', async () => {
+      setWindowWidth(1279)
+      await renderBoard()
+      expect(screen.getAllByRole('button', { name: /^Move / })).toHaveLength(DEALS.length)
+      setWindowWidth(1280)
+      expect(screen.queryByRole('button', { name: /^Move / })).not.toBeInTheDocument()
+    })
+
+    it('has the eight stages to pick from on a phone only', async () => {
+      setWindowWidth(390)
+      await renderBoard()
+      const stages = within(screen.getByRole('group', { name: 'Stages' }))
+      expect(stages.getAllByRole('button')).toHaveLength(8)
+      expect(stages.getByRole('button', { name: 'Won, 1 deal' })).toBeInTheDocument()
+      setWindowWidth(820)
+      expect(screen.queryByRole('group', { name: 'Stages' })).not.toBeInTheDocument()
+    })
+
+    async function moveWithButton(
+      user: ReturnType<typeof renderPipeline>['user'],
+      name: string,
+      stage: string,
+    ) {
+      await user.click(screen.getByRole('button', { name: `Move ${name}` }))
+      const list = await screen.findByRole('dialog', { name: `Move ${name}` })
+      await user.click(within(list).getByRole('button', { name: stage }))
+    }
+
+    it('moves a deal to the top of the stage picked before the server replies', async () => {
+      setWindowWidth(820)
+      const { user, server } = await renderHeldBoard({
+        'GET /deals': DEALS,
+        'POST /deals/3/move': { ...northwind, stage: 'intro_call', probability: 5 },
+      })
+      await moveWithButton(user, 'Northwind demo', 'Intro Call')
+      await waitFor(() =>
+        expect(cardsIn('Intro Call')).toEqual([
+          'Northwind demo',
+          'Harbor rollout',
+          'Lakeside pilot',
+        ]),
+      )
+      expect(within(column('Intro Call')).getByText('$160k USD')).toBeInTheDocument()
+      server.reply()
+      await waitFor(() =>
+        expect(server.sent()).toEqual([
+          { url: '/api/deals/3/move', body: { stage: 'intro_call', index: 0 } },
+        ]),
+      )
+    })
+
+    it('puts the focus on the next card after a Move, or on "Add deal" when there’s none', async () => {
+      setWindowWidth(820)
+      const { user } = await renderHeldBoard({ 'GET /deals': DEALS })
+      await moveWithButton(user, 'Harbor rollout', 'Demo')
+      await waitFor(() => expect(card(/^Lakeside pilot/)).toHaveFocus())
+      await moveWithButton(user, 'Lakeside pilot', 'Demo')
+      await waitFor(() =>
+        expect(
+          within(column('Intro Call')).getByRole('button', { name: 'Add deal' }),
+        ).toHaveFocus(),
+      )
+    })
+
+    it('puts the card back and says why when the server refuses', async () => {
+      setWindowWidth(820)
+      const { user } = await renderBoard({
+        'POST /deals/3/move': reply(409, { detail: 'This deal can’t move right now.' }),
+      })
+      await moveWithButton(user, 'Northwind demo', 'Won')
+      expect(await screen.findByText('This deal can’t move right now.')).toBeInTheDocument()
+      expect(cardsIn('Demo')).toEqual(['Northwind demo'])
+    })
+
+    it('shows a column’s exact total on a tap', async () => {
+      const { user } = await renderBoard()
+      const total = within(column('Won')).getByTestId('column-value')
+      await user.pointer({ keys: '[TouchA]', target: total })
+      expect(screen.getByRole('dialog')).toHaveTextContent('$1,200,000 USD')
     })
   })
 })

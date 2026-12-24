@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { setWindowWidth } from '../../test/layout'
 import { renderWithProviders } from '../../test/render'
 import type { FunnelCount, StageKey } from '../types'
 import { Funnel } from './Funnel'
@@ -120,6 +121,36 @@ describe('Funnel', () => {
 
     expect(await screen.findByRole('heading', { name: 'Pipeline page' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/pipeline')
+  })
+
+  it('opens the pipeline with Enter too', async () => {
+    const { user } = renderFunnel()
+    screen.getByRole('button', { name: /^Demo:/ }).focus()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('heading', { name: 'Pipeline page' })).toBeInTheDocument()
+  })
+
+  it('shows a bar’s details on a tap, with a link that opens the pipeline', async () => {
+    const { user, router } = renderFunnel()
+
+    await user.pointer({ keys: '[TouchA]', target: screen.getByRole('button', { name: /^Demo:/ }) })
+    const details = screen.getByRole('dialog', { name: 'Demo' })
+    expect(details).toHaveTextContent('9 deals reached this stage')
+    expect(details).toHaveTextContent('1 still here5 moved on3 lost here')
+    expect(router.state.location.pathname).toBe('/')
+
+    await user.click(within(details).getByRole('link', { name: 'Open the pipeline' }))
+    expect(await screen.findByRole('heading', { name: 'Pipeline page' })).toBeInTheDocument()
+  })
+
+  it.each([
+    [1440, '40%'],
+    [820, '65%'],
+    [375, '65%'],
+  ])('draws a bar for no deals at %ipx %s wide', (width, narrowest) => {
+    setWindowWidth(width)
+    renderFunnel(EMPTY)
+    expect(screen.getAllByTestId('funnel-bar')[0]).toHaveStyle({ width: narrowest })
   })
 
   it('shows empty bars with no shares and no biggest drop when there are no deals', () => {

@@ -1,6 +1,15 @@
+import { render } from '@testing-library/react'
+import type { ComponentProps } from 'react'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { renderWithProviders } from '../test/render'
 import { PageHeader } from './PageHeader'
+
+const Header = ({ back }: Pick<ComponentProps<typeof PageHeader>, 'back'>) => (
+  <MemoryRouter>
+    <PageHeader title="Ward 6" back={back} />
+  </MemoryRouter>
+)
 
 describe('PageHeader', () => {
   it('shows just the title when that is all it has', () => {
@@ -57,5 +66,12 @@ describe('PageHeader', () => {
       header: { search: <input aria-label="Search" /> },
     })
     expect(getByRole('textbox', { name: 'Search' })).toBeInTheDocument()
+  })
+
+  it('marks a record page, whose buttons go under its title on a phone', () => {
+    const { getByRole, rerender } = render(<Header back={{ to: '/deals', label: 'Deals' }} />)
+    expect(getByRole('banner')).toHaveClass('record-header')
+    rerender(<Header />)
+    expect(getByRole('banner')).not.toHaveClass('record-header')
   })
 })

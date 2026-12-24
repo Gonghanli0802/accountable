@@ -29,7 +29,8 @@ All paths are under `frontend/src/` unless they start with another folder. Each 
 | `crm/pipeline/useStageOnScreen.ts` | Which stage a phone shows: read from the swipe, set by a tap on a chip, and remembered for Back |
 | `styles/top-bar.css` | The bar, the sections menu and the search on the bar |
 | `styles/small-screens.css` | Everything else that differs under 1280px, in the order of `global.css` |
-| `test/layout.ts` | Sets the window's width in a unit test |
+| `crm/dashboard/useHideOnTapElsewhere.ts` | Hides a chart's figure on a tap elsewhere, for both charts (Risk 9) |
+| `test/layout.ts`, `test/visibleArea.ts`, `test/deals.ts` | Set the window's width, and how much of it the keyboard leaves in view, in a unit test; and make a deal for one |
 | `e2e/touch.ts` | The four test sizes, and a finger: swipe, press and hold, and "is this 44px to tap" |
 | `e2e/small-screens.spec.ts`, `top-bar.spec.ts`, `tables-touch.spec.ts`, `records-touch.spec.ts`, `pipeline-touch.spec.ts`, `dashboard-touch.spec.ts`, `layout-change.spec.ts` | The end-to-end tests at phone and tablet sizes (see "Proof") |
 | `docs/changes/adptive-view/screens/webkit.config.ts` | Playwright's settings for the one run in WebKit, so `playwright.config.ts` and `npm run check` don't change |
@@ -42,8 +43,8 @@ All paths are under `frontend/src/` unless they start with another folder. Each 
 | `components/Shell.tsx` | The rail or the bar, by layout. The page beside it stays exactly where it is, so switching never restarts it |
 | `components/Rail.tsx` | Shares its "which section is current" check with the bar and the menu. The rail itself doesn't change |
 | `components/PageHeader.tsx` | Leaves out the search and initials when the bar has them, and marks record pages, whose buttons go under the title on a phone |
-| `components/DataTable.tsx` | Knows when it has been scrolled sideways (for the shadow) and how wide the Name column is (so keyboard focus never hides behind it) |
-| `components/Dialog.tsx` | Fits the part of the window above the keyboard |
+| `components/DataTable.tsx` | Knows when it has been scrolled sideways (for the shadow), and slides what the keyboard reaches out from behind the Name column |
+| `components/Dialog.tsx` | Fits the part of the window above the keyboard, and brings the field in use out from behind the buttons |
 | `crm/search/HeaderSearch.tsx` | Takes its text from `searchText.tsx` |
 | `App.tsx` | Gives the shell the bar's search |
 | `main.tsx` | Loads the two new stylesheets, nothing else |
@@ -52,13 +53,14 @@ All paths are under `frontend/src/` unless they start with another folder. Each 
 | `crm/dashboard/Funnel.tsx`, `crm/funnel.ts` | Bars from 65% wide on small screens (40% on a computer), and a tap that shows a bar's details |
 | `crm/dashboard/Figures.tsx` | A long figure is drawn smaller to fit |
 | `crm/dashboard/RevenueChart.tsx`, `WonLostChart.tsx` | A tap shows a month's figure, and a tap elsewhere hides it |
-| `styles/global.css` | The two rules for narrow windows it has today go (1180px and 1279px), replaced by the new layouts. Row lines are drawn so that they stay with the Name column |
-| `styles/sign-in.css` | One column on a phone |
+| `styles/global.css` | The two rules for narrow windows it has today go (1180px and 1279px), replaced by the new layouts. How row lines are drawn changes under 1280px only, in `small-screens.css`, since it would move the computer layout by half a pixel |
+| `styles/sign-in.css` | One column on a phone, and a smaller line on a tablet held upright, so that "follow-up" isn't split |
+| `crm/pages/Contact.tsx` | On small screens, a long email breaks after its "@", not inside a word |
 | `styles/tokens.css` | Sizes for the bar and the 44px tap area. No color changes |
 | `frontend/vite.config.ts` | One test setting, so a unit test can read the two new stylesheets as text, as one already does for `tokens.css` |
 | `e2e/start.spec.ts` | Its test at 1024px expects the search box in the header, which is now an icon on the bar |
 | `.claude/agents/ui-check.md` | Checks a phone and a tablet size too, not only 1440×900 |
-| `docs/STATUS.md` | After each phase |
+| `docs/STATUS.md` | After each phase of Build, and after each stage |
 | `docs/specs/pipeline.md` | One line: where the keyboard's focus goes after a Move (Phase 4). Other area files only if a decision changes them |
 
 ### Must not change
@@ -67,14 +69,27 @@ All paths are under `frontend/src/` unless they start with another folder. Each 
 
 ## Order of work
 
-Seven phases. The parts every page shares come first, then each page, then the whole product. Each phase is a commit point, and it's finished when all of these hold:
+Four stages, kept apart, each finished before the next one starts:
+
+| Stage | What happens in it | Who |
+|---|---|---|
+| [Build](#build) | The code and its tests, in six phases | The building agent |
+| [Test](#test) | The finished build is checked as a whole, and the person looks at it and tries it | An agent runs the checks. The person judges |
+| [Review](#review) | The branch is reviewed, and the Important findings are fixed | A different agent, in a fresh session |
+| [Deploy](#deploy) | A real iPhone and iPad, then the merge | The person, with an agent for any fix and for `docs/IMPROVE.md` |
+
+The person makes every commit. Until 24 Dec 2026, this plan had the last three stages inside its Phases 6 and 7, and the person asked for them to be separate.
+
+## Build
+
+Six phases. The parts every page shares come first, then each page, then the tests for the whole product. Tests are written and run with the code they prove, so they're part of Build. Each phase is a commit point, and it's finished when all of these hold:
 
 - its own success criteria below;
 - `npm run check` passes;
 - `compare.mjs` finds no difference in the computer layout;
 - `docs/STATUS.md` says what was done, with anything that had to differ from the chosen mockup.
 
-The person looks at the screens once, at the end of the build (Phase 6), not after each phase. That was their choice on 23 Dec 2026: this time they've seen the mockups and picked one, which dark mode's first build didn't have. So the build follows mockup 2 and the spec, and the differences noted in `docs/STATUS.md` are shown to them with the screens.
+The person looks at the screens once, in the Test stage, not after each phase. That was their choice on 23 Dec 2026: this time they've seen the mockups and picked one, which dark mode's first build didn't have. So the build follows mockup 2 and the spec, and the differences noted in `docs/STATUS.md` are shown to them with the screens.
 
 **Before Phase 1:** WebKit, Safari's engine, is installed on this computer, so the build never has to stop for it. *Done on 23 Dec 2026:* it's the version our Playwright uses, and it opened today's sign-in screen at iPhone size. On another computer, or after a Playwright update, it takes `npx playwright install webkit`, then `npx playwright install-deps webkit`, which asks for a password.
 
@@ -155,24 +170,52 @@ The riskiest part, so it comes after the swipe tests have proved themselves on t
 - A follow-up can be marked done by touch.
 - The parts are in the spec's order in every layout, and change at 744px and 1100px.
 
-### Phase 6: The whole product
+### Phase 6: Tests and tools for the whole product
 
 1. Fill the gaps in the end-to-end tests: every screen, every form, every menu, at all four sizes.
-2. Update `ui-check`, then run it at 390×844, 820×1180 and 1440×900 in both modes, and fix what it finds.
-3. Run the phone and tablet tests once in WebKit, and fix what it finds. Swiping and holding can't run there, since our tests do those through Chrome's own controls. Everything else can: the layouts, taps, forms, menus and the Move button.
-4. The person's look: screenshots of every screen on a phone and a tablet, in light and dark mode, beside the chosen mockup, with the differences noted during the build. Then they go through the app at those sizes in Chrome, and their verdict goes in `docs/STATUS.md`. What they want changed is changed before the review.
-5. The review, by the `reviewer` subagent, then its fixes.
+2. Update `ui-check` to cover a phone, a tablet and a computer.
+3. Write the settings for the run in WebKit.
+
+**Success criteria**
+
+- `small-screens.spec.ts` covers every screen, form, dialog and menu, and catches a fault of each kind planted on purpose.
+- `ui-check` and the WebKit run are ready to use in the Test stage.
+
+**Build ends here.** The next stage starts from its code.
+
+## Test
+
+Checks the finished build as a whole. No new features: only faults get fixed, each with a test where one can show it.
+
+1. `npm run check` and `compare.mjs`, on the finished code.
+2. `ui-check` at 390×844, 820×1180 and 1440×900, in both modes.
+3. The phone and tablet tests once in WebKit. Swiping and holding can't run there, since our tests do those through Chrome's own controls. Everything else can: the layouts, taps, forms, menus and the Move button.
+4. The person's look: screenshots of every screen on a phone and a tablet, in light and dark mode, beside the chosen mockup, with the differences noted during the build.
+5. The person goes through the app at those sizes in Chrome, with the list under "By hand" below.
+
+Their verdict on 4 and 5 goes in `docs/STATUS.md`. What they want changed is changed before the review.
 
 **Success criteria**
 
 - Overall success criteria 1 to 9 are all met, each with its proof from the table at the end.
 - The WebKit run has no failure left, and `docs/STATUS.md` says what it found.
 - The person has said yes to how it looks and works.
-- No Important finding is left from the review.
 
-### Phase 7: A real iPhone and iPad, then the merge
+## Review
 
-Only starts once Phase 6 is finished, because the whole team sees the branch while it's on Render.
+By a different agent from the one that built it, in a fresh session.
+
+1. The `reviewer` subagent reviews the branch against `main` with `docs/REVIEW.md`. It only reports.
+2. The Important findings are fixed, then `npm run check` and `compare.mjs` run again. If a fix changes how something looks, the person sees it again.
+
+**Success criteria**
+
+- No Important finding is left.
+- `npm run check` passes and `compare.mjs` finds no difference, on the code with the fixes.
+
+## Deploy
+
+A real iPhone and iPad, then the merge. It only starts once Review is finished, because the whole team sees the branch while it's on Render.
 
 1. The person pushes the branch to their GitHub fork and points Render at it.
 2. They go through the list under "By hand" below, in Safari, on a record made for the purpose, and delete it afterwards.
@@ -186,7 +229,7 @@ Only starts once Phase 6 is finished, because the whole team sees the branch whi
 
 ## Risks
 
-1. **Safari isn't Chrome, and it's only tried at the very end.** The most likely surprises: the keyboard not opening when the search icon is tapped, date fields wider than their column, Safari's own menu on a long press, and the swipe between stages. *What we do:* use only what Safari 16.4 and later supports, which is what the app is already built for. Put the focus in the search box inside the tap itself, as iPhones require. Turn off Safari's long-press menu and text selection on cards. The WebKit run in Phase 6 catches some of the rest, but not swiping or holding, which only the real devices can prove.
+1. **Safari isn't Chrome, and it's only tried at the very end.** The most likely surprises: the keyboard not opening when the search icon is tapped, date fields wider than their column, Safari's own menu on a long press, and the swipe between stages. *What we do:* use only what Safari 16.4 and later supports, which is what the app is already built for. Put the focus in the search box inside the tap itself, as iPhones require. Turn off Safari's long-press menu and text selection on cards. The WebKit run in the Test stage catches some of the rest, but not swiping or holding, which only the real devices can prove.
 2. **A finger both scrolls and drags.** Today a card takes over every touch. *What we do:* replace the library's single pointer sensor with its separate mouse and touch sensors. The touch one waits 250ms and gives up if the finger moves first, which leaves the swipe to the browser. This also changes the code behind mouse dragging, so today's drag tests have to pass unedited.
 3. **Dragging across a phone fights the swipe that stops on each stage.** The board moves a little at a time while a card is held near the edge, and the browser would keep pulling it back. *What we do:* turn the stopping off while a card is held, and on again when it drops. Tested with a drag over several stages.
 4. **A Move button inside a card that is itself a button.** Screen readers such as VoiceOver treat a button as one thing, so they'd never find Move. *What we do:* the two are neighbours inside one frame that looks like the card.
@@ -196,7 +239,7 @@ Only starts once Phase 6 is finished, because the whole team sees the branch whi
 8. **Tests that pass when they shouldn't.** A phone browser quietly zooms out when a page is too wide, so comparing the page with the window finds nothing wrong. *What we do:* compare with the size the test asked for, and check the 44px by touching around each control rather than measuring what's drawn.
 9. **Charts only listen for a moving finger.** The chart library has no tap of its own, relies on the browser imitating a mouse, and doesn't close its figure afterwards. *What we do:* hide the figure ourselves on a tap elsewhere.
 10. **`npm run check` gets slower.** *What we do:* one test per size walks through all the screens, instead of one test per screen. Dark mode runs at one phone and one tablet size, since it changes colors and not sizes.
-11. **The real-device test runs on the team's live address and data.** *What we do:* Phase 7 waits for everything else, only the person pushes and switches Render, and they use one made-up record.
+11. **The real-device test runs on the team's live address and data.** *What we do:* Deploy waits for everything else, only the person pushes and switches Render, and they use one made-up record.
 
 12. **The person sees the screens late, so a wrong turn would be found late.** *What we do:* the mockup and the spec settle the look before the build starts, and any difference from them is written down when it happens, not at the end.
 
@@ -240,7 +283,7 @@ At 375×667, 390×844, 820×1180 and 1180×820, unless it says otherwise.
 
 | Test file | What it proves |
 |---|---|
-| `small-screens.spec.ts` | On every screen, form, dialog and menu: the page isn't wider than the window, no number breaks across lines, nothing is cut off, everything you tap is 44px, and text in fields is 16px. With the sample data and with none, and in dark mode at 390px and 820px. Screens: sign-in, dashboard, pipeline, the three tables, a record page of each kind, "Not found" |
+| `small-screens.spec.ts` | On every screen, form, dialog and menu: the page isn't wider than the window, no word or number breaks across lines, nothing is cut off, everything you tap is 44px, and text in fields is 16px. With the sample data and with none, and in dark mode at 390px and 820px. Screens: sign-in, dashboard, pipeline, the three tables, a record page of each kind, "Not found" |
 | `top-bar.spec.ts` | Every section opened from the bar, on a phone through the menu; the bar still in view after scrolling; a record found with the search and opened; the theme changed and signing out from the initials; the sections clear of the search icon at 744px |
 | `tables-touch.spec.ts` | Each table swiped to its last column with the names still in view; sorting by tapping a heading; the table's search and the status filter; the focus never behind the Name column |
 | `records-touch.spec.ts` | At 390px and 820px: add, edit and delete an organization, a contact, a deal and an activity; a required field's message; a follow-up marked done in a timeline; Save still in view in a short window |
@@ -253,14 +296,14 @@ Every one of these also fails on any error or warning in the browser's console, 
 
 ### By script
 
-- `compare.mjs`, at the end of every phase: the computer layout before and after, with no pixel different.
+- `compare.mjs`, at the end of every phase, and in Test and Review: the computer layout before and after, with no pixel different.
 - `git diff --stat main` for the files under "Must not change": empty.
-- `ui-check` at three sizes, in both modes. It's evidence for the person, not their verdict.
-- The phone and tablet tests once in WebKit, in Phase 6, apart from swiping and holding, with the result in `docs/STATUS.md`. It isn't part of `npm run check`.
+- `ui-check` at three sizes, in both modes, in the Test stage. It's evidence for the person, not their verdict.
+- The phone and tablet tests once in WebKit, in the Test stage, apart from swiping and holding, with the result in `docs/STATUS.md`. It isn't part of `npm run check`.
 
 ### By hand
 
-The person, in Phase 6 in Chrome at phone and tablet sizes, then in Phase 7 on a real iPhone and iPad in Safari, in light and dark mode:
+The person, in the Test stage in Chrome at phone and tablet sizes, then in Deploy on a real iPhone and iPad in Safari, in light and dark mode:
 
 - Sign in, open every section, and search for a record.
 - Add a record, checking that Save stays above the keyboard and that nothing zooms in, then edit it.
@@ -272,7 +315,7 @@ The person, in Phase 6 in Chrome at phone and tablet sizes, then in Phase 7 on a
 
 ### The overall success criteria
 
-| Criterion in `intent.md` | Built in | Proved by |
+| Criterion in `intent.md` | Where | Proved by |
 |---|---|---|
 | 1. No page scrolls sideways, nothing cut off or broken | Phases 2 to 5 | `small-screens.spec.ts`, `ui-check` |
 | 2. Every action works by touch | Phases 2 to 5 | `top-bar`, `tables-touch`, `records-touch`, `pipeline-touch` and `dashboard-touch.spec.ts` |
@@ -283,4 +326,4 @@ The person, in Phase 6 in Chrome at phone and tablet sizes, then in Phase 7 on a
 | 7. The computer layout is the same | Every phase | `compare.mjs`, and today's tests unedited |
 | 8. No change to the backend or to signing in | Every phase | The `git diff` above |
 | 9. `npm run check` passes, with a clean console | Every phase | `npm run check` |
-| 10. The person's verdict on real devices | Phase 7 | Their words in `docs/STATUS.md` |
+| 10. The person's verdict on real devices | Deploy | Their words in `docs/STATUS.md` |

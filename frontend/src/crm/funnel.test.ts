@@ -30,6 +30,12 @@ describe('funnelView widths', () => {
     const { bars } = funnelView(counts([10, 5, 0, 0, 0, 0, 0]))
     expect(bars.map((b) => b.width)).toEqual([100, 70, 40, 40, 40, 40, 40])
   })
+  it('starts from the narrowest width asked for, still up to 100%', () => {
+    const { bars } = funnelView(counts([10, 5, 0, 0, 0, 0, 0]), 65)
+    expect(bars.map((b) => b.width)).toEqual([100, 82.5, 65, 65, 65, 65, 65])
+    const none = funnelView(counts([0, 0, 0, 0, 0, 0, 0]), 65)
+    expect(none.bars.every((b) => b.width === 65)).toBe(true)
+  })
   it('is 40% everywhere when there are no deals', () => {
     expect(funnelView(counts([0, 0, 0, 0, 0, 0, 0])).bars.every((b) => b.width === 40)).toBe(true)
   })

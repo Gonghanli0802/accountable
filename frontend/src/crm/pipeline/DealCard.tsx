@@ -7,7 +7,8 @@ import { formatShortDate } from '../../lib/dates'
 import { usd } from '../../lib/money'
 import { LateBadge, Unlinked } from '../badges'
 import { isLate, isSetByHand } from '../rules'
-import type { Deal } from '../types'
+import type { Deal, StageKey } from '../types'
+import { MoveButton } from './MoveButton'
 
 export const cardId = (id: number) => `deal-${id}`
 
@@ -40,32 +41,55 @@ export function CardBody({ deal, today }: { deal: Deal; today: string }) {
   )
 }
 
-/** A card on the board: drag it with the mouse or the keyboard (Space to lift), click or press Enter to open the deal. */
-export function DealCard({ deal, today }: { deal: Deal; today: string }) {
+type Props = {
+  deal: Deal
+  today: string
+  /** With this, the card has a Move button. The computer layout has none. */
+  onMove?: (stage: StageKey) => void
+}
+
+/**
+ * A card on the board: drag it with the mouse, a finger held on it, or the keyboard (Space to
+ * lift); click, tap or press Enter to open the deal. Its Move button is beside that button in the
+ * card's frame, not inside it, where a screen reader would never find it.
+ */
+export function DealCard({ deal, today, onMove }: Props) {
   const navigate = useNavigate()
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: cardId(deal.id),
-  })
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: cardId(deal.id) })
   const open = () => navigate(`/deals/${deal.id}`)
   return (
     <div
       ref={setNodeRef}
       className={`card${isDragging ? ' dragging' : ''}`}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      data-testid="deal-card"
       data-deal-id={deal.id}
-      {...attributes}
-      {...listeners}
-      // The same role and tab stop dnd-kit's attributes give, written out so the linter can see them.
-      role="button"
-      tabIndex={0}
-      onClick={open}
-      onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
-        if (event.key === 'Enter') open()
-        else listeners?.onKeyDown?.(event)
-      }}
     >
-      <CardBody deal={deal} today={today} />
+      <div
+        ref={setActivatorNodeRef}
+        className="card-main"
+        data-testid="deal-card"
+        {...attributes}
+        {...listeners}
+        // The same role and tab stop dnd-kit's attributes give, written out so the linter can see them.
+        role="button"
+        tabIndex={0}
+        onClick={open}
+        onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
+          if (event.key === 'Enter') open()
+          else listeners?.onKeyDown?.(event)
+        }}
+      >
+        <CardBody deal={deal} today={today} />
+      </div>
+      {onMove && <MoveButton deal={deal} onMove={onMove} />}
     </div>
   )
 }

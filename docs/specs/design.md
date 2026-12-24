@@ -119,7 +119,7 @@ The same colors, fonts, panels, corners, shadows, badges and stage colors as on 
 | Text in fields, in the phone and tablet layouts | Instrument Sans | 16px, 400, so Safari doesn't zoom in |
 | Money, counts, percentages, dates in tables and figures | JetBrains Mono | as the text around it; dashboard figures 32px, 600 (27px in the tablet layout, 22px in the phone layout) |
 | The empty-dashboard welcome line | Instrument Serif | 22px, italic |
-| The sign-in screen's line | Instrument Serif | 42px, italic |
+| The sign-in screen's line | Instrument Serif | 42px, italic (down to 31px on a tablet held upright, so that "follow-up" is never split) |
 
 Numbers use tabular figures, so columns of numbers line up. Money is right-aligned in tables.
 

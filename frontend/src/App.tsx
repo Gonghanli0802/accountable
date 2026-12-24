@@ -3,7 +3,9 @@ import { UserMenu } from './auth/UserMenu'
 import { PageHeader } from './components/PageHeader'
 import { Shell } from './components/Shell'
 import { crmRailItems, crmRoutes } from './crm/routes'
+import { BarSearch } from './crm/search/BarSearch'
 import { HeaderSearch } from './crm/search/HeaderSearch'
+import { SearchTextProvider } from './crm/search/searchText'
 
 function NotFound() {
   return (
@@ -18,7 +20,16 @@ function NotFound() {
 export const routes: RouteObject[] = [
   {
     path: '/',
-    element: <Shell items={crmRailItems} search={<HeaderSearch />} account={<UserMenu />} />,
+    element: (
+      <SearchTextProvider>
+        <Shell
+          items={crmRailItems}
+          search={<HeaderSearch />}
+          barSearch={<BarSearch />}
+          account={<UserMenu />}
+        />
+      </SearchTextProvider>
+    ),
     children: [...crmRoutes, { path: '*', element: <NotFound /> }],
   },
 ]

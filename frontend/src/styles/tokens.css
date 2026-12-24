@@ -92,6 +92,7 @@
   --radius-pill: 20px;
   --shadow: 0 1px 2px rgba(7, 59, 76, 0.06);
   --shadow-dialog: 0 12px 40px rgba(7, 59, 76, 0.18);
+  --shadow-names: rgba(7, 59, 76, 0.12); /* beside a table's names, once it's scrolled sideways */
   --focus: 0 0 0 2px var(--blue);
 
   /* Layout */
@@ -99,6 +100,9 @@
   --main-padding: 28px;
   --dialog-width: 520px;
   --column-width: 280px;
+  --phone-bar-height: 56px;
+  --tablet-bar-height: 64px;
+  --tap: 44px; /* the least a finger can tap */
 
   --motion: 300ms;
 }
@@ -158,6 +162,7 @@
   /* Soft black shadows */
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-dialog: 0 12px 40px rgba(0, 0, 0, 0.6);
+  --shadow-names: rgba(0, 0, 0, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {

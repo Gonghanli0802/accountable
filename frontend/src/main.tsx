@@ -10,6 +10,8 @@ import './styles/tokens.css'
 import './styles/global.css'
 import './styles/people.css'
 import './styles/sign-in.css'
+import './styles/top-bar.css'
+import './styles/small-screens.css'
 
 import * as Tooltip from '@radix-ui/react-tooltip'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'

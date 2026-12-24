@@ -52,8 +52,8 @@ export default defineConfig({
     setupFiles: ['src/test/setup.ts'],
     // Cold imports on a busy WSL machine pushed tests that usually take under 1s past 5s.
     testTimeout: 15_000,
-    // So the tokens tests can read tokens.css as text; other CSS stays out of the tests.
-    css: { include: [/tokens\.css/] },
+    // So their tests can read these as text; other CSS stays out of the tests.
+    css: { include: [/(tokens|top-bar|small-screens)\.css/] },
     coverage: {
       provider: 'v8',
       // The end-of-turn hook sets its own, so it can run beside `npm run check`.

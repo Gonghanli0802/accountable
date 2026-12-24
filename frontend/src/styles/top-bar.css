@@ -1,0 +1,196 @@
+/*
+ * The bar across the top of phones and tablets, the phone's sections menu, and the search on the
+ * bar (docs/specs/design.md, On phones and tablets). Nothing here applies from 1280px up. The
+ * widths are the ones in lib/layout.ts.
+ */
+@media (width < 1280px) {
+  .shell {
+    display: block;
+    min-height: 100dvh;
+  }
+  /* The focus never hides behind the bar as the page scrolls to it. */
+  html {
+    scroll-padding-top: calc(var(--tablet-bar-height) + 12px);
+  }
+
+  .top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: var(--tablet-bar-height);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    background: var(--rail-bg);
+    color: var(--rail-ink);
+  }
+  .bar-tools {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .bar-button {
+    width: var(--tap);
+    height: var(--tap);
+    flex: none;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  /* ---------- a tablet's sections ---------- */
+  .bar-sections {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .bar-sections .rail-mark {
+    margin: 0 14px 0 0;
+  }
+  .bar-sections .rail-item {
+    width: auto;
+    height: var(--tap);
+    flex-direction: row;
+    gap: 8px;
+    padding: 0 13px;
+    font-size: var(--text-body);
+  }
+
+  /* ---------- your initials ---------- */
+  .top-bar .initials-button {
+    width: var(--tap);
+    height: var(--tap);
+    margin: 0;
+  }
+
+  /* ---------- the search ---------- */
+  .bar-search {
+    display: flex;
+    align-items: center;
+  }
+  .bar-search .header-search {
+    width: 280px;
+    height: var(--tap);
+    margin: 0;
+    box-shadow: none;
+  }
+  .bar-search .header-search:focus-within {
+    box-shadow: var(--focus);
+  }
+  .bar-search .header-search input {
+    font-size: 16px;
+  }
+  /* Opened from its icon, it takes the whole bar, and what it covers can't be reached. */
+  .top-bar:has(.bar-search.covering) {
+    visibility: hidden;
+  }
+  .bar-search.covering {
+    visibility: visible;
+    position: absolute;
+    inset: 0;
+    padding: 0 20px 0 24px;
+    gap: 8px;
+    background: var(--rail-bg);
+  }
+  .bar-search.covering .header-search {
+    flex: 1;
+    width: auto;
+  }
+}
+
+/* Only for a mouse: a finger's last tap would leave the color behind. */
+@media (width < 1280px) and (hover: hover) {
+  .bar-button:hover,
+  .sections-link:not(.active):hover {
+    background: var(--rail-hover);
+  }
+}
+
+/* The narrowest iPad: the sections sit closer, so they don't touch the search icon. */
+@media (744px <= width < 820px) {
+  .bar-sections .rail-item {
+    padding: 0 10px;
+  }
+}
+
+@media (width < 744px) {
+  html {
+    scroll-padding-top: calc(var(--phone-bar-height) + 12px);
+  }
+  .top-bar {
+    height: var(--phone-bar-height);
+    padding: 0 10px 0 6px;
+    gap: 4px;
+  }
+  .bar-tools {
+    gap: 4px;
+  }
+  .bar-name {
+    color: var(--white);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .bar-search.covering {
+    padding: 0 8px 0 10px;
+    gap: 6px;
+  }
+  .search-results {
+    width: calc(100vw - 32px);
+    max-width: none;
+  }
+
+  /* A 36px circle, in 44px to tap. */
+  .top-bar .initials-button {
+    position: relative;
+    width: 36px;
+    height: 36px;
+  }
+  .top-bar .initials-button::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+
+  /* ---------- the sections menu ---------- */
+  .sections-menu {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 51;
+    width: 280px;
+    padding: 6px 12px 12px;
+    overflow-y: auto;
+    background: var(--rail-bg);
+    color: var(--rail-ink);
+  }
+  .sections-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 0 14px -6px;
+  }
+  .sections-link {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 52px;
+    padding: 0 16px;
+    border-radius: 12px;
+    color: var(--rail-ink);
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .sections-link:hover {
+    text-decoration: none;
+  }
+  .sections-link.active {
+    background: var(--green);
+    color: var(--on-green);
+    font-weight: 600;
+  }
+}

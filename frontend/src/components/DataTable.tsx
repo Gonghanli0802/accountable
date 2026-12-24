@@ -8,7 +8,7 @@ import {
   type TableOptions,
 } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, Search } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type FocusEvent, type ReactNode, type UIEvent } from 'react'
 
 export type { ColumnDef }
 
@@ -41,6 +41,22 @@ type Props<T> = {
   filter?: (row: T) => boolean
 }
 
+const ROOM_BESIDE_NAMES = 12
+
+/**
+ * Slides what the keyboard has just reached out from behind the Name column, which stays in place
+ * on a phone or a tablet. A tap is left alone, since moving what's under a finger would miss it.
+ */
+function showFocused({ target, currentTarget: panel }: FocusEvent<HTMLElement>) {
+  const names = target.closest('tr')?.firstElementChild
+  if (!names || names.contains(target) || !target.matches(':focus-visible')) return
+  // After the browser's own scrolling to it.
+  requestAnimationFrame(() => {
+    const hidden = names.getBoundingClientRect().right - target.getBoundingClientRect().left
+    if (hidden > 0) panel.scrollLeft -= hidden + ROOM_BESIDE_NAMES
+  })
+}
+
 /** A table with a search box over the chosen columns, sorting by heading, and row actions. */
 export function DataTable<T>(props: Props<T>) {
   const { data, columns, searchText, searchLabel, defaultSort, empty, tools, rowKey, filter } =
@@ -49,6 +65,10 @@ export function DataTable<T>(props: Props<T>) {
   const query = props.query ?? ownQuery
   const setQuery = props.onQueryChange ?? setOwnQuery
   const [sorting, setSorting] = useState<SortingState>(defaultSort)
+  // While other columns are behind the Name column, it has a shadow.
+  const [scrolled, setScrolled] = useState(false)
+  const noteScroll = (event: UIEvent<HTMLElement>) =>
+    setScrolled(event.currentTarget.scrollLeft > 0)
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
     const found = q ? data.filter((row) => searchText(row).toLowerCase().includes(q)) : data
@@ -84,7 +104,11 @@ export function DataTable<T>(props: Props<T>) {
         </label>
         {tools}
       </div>
-      <div className="panel table-panel">
+      <div
+        className={`panel table-panel${scrolled ? ' scrolled' : ''}`}
+        onScroll={noteScroll}
+        onFocus={showFocused}
+      >
         {data.length === 0 ? (
           <div className="table-empty">{empty}</div>
         ) : rows.length === 0 ? (

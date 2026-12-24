@@ -95,3 +95,44 @@
 .page-error {
   margin: 28px;
 }
+
+/*
+ * On a tablet held upright, the line is a little smaller, so that "follow-up" is never split: its
+ * longest part, "deal and follow-up,", is 7.1 times the font's size wide. The left side is 44% of
+ * the window, less its padding.
+ */
+@media (width < 1280px) {
+  .sign-in-line {
+    font-size: min(42px, (44vw - 104px) / 7.1);
+  }
+}
+
+/* On a phone: one column, all in the left side's color. */
+@media (width < 744px) {
+  .sign-in {
+    min-height: 100dvh;
+    display: block;
+    background: var(--sign-in-side);
+  }
+  .sign-in-side {
+    padding: 28px 24px 20px;
+  }
+  .sign-in-line,
+  .sign-in-foot {
+    display: none;
+  }
+  .sign-in-main {
+    padding: 0 16px 24px;
+  }
+  .sign-in-panel,
+  .sign-in-local {
+    width: 100%;
+  }
+  .sign-in-local,
+  .sign-in-local b {
+    color: var(--sign-in-caption);
+  }
+  .sign-in-local code {
+    white-space: nowrap;
+  }
+}

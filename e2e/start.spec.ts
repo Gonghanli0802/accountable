@@ -92,6 +92,9 @@ test.describe('at 1024px wide', () => {
 
   test('no screen scrolls sideways; only the pipeline board does', async ({ page }) => {
     const deal = (await api.get<{ id: number }[]>('/deals'))[0]
+    const searchIcon = page.getByRole('button', {
+      name: 'Search organizations, contacts and deals',
+    })
     for (const path of [
       '/',
       '/organizations',
@@ -104,7 +107,7 @@ test.describe('at 1024px wide', () => {
     ]) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      await expect(searchBox(page), path).toBeVisible()
+      await expect(searchIcon, path).toBeVisible()
       await expect(initialsButton(page), path).toBeVisible()
       await expect(page.getByText('Loading…')).toHaveCount(0)
       const overflow = await page.evaluate(

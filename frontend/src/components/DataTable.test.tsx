@@ -1,6 +1,7 @@
 import { createColumnHelper } from '@tanstack/react-table'
+import { fireEvent } from '@testing-library/react'
 import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../test/render'
 import { DataTable } from './DataTable'
 
@@ -165,5 +166,36 @@ describe('DataTable', () => {
     expect(getByRole('columnheader', { name: 'Details' })).toBeInTheDocument()
     expect(getByRole('columnheader', { name: 'Industry' })).toBeInTheDocument()
     expect(getAllByRole('columnheader', { name: 'Actions' })).toHaveLength(1)
+  })
+
+  it('is marked as scrolled sideways while it is, for the shadow beside the names', () => {
+    const { getByRole } = renderTable()
+    const panel = getByRole('table').closest('.table-panel')!
+    expect(panel).not.toHaveClass('scrolled')
+    fireEvent.scroll(panel, { target: { scrollLeft: 40 } })
+    expect(panel).toHaveClass('scrolled')
+    fireEvent.scroll(panel, { target: { scrollLeft: 0 } })
+    expect(panel).not.toHaveClass('scrolled')
+  })
+
+  it('slides what the keyboard reaches out from behind the names, but not the names', async () => {
+    const { user, getByRole } = renderTable()
+    const panel = getByRole('table').closest('.table-panel')!
+    const value = getByRole('button', { name: 'Value' })
+    const names = getByRole('columnheader', { name: /Name/ })
+    // jsdom lays nothing out: the names end at 128px, and "Value" starts at 90px, behind them.
+    getByRole('button', { name: 'Industry' }).focus()
+    vi.spyOn(names, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 128, 44))
+    vi.spyOn(value, 'getBoundingClientRect').mockReturnValue(new DOMRect(90, 0, 60, 44))
+    await new Promise(requestAnimationFrame)
+    panel.scrollLeft = 200
+    await user.tab()
+    expect(value).toHaveFocus()
+    await vi.waitFor(() => expect(panel.scrollLeft).toBe(200 - 38 - 12))
+
+    panel.scrollLeft = 200
+    getByRole('button', { name: /^Name/ }).focus()
+    await new Promise(requestAnimationFrame)
+    expect(panel.scrollLeft).toBe(200)
   })
 })

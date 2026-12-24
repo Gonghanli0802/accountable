@@ -20,6 +20,18 @@ import {
   isNotFound,
 } from './common'
 
+/** On a phone or a tablet, an address too long for one line goes on after its "@". */
+function EmailLink({ email }: { email: string }) {
+  const at = email.indexOf('@') + 1
+  return (
+    <a href={`mailto:${email}`}>
+      {email.slice(0, at)}
+      <wbr />
+      {email.slice(at)}
+    </a>
+  )
+}
+
 export function Contact() {
   const id = Number(useParams().id)
   const contact = useContact(id)
@@ -70,7 +82,7 @@ export function Contact() {
               <dd>{person.job_title ?? <span className="secondary">None</span>}</dd>
               <dt>Email</dt>
               <dd>
-                <a href={`mailto:${person.email}`}>{person.email}</a>
+                <EmailLink email={person.email} />
               </dd>
               <dt>Phone</dt>
               <dd className="num">{person.phone ?? <span className="secondary">None</span>}</dd>

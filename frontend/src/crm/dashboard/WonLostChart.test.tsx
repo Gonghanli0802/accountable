@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MonthRow } from '../months'
@@ -106,5 +106,22 @@ describe('WonLostChart', () => {
 
     expect(await within(container).findByText('August 2026')).toBeInTheDocument()
     expect(within(container).getByText('1 won · 0 lost')).toBeInTheDocument()
+  })
+
+  it('shows a month’s figure on a tap, and hides it on a tap elsewhere', async () => {
+    giveChartsASize()
+    const user = userEvent.setup()
+    const { container } = render(
+      <>
+        <WonLostChart rows={rows(SOME)} />
+        <p>Elsewhere</p>
+      </>,
+    )
+    const target = container.querySelector('.recharts-wrapper')!
+    await user.pointer({ keys: '[TouchA]', target, coords: { clientX: 360, clientY: 100 } })
+    expect(await screen.findByText('October 2026')).toBeInTheDocument()
+
+    await user.pointer({ keys: '[TouchA]', target: screen.getByText('Elsewhere') })
+    await waitFor(() => expect(screen.queryByText('October 2026')).not.toBeInTheDocument())
   })
 })

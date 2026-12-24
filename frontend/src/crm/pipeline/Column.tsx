@@ -1,7 +1,8 @@
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Plus } from 'lucide-react'
-import { usdShortWithCurrency } from '../../lib/money'
+import { TapDetails } from '../../components/TapDetails'
+import { usd, usdShortWithCurrency } from '../../lib/money'
 import { sums } from '../board'
 import { stage as stageOf, stageInk } from '../stages'
 import type { Deal, StageKey } from '../types'
@@ -17,9 +18,30 @@ type Props = {
   saved: Deal[]
   today: string
   onAdd: () => void
+  /** With this, each card has a Move button. */
+  onMove?: (deal: Deal, stage: StageKey) => void
 }
 
-export function Column({ stage, cards, saved, today, onAdd }: Props) {
+type TotalProps = { stageName: string; label: string; name: string; amount: number }
+
+/** A column's total in short money. Hovering over it, or tapping it, shows the exact one. */
+function ColumnTotal({ stageName, label, name, amount }: TotalProps) {
+  return (
+    <TapDetails
+      label={`${stageName}: ${label.toLowerCase()} in full`}
+      details={<span className="num">{usd(amount)}</span>}
+    >
+      <div>
+        <div className="l">{label}</div>
+        <div className="v num" data-testid={`column-${name}`} title={`${amount} USD`}>
+          {usdShortWithCurrency(amount)}
+        </div>
+      </div>
+    </TapDetails>
+  )
+}
+
+export function Column({ stage, cards, saved, today, onAdd, onMove }: Props) {
   const s = stageOf(stage)
   const { setNodeRef } = useDroppable({ id: columnId(stage) })
   const total = sums(saved)
@@ -35,18 +57,13 @@ export function Column({ stage, cards, saved, today, onAdd }: Props) {
           </span>
         </div>
         <div className="col-figs">
-          <div>
-            <div className="l">Value</div>
-            <div className="v num" data-testid="column-value" title={`${total.value} USD`}>
-              {usdShortWithCurrency(total.value)}
-            </div>
-          </div>
-          <div>
-            <div className="l">Expected</div>
-            <div className="v num" data-testid="column-expected" title={`${total.expected} USD`}>
-              {usdShortWithCurrency(total.expected)}
-            </div>
-          </div>
+          <ColumnTotal stageName={s.name} label="Value" name="value" amount={total.value} />
+          <ColumnTotal
+            stageName={s.name}
+            label="Expected"
+            name="expected"
+            amount={total.expected}
+          />
         </div>
       </header>
       <SortableContext
@@ -56,7 +73,12 @@ export function Column({ stage, cards, saved, today, onAdd }: Props) {
         <div className="col-cards">
           {cards.length === 0 && <p className="col-empty">No deals</p>}
           {cards.map((deal) => (
-            <DealCard key={deal.id} deal={deal} today={today} />
+            <DealCard
+              key={deal.id}
+              deal={deal}
+              today={today}
+              onMove={onMove && ((to) => onMove(deal, to))}
+            />
           ))}
         </div>
       </SortableContext>

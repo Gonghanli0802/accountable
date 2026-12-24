@@ -51,7 +51,7 @@ It's one app, with the same addresses, pages and data in every layout. Everythin
 
 - The tablet layout changes in two ways at 1100px, a width that most iPads reach on their side. From there up, the search box is always open on the bar, and the dashboard's follow-ups and recent activity sit side by side.
 - No page scrolls sideways as a whole. Only the tables and the pipeline do, inside their own area.
-- No figure, word or label is cut off, covered, or broken in the middle: `$54,000` is never split across two lines.
+- No figure, word or label is cut off, covered, or broken in the middle: `$54,000` is never split across two lines. An email too long for one line on a contact's page goes on after its "@".
 - Changing the window's width, or turning the device, switches the layout at once, without a reload. An open dialog stays open, with what you typed.
 - In a short window, such as a phone on its side, everything can still be reached by scrolling, the navigation included.
 - Nothing sits under an iPhone's notch, its rounded corners or the bar at the foot of its screen.

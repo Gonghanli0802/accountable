@@ -1,10 +1,11 @@
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockApi, reply } from '../../test/api'
 import { renderWithProviders } from '../../test/render'
 import { HeaderSearch, SEARCH_LABEL, SEARCH_PAUSE_MS } from './HeaderSearch'
+import { SearchTextProvider } from './searchText'
 import type { SearchResults } from './useSearch'
 
 const NONE = { total: 0, results: [] }
@@ -39,11 +40,12 @@ function Address() {
 
 function renderSearch() {
   const view = renderWithProviders(
-    <>
+    <SearchTextProvider>
       <HeaderSearch />
       <Address />
       <button type="button">Elsewhere</button>
-    </>,
+      <Link to="/contacts">Contacts</Link>
+    </SearchTextProvider>,
   )
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
   return { ...view, user, box: screen.getByRole('combobox', { name: SEARCH_LABEL }) }
@@ -263,6 +265,14 @@ describe('HeaderSearch', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Elsewhere' }))
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('is empty on another page', async () => {
+    const { user, box } = renderSearch()
+    await user.type(box, 'car')
+    await user.click(screen.getByRole('link', { name: 'Contacts' }))
+    expect(screen.getByTestId('address')).toHaveTextContent('/contacts')
+    expect(box).toHaveValue('')
   })
 
   it('asks again for every search, so it finds what teammates just added', async () => {

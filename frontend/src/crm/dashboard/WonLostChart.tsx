@@ -10,6 +10,7 @@ import {
 } from 'recharts'
 import type { MonthRow } from '../months'
 import { chartAnimation } from './motion'
+import { useHideOnTapElsewhere } from './useHideOnTapElsewhere'
 
 const WON = 'var(--green)'
 const LOST = 'var(--muted)'
@@ -29,6 +30,7 @@ function WonLostTip({ active, payload }: Partial<TooltipContentProps<number, str
 
 /** Deals won and lost in each of the same six months, side by side. */
 export function WonLostChart({ rows }: { rows: MonthRow[] }) {
+  const chartBox = useHideOnTapElsewhere()
   const empty = rows.every((r) => r.won === 0 && r.lost === 0)
   return (
     <section className="panel" aria-label="Deals won and lost">
@@ -46,6 +48,7 @@ export function WonLostChart({ rows }: { rows: MonthRow[] }) {
         </div>
       </div>
       <div
+        ref={chartBox}
         className="chart-box"
         style={{ height: 190 }}
         role="img"

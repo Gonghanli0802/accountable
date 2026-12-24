@@ -11,10 +11,15 @@ export type RailItem = {
   icon: LucideIcon
 }
 
-function RailLink({ item }: { item: RailItem }) {
-  // A section stays current on its record pages: /organizations/12 keeps Orgs lit.
-  const active =
-    useMatch({ path: item.to === '/' ? '/' : `${item.to}/*`, end: item.to === '/' }) !== null
+/** A section stays current on its record pages: /organizations/12 keeps Orgs lit. */
+export const useIsCurrent = ({ to }: RailItem) =>
+  useMatch({ path: to === '/' ? '/' : `${to}/*`, end: to === '/' }) !== null
+
+type RailLinkProps = { item: RailItem; tooltipSide?: 'right' | 'bottom' }
+
+/** A section's icon and short label, on the rail, or on the bar across the top of a tablet. */
+export function RailLink({ item, tooltipSide = 'right' }: RailLinkProps) {
+  const active = useIsCurrent(item)
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>
@@ -29,7 +34,7 @@ function RailLink({ item }: { item: RailItem }) {
         </Link>
       </Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Content side="right" sideOffset={8} className="tooltip">
+        <Tooltip.Content side={tooltipSide} sideOffset={8} className="tooltip">
           {item.label}
         </Tooltip.Content>
       </Tooltip.Portal>
@@ -37,12 +42,18 @@ function RailLink({ item }: { item: RailItem }) {
   )
 }
 
+export function RailMark() {
+  return (
+    <Link to="/" className="rail-mark" aria-label="Accountable home">
+      A
+    </Link>
+  )
+}
+
 export function Rail({ items }: { items: RailItem[] }) {
   return (
     <nav className="rail" aria-label="Sections">
-      <Link to="/" className="rail-mark" aria-label="Accountable home">
-        A
-      </Link>
+      <RailMark />
       {items.map((item) => (
         <RailLink key={item.to} item={item} />
       ))}

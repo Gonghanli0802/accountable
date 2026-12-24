@@ -1,9 +1,11 @@
 import * as Popover from '@radix-ui/react-popover'
 import { Building2, CircleDollarSign, Search, User, type LucideIcon } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import { useNavigate } from 'react-router'
+import { useLayout } from '../../lib/layout'
 import { stageName } from '../stages'
 import { matched } from './matched'
+import { useSearchText } from './searchText'
 import { useSearch, type SearchResults } from './useSearch'
 
 export const SEARCH_LABEL = 'Search organizations, contacts and deals'
@@ -151,7 +153,7 @@ function ResultList({ listId, groups, term, active, onChoose, onOpen }: ListProp
 
 /** The text typed, the search it settles into, and which result is chosen. */
 function useSearchBox() {
-  const [text, setText] = useState('')
+  const { text, setText } = useSearchText()
   const [open, setOpen] = useState(false)
   const term = useSettled(text.trim(), SEARCH_PAUSE_MS)
   // The chosen result belongs to one search: a new search starts again at the first.
@@ -182,11 +184,19 @@ function useSearchBox() {
   }
 }
 
+type Props = {
+  inputRef?: Ref<HTMLInputElement>
+  onType?: () => void
+  /** Escape, when there are no results on show for it to close. */
+  onLeave?: () => void
+  onOpenResult?: () => void
+}
+
 /**
- * The search box in every page's header: a combobox whose results open in a floating panel under
- * it. The focus stays in the box; the arrow keys choose a result, and Enter opens it.
+ * The search box in every page's header, or on the bar: a combobox whose results open in a floating
+ * panel under it. The focus stays in the box; the arrow keys choose a result, and Enter opens it.
  */
-export function HeaderSearch() {
+export function HeaderSearch({ inputRef, onType, onLeave, onOpenResult }: Props) {
   const navigate = useNavigate()
   const listId = useId()
   const box = useRef<HTMLDivElement>(null)
@@ -194,14 +204,18 @@ export function HeaderSearch() {
   const { text, setText, setOpen, term, groups, results, showing, current, active, choose } =
     useSearchBox()
 
+  // Kept clear of the window's edges by this much.
+  const margin = useLayout() === 'phone' ? 16 : 12
+
   function openResult(result: Result) {
     setText('')
     setOpen(false)
+    onOpenResult?.()
     void navigate(result.to)
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Escape') return setOpen(false)
+    if (event.key === 'Escape') return showing ? setOpen(false) : onLeave?.()
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       if (!showing) return setOpen(text.trim() !== '')
@@ -220,6 +234,7 @@ export function HeaderSearch() {
         <div className="header-search" ref={box}>
           <Search size={16} aria-hidden="true" />
           <input
+            ref={inputRef}
             role="combobox"
             aria-label={SEARCH_LABEL}
             aria-expanded={showing}
@@ -231,6 +246,7 @@ export function HeaderSearch() {
             spellCheck={false}
             value={text}
             onChange={(event) => {
+              onType?.()
               setText(event.target.value)
               setOpen(event.target.value.trim() !== '')
             }}
@@ -247,10 +263,12 @@ export function HeaderSearch() {
           className="search-results"
           align="start"
           sideOffset={8}
-          collisionPadding={12}
+          collisionPadding={margin}
           // The focus stays in the box, and a click on the box isn't a click outside.
           onOpenAutoFocus={(event) => event.preventDefault()}
           onCloseAutoFocus={(event) => event.preventDefault()}
+          // The box hears Escape itself, and knows whether it closes the results or the box.
+          onEscapeKeyDown={(event) => event.preventDefault()}
           onInteractOutside={(event) => {
             if (box.current?.contains(event.target as Node)) event.preventDefault()
           }}

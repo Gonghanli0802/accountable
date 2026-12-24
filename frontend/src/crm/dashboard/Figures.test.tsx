@@ -94,6 +94,19 @@ describe('Figures', () => {
     expect(within(overdue).getByText('Nothing overdue')).toBeInTheDocument()
   })
 
+  it('passes on each figure’s length, which sets how small it’s drawn', () => {
+    const { revenue, pipeline, overdue } = renderFigures({
+      revenue_won_this_month: 1250000,
+      open_pipeline: 100000000,
+    })
+    const length = (text: string, figure: HTMLElement) =>
+      within(figure).getByText(text).style.getPropertyValue('--characters')
+
+    expect(length('$1,250,000', revenue)).toBe('10')
+    expect(length('$100,000,000', pipeline)).toBe('12')
+    expect(length('2', overdue)).toBe('1')
+  })
+
   it('shows zero figures for an empty CRM', () => {
     const { revenue, pipeline, expected } = renderFigures({
       revenue_won_this_month: 0,

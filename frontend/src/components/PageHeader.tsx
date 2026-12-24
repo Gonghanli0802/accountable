@@ -16,11 +16,14 @@ type Props = {
   actions?: ReactNode
 }
 
-/** The header row: the title on the left; then on the right the search box, the page's buttons and your initials. */
+/**
+ * The header row: the title on the left; then on the right the search box, the page's buttons and
+ * your initials. On a phone or a tablet the search and your initials are on the bar instead.
+ */
 export function PageHeader({ title, subtitle, back, meta, actions }: Props) {
   const { search, account } = useContext(HeaderTools)
   return (
-    <header className="page-header">
+    <header className={back ? 'page-header record-header' : 'page-header'}>
       <div className="page-heading">
         {back && (
           <Link to={back.to} className="back">

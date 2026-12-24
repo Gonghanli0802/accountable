@@ -11,6 +11,7 @@ import {
 import { usd, usdShort } from '../../lib/money'
 import type { MonthRow } from '../months'
 import { chartAnimation } from './motion'
+import { useHideOnTapElsewhere } from './useHideOnTapElsewhere'
 
 function RevenueTip({ active, payload }: Partial<TooltipContentProps<number, string>>) {
   if (!active || !payload?.length) return null
@@ -25,6 +26,7 @@ function RevenueTip({ active, payload }: Partial<TooltipContentProps<number, str
 
 /** Revenue won in each of the last six months, with months that had no wins at zero. */
 export function RevenueChart({ rows }: { rows: MonthRow[] }) {
+  const chartBox = useHideOnTapElsewhere()
   const empty = rows.every((r) => r.revenue === 0)
   return (
     <section className="panel" aria-label="Revenue won">
@@ -33,6 +35,7 @@ export function RevenueChart({ rows }: { rows: MonthRow[] }) {
         <span className="caption">Last six months</span>
       </div>
       <div
+        ref={chartBox}
         className="chart-box"
         style={{ height: 210 }}
         role="img"
