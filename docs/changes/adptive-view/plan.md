@@ -224,7 +224,7 @@ A real iPhone and iPad, then the merge. It only starts once Review is finished, 
 
 **Success criteria**
 
-- Overall success criterion 10: the person's verdict on both devices is in `docs/STATUS.md`.
+- Overall success criterion 10: the person's verdict on both devices is in `docs/STATUS.md`. (On 27 Dec 2026 they decided that the iPhone alone was enough.)
 - After the merge, Render runs `main`, and the test record is gone.
 
 ## Risks
@@ -327,4 +327,4 @@ The person, in the Test stage in Chrome at phone and tablet sizes, then in Deplo
 | 7. The computer layout is the same, but for a contact's long email | Every phase | `compare.mjs`, today's tests unedited, and `record-pages.spec.ts` for the email |
 | 8. No change to the backend or to signing in | Every phase | The `git diff` above |
 | 9. `npm run check` passes, with a clean console | Every phase | `npm run check` |
-| 10. The person's verdict on real devices | Deploy | Their words in `docs/STATUS.md` |
+| 10. The person's verdict on real devices (the iPhone only, by their decision) | Deploy | Their words in `docs/STATUS.md` |

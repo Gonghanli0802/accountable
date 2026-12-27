@@ -45,6 +45,10 @@ On Render, `render.yaml` describes the web service: Render builds the frontend a
 - **Four nits from the independent review** (`docs/INDEPENDENT_REVIEW.md`, "Nits"): arrow keys can choose a search result that's out of view; clicking outside the menu loses the keyboard's place; two API replies carry names the spec doesn't mention; and the row level security test wouldn't notice a later migration turning it off.
 - **Ctrl+C on Windows** has never been tried.
 
+## Ideas for later
+
+- **Faster checks** (the person's pick for the next change): `npm run check:quick` takes about 2 minutes and the full `npm run check` about 17, over 14 of them the end-to-end tests, which run one at a time on one server and database.
+
 ## Progress
 
 The change under way, `adptive-view`. Finished changes are in `docs/STATUS_ARCHIVE.md`.
@@ -126,4 +130,6 @@ The change under way, `adptive-view`. Finished changes are in `docs/STATUS_ARCHI
   - `npm run check` failed once: `pipeline-touch.spec.ts` › "one stage at a time, on a phone › a held card is dragged to one further away", with "expect(received).toBeGreaterThan(expected) Expected: > 1050 Received: 980", the board's sideways scroll after 7 seconds. The cause was two checks at once again, the fourth time. The agent had changed this file while the end-to-end tests ran, so the end-of-turn hook ran its quick check beside them. Alone, the test passed 7 times out of 7. Beside a quick check, it failed 3 times out of 8.
   - Fixed at the cause, with no limit raised. The hook also repeated a check that had just passed on the same files, beside the end-to-end tests. Now a quick check that passes records the files it passed on (`scripts/checked-files.mjs`), and the hook doesn't repeat it. A changed file, or a check that failed, still gets a check of its own. And `AGENTS.md` now says not to change files while `npm run check` runs.
   - After the fix, `npm run check` passed: 305 pytest (97% coverage), 672 Vitest, 258 Playwright. The walk-through of every small screen passed in WebKit too (19 tests), since `small-screens.css` changed.
-  - Next, still in Deploy: the "By hand" list on a real iPhone and iPad, VoiceOver on a funnel bar included, then the merge.
+- 2026-12-27: The person's verdict on `adptive-view`, live on Render from the branch: "tested in Safari, and it's all good", and "I've tested it on my phone, didn't test it on the tablet, but I think that's good enough". They had pushed the branch to their fork, and it passed there. **Ready to merge.** `intent.md` and `plan.md` say that the iPad was left out by their decision.
+  - Not tried on a real device: the tablet layout, so swiping and holding on an iPad are proven only in Chrome. They didn't mention VoiceOver, so the review's second nit (`TapDetails.tsx:25`, a screen reader's click on a funnel bar) is still unproven.
+  - Next: the person merges into `main`, pushes it to their fork and points Render back at `main`.

@@ -56,7 +56,7 @@ Everything a person can do in Accountable on a computer, they can do on a phone 
 7. At 1280px and 1440px wide, screenshots of every page from before and after the change match, in light and dark mode, apart from a contact's long email (the exception under Constraints).
 8. No file in `backend/` changes, and neither does the code that signs people in and keeps their session. The sign-in screen changes only in its layout.
 9. `npm run check` passes, with new end-to-end tests at phone and tablet sizes, and there are no errors in the browser's console.
-10. Before the merge, the person has used it on a real iPhone and a real iPad, in Safari, and their verdict is in `docs/STATUS.md`.
+10. Before the merge, the person has used it on a real iPhone and a real iPad, in Safari, and their verdict is in `docs/STATUS.md`. On 27 Dec 2026 they tried it on the iPhone only, and decided that was enough to merge.
 
 ### How the real-device test works
 
