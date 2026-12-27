@@ -7,6 +7,9 @@ const dialog = (page: Page) => page.getByRole('dialog')
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const field = (page: Page, label: string) => dialog(page).getByLabel(label, { exact: true })
 
+/** A change made in a record's form, and what its page shows once it's saved. */
+type Edit = { change: () => Promise<void>; shows: string }
+
 async function pick(page: Page, label: string, option: string) {
   await field(page, label).tap()
   await page.getByRole('option', { name: option, exact: true }).tap()
@@ -18,19 +21,25 @@ async function save(page: Page, message: string) {
   await expect(dialog(page)).toBeHidden()
 }
 
-/** Edits the record from its own page, then deletes it from there. */
-async function editAndDelete(page: Page, kind: string, name: string, change: () => Promise<void>) {
+/** Edits the record from its own page, which then shows what changed, and deletes it from there. */
+async function editAndDelete(
+  page: Page,
+  { kind, name, change, shows }: Edit & { kind: string; name: string },
+) {
   await page.getByRole('link', { name, exact: true }).tap()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
   await button(page, 'Edit').tap()
   await change()
   await save(page, `${kind} saved`)
+  await expect(page.getByRole('region', { name: 'Details' })).toContainText(shows)
   await button(page, 'Delete').tap()
   await dialog(page)
     .getByRole('button', { name: `Delete ${kind.toLowerCase()}` })
     .tap()
   await expect(page.getByText(`${kind} deleted`, { exact: true })).toBeVisible()
-  await expect(page.getByRole('searchbox')).toBeVisible()
+  // Back on the table, with its rows in, before looking for the one that's gone.
+  await expect(page).toHaveURL(new RegExp(`/${kind.toLowerCase()}s$`))
+  await expect(page.locator('tbody tr').first()).toBeVisible()
   await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0)
 }
 
@@ -47,8 +56,11 @@ for (const size of [PHONE, TABLET]) {
       await expect(field(page, 'Name')).toHaveAccessibleDescription('Enter a name')
       await field(page, 'Name').fill(name)
       await save(page, 'Organization added')
-      await editAndDelete(page, 'Organization', name, async () => {
-        await dialog(page).getByLabel('Industry').fill('Falls prevention')
+      await editAndDelete(page, {
+        kind: 'Organization',
+        name,
+        change: () => dialog(page).getByLabel('Industry').fill('Falls prevention'),
+        shows: 'Falls prevention',
       })
     })
 
@@ -60,7 +72,12 @@ for (const size of [PHONE, TABLET]) {
       await pick(page, 'Organization', 'Harbor Heart & Lung Program')
       await field(page, 'Email').fill('robin@example.com')
       await save(page, 'Contact added')
-      await editAndDelete(page, 'Contact', name, () => pick(page, 'Status', 'Qualified'))
+      await editAndDelete(page, {
+        kind: 'Contact',
+        name,
+        change: () => pick(page, 'Status', 'Qualified'),
+        shows: 'Qualified',
+      })
     })
 
     test('a deal is added, edited and deleted', async ({ page }) => {
@@ -73,7 +90,12 @@ for (const size of [PHONE, TABLET]) {
       await field(page, 'Close date').fill('2027-05-14')
       await field(page, 'Value (USD)').fill('27500')
       await save(page, 'Deal added')
-      await editAndDelete(page, 'Deal', name, () => pick(page, 'Stage', 'Demo'))
+      await editAndDelete(page, {
+        kind: 'Deal',
+        name,
+        change: () => pick(page, 'Stage', 'Demo'),
+        shows: 'Demo',
+      })
     })
 
     test('an activity is added, edited, marked done and deleted', async ({ page }) => {
@@ -136,7 +158,6 @@ test.describe('on a phone', () => {
     const organizations = await api.get<{ id: number; name: string }[]>('/organizations')
     const { id } = organizations.find((o) => o.name === 'Lakeside Cardiac Rehab')!
     await page.goto(`/organizations/${id}`)
-    const top = async (locator: ReturnType<Page['locator']>) => (await locator.boundingBox())!.y
     const parts = [
       page.getByRole('heading', { level: 1 }),
       button(page, 'Edit'),
@@ -145,8 +166,10 @@ test.describe('on a phone', () => {
       page.getByRole('region', { name: 'Deals' }),
     ]
     await expect(parts[4]).toBeVisible()
-    const tops = await Promise.all(parts.map(top))
-    expect(tops).toEqual([...tops].sort((a, b) => a - b))
+    const boxes = await Promise.all(parts.map(async (part) => (await part.boundingBox())!))
+    // Each starts where the one before has ended, so no two are side by side.
+    for (const [index, before] of boxes.slice(0, -1).entries())
+      expect(boxes[index + 1].y).toBeGreaterThanOrEqual(before.y + before.height)
     // Side by side, sharing the width.
     const edit = (await button(page, 'Edit').boundingBox())!
     const remove = (await button(page, 'Delete').boundingBox())!

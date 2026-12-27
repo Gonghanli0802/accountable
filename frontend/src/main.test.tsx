@@ -23,6 +23,8 @@ const emptyDashboard: Dashboard = {
 
 // Importing main loads the whole app (charts, fonts and all), which is slow on a busy machine.
 const IMPORT_TIMEOUT = 30_000
+// So is drawing the first screen, which can take longer than the usual 1 second.
+const FIRST_SCREEN_TIMEOUT = 5_000
 
 it(
   'mounts the app on #root behind the sign-in gate, opening on the dashboard in the mode chosen last',
@@ -44,10 +46,11 @@ it(
 
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
 
-    const heading = await screen.findByRole('heading', {
-      level: 1,
-      name: /^Good (morning|afternoon|evening)$/,
-    })
+    const heading = await screen.findByRole(
+      'heading',
+      { level: 1, name: /^Good (morning|afternoon|evening)$/ },
+      { timeout: FIRST_SCREEN_TIMEOUT },
+    )
     expect(root).toContainElement(heading)
     expect(await screen.findByText(/Nothing here yet/)).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledWith('/api/me', {

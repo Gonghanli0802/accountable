@@ -20,7 +20,7 @@ import {
   isNotFound,
 } from './common'
 
-/** On a phone or a tablet, an address too long for one line goes on after its "@". */
+/** An address too long for one line goes on after its "@". */
 function EmailLink({ email }: { email: string }) {
   const at = email.indexOf('@') + 1
   return (

@@ -88,19 +88,19 @@ export async function atRest(scroller: Locator): Promise<Point> {
   return last
 }
 
-/** What a finger can tap, apart from links inside a line of text, which the spec leaves small. */
+/** Links inside a line of text, which the spec leaves small. */
+const IN_A_LINE_OF_TEXT = '.event-meta a'
+/**
+ * What a finger can tap. Every other link counts, so a new one is checked without being listed
+ * here: a list of the ones to check left out the "A" mark on a tablet's bar.
+ */
 const TAPPABLE = [
+  `a:not(${IN_A_LINE_OF_TEXT})`,
   'button',
   'input:not(.visually-hidden)',
   'textarea',
   '[role="button"]',
   '[role="option"]',
-  '.table a',
-  '.linked-list a',
-  '.details a',
-  '.tasks a',
-  '.back',
-  '.rail-item',
   '.theme-option',
 ].join(', ')
 

@@ -22,6 +22,12 @@
     padding: 13px 16px 13px 0;
     margin: -13px 0 -9px;
   }
+  /* "Not found"'s link back, on a line of its own under the header. */
+  .page-header + a {
+    display: inline-block;
+    padding: 13px 0;
+    margin: -13px 0;
+  }
 
   /* ---------- the menu under your initials: names wrap, since a finger can't open a tooltip ---------- */
   .menu-name,
@@ -198,9 +204,6 @@
     padding: 12px 0;
     margin: -5px 0;
     overflow-wrap: anywhere;
-  }
-  .details wbr {
-    display: inline;
   }
   .linked-list a {
     position: relative;

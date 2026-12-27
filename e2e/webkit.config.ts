@@ -1,16 +1,16 @@
-// The phone and tablet tests, once, in WebKit: Safari's engine (plan.md, Test). Run it with
-//   npx playwright test -c docs/changes/adptive-view/screens/webkit.config.ts
+// The phone and tablet tests in WebKit, Safari's engine, which the team's iPhones and iPads use:
+// `npm run test:webkit`. Its setup is in docs/specs/platform.md, Testing.
 // Swiping and holding are left out: the tests do them through Chrome's own developer controls.
 import path from 'node:path'
 import { defineConfig } from '@playwright/test'
-import everyday from '../../../../playwright.config'
+import everyday from '../playwright.config'
 
-const REPO = path.resolve(__dirname, '../../../..')
+const REPO = path.resolve(__dirname, '..')
 const NEEDS_CHROME = /swip|held card|holding a card|from far down/
 
 export default defineConfig({
   ...everyday,
-  testDir: path.join(REPO, 'e2e'),
+  testDir: __dirname,
   outputDir: path.join(REPO, 'test-results/webkit'),
   testMatch: /(small-screens|top-bar|layout-change|.*-touch)\.spec\.ts/,
   grepInvert: NEEDS_CHROME,

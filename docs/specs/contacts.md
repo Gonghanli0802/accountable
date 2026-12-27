@@ -23,7 +23,7 @@ Contacts also have a status filter above the table: All, Lead, Qualified, Custom
 
 ## Record page
 
-- **Contact:** their details, who added it and who last changed it, their organization as a link, the deals where they're the main contact, and their timeline with "Log activity". Buttons to edit and delete.
+- **Contact:** their details, who added it and who last changed it, their organization as a link, the deals where they're the main contact, and their timeline with "Log activity". Buttons to edit and delete. An email too long for one line goes on after its "@", rather than breaking inside a word.
 
 ## Deleting
 

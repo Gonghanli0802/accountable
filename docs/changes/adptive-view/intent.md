@@ -30,7 +30,7 @@ Everything a person can do in Accountable on a computer, they can do on a phone 
 
 - **Security stays exactly as it is:** signing in, sessions, the token checks, who can do what, which addresses the app answers to, and the Supabase settings.
 - **No change to the backend, the API, the database or the business rules.** The Move button uses the route that dragging already uses.
-- **The computer layout doesn't change.** At 1280px and wider, every page looks as it does today, in light and dark mode, and the mouse and keyboard work as today.
+- **The computer layout doesn't change.** At 1280px and wider, every page looks as it does today, in light and dark mode, and the mouse and keyboard work as today. One exception, which the person asked for on 26 Dec 2026: on a contact's page, an email too long for its line goes on after its "@" instead of breaking inside a word.
 - **One app:** the same address and the same pages for every size, not a separate mobile site.
 - **It follows the brand and the spec:** the same colors, fonts and tone, in light and dark mode, and the accessibility rules in `docs/specs/design.md`, keyboard use included.
 - **iPhones and iPads, in Safari,** are what the team uses, so the layouts have to work there, from 375px wide up. The automatic tests run in Chrome, so Safari is checked by hand.
@@ -53,7 +53,7 @@ Everything a person can do in Accountable on a computer, they can do on a phone 
 4. On the pipeline, by touch: a swipe that starts on a card scrolls and never moves the deal; the Move button moves a deal to any of the eight stages; press and hold drags a card. A moved deal is still in its new place after a refresh.
 5. On phones and tablets, buttons, form fields and menu items are at least 44px high to tap, and tapping a field doesn't make Safari zoom in.
 6. Turning the device on its side, or changing the window's width, switches the layout without a reload and without losing anything typed in an open form.
-7. At 1280px and 1440px wide, screenshots of every page from before and after the change match, in light and dark mode.
+7. At 1280px and 1440px wide, screenshots of every page from before and after the change match, in light and dark mode, apart from a contact's long email (the exception under Constraints).
 8. No file in `backend/` changes, and neither does the code that signs people in and keeps their session. The sign-in screen changes only in its layout.
 9. `npm run check` passes, with new end-to-end tests at phone and tablet sizes, and there are no errors in the browser's console.
 10. Before the merge, the person has used it on a real iPhone and a real iPad, in Safari, and their verdict is in `docs/STATUS.md`.

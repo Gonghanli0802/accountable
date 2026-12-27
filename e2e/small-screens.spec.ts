@@ -202,7 +202,14 @@ for (const { size, mode } of LOOKS) {
       seed()
       await startIn(page, mode)
       const records = await recordPages()
-      await checkPages(page, size, ['/', '/pipeline', ...TABLES, ...records, '/nowhere'])
+      await checkPages(page, size, [
+        '/',
+        '/pipeline',
+        ...TABLES,
+        ...records,
+        '/deals/abc',
+        '/nowhere',
+      ])
       await checkForms(page, size, records[2])
       await checkMenus(page, size, true)
     })

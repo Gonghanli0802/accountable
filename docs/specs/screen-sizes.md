@@ -51,7 +51,7 @@ It's one app, with the same addresses, pages and data in every layout. Everythin
 
 - The tablet layout changes in two ways at 1100px, a width that most iPads reach on their side. From there up, the search box is always open on the bar, and the dashboard's follow-ups and recent activity sit side by side.
 - No page scrolls sideways as a whole. Only the tables and the pipeline do, inside their own area.
-- No figure, word or label is cut off, covered, or broken in the middle: `$54,000` is never split across two lines. An email too long for one line on a contact's page goes on after its "@".
+- No figure, word or label is cut off, covered, or broken in the middle: `$54,000` is never split across two lines.
 - Changing the window's width, or turning the device, switches the layout at once, without a reload. An open dialog stays open, with what you typed.
 - In a short window, such as a phone on its side, everything can still be reached by scrolling, the navigation included.
 - Nothing sits under an iPhone's notch, its rounded corners or the bar at the foot of its screen.
@@ -67,7 +67,7 @@ In both layouts a bar across the top takes the rail's place. It's on every page,
 
 ## Touch
 
-- In the phone and tablet layouts, buttons, fields, checkboxes, menu items, column headings and the names that open a record are at least 44px high to tap, even where what's drawn is smaller. Links inside a line of text aren't.
+- In the phone and tablet layouts, everything you tap is at least 44px high to tap, even where what's drawn is smaller: buttons, fields, checkboxes, menu items, column headings and links, the names that open a record and the "A" mark on a tablet's bar included. Only links inside a line of text aren't.
 - Text in fields is 16px in the phone and tablet layouts, since Safari on an iPhone zooms in on a field with smaller text. Pinching to zoom is never turned off.
 - A swipe scrolls, wherever it starts. It never opens, moves or changes anything.
 - With the device's keyboard open, the field you're typing in stays in view, and so do a dialog's buttons.

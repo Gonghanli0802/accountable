@@ -51,7 +51,14 @@
     gap: 4px;
   }
   .bar-sections .rail-mark {
+    position: relative;
     margin: 0 14px 0 0;
+  }
+  /* The mark is drawn at 40px, with the rest of a finger's room around it. */
+  .bar-sections .rail-mark::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
   }
   .bar-sections .rail-item {
     width: auto;

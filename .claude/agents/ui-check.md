@@ -48,7 +48,7 @@ If you were asked to check particular pages, check those (still in both modes) i
 On each page:
 
 - Wait for the data to load, then take a full-page screenshot with `browser_take_screenshot`. Name it `.playwright-mcp/<page>-<width>-<mode>.png` (for example `.playwright-mcp/pipeline-390-dark.png`). That folder is git-ignored. A bare filename lands in the repo root, where git sees it, so always put the folder in the name. Never save a screenshot anywhere else.
-- Look at the screenshot itself, not only the page snapshot.
+- Look at every screenshot itself, not only the page snapshot. One you didn't look at goes under "Not checked" in your report.
 - Read the console messages (`browser_console_messages`) and note any errors or warnings.
 
 When you've finished, pick the theme you found the app in through the menu (Light, unless it was something else).
@@ -58,7 +58,7 @@ When you've finished, pick the theme you found the app in through the menu (Ligh
 - **Brand:** fonts (Instrument Sans for headings and body, Instrument Serif for accents, JetBrains Mono for numbers and identifiers), colors only from the brand palette and the spec's dark mode surfaces, no outlines where the brand asks for none, readable contrast, and the tone of the copy.
 - **Layout:** on a phone and a tablet, each screen looks as `design.md` says under "On phones and tablets", and as the chosen mockup it names shows.
 - **Spec:** each screen shows what the spec says it shows, with the spec's wording for labels, empty states and messages.
-- **Broken:** a page that doesn't load or says "Couldn't load", console errors, failed requests, overlapping or cut-off text, sideways scrolling of the page itself (only the pipeline board scrolls sideways, and tables on a phone or a tablet), a number broken across two lines, elements that disappear or lose contrast in dark mode, and missing icons or images.
+- **Broken:** a page that doesn't load or says "Couldn't load", console errors, failed requests, overlapping or cut-off text, sideways scrolling of the page itself (only the pipeline board scrolls sideways, and tables on a phone or a tablet), a word or a number broken across two lines, elements that disappear or lose contrast in dark mode, and missing icons or images.
 
 Only report what you saw. If you couldn't check something, say so rather than guessing.
 
@@ -77,6 +77,9 @@ UI check of <pages> in light and dark mode at <the sizes>
 
 ## Console
 - <page>, <width>, <mode>: <error or warning>
+
+## Not checked
+- <page>, <width>, <mode>: <why>
 
 ## Screenshots
 - .playwright-mcp/<file>.png

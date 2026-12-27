@@ -903,10 +903,6 @@ textarea.input {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* Where an email can break, on small screens only (small-screens.css). */
-.details wbr {
-  display: none;
-}
 .notes {
   white-space: pre-wrap;
 }

@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test'
 import { api, apiAs, choose, expect, seed, test, todayISO, uid } from './fixtures'
 
 type Org = { id: number; name: string }
@@ -87,6 +88,31 @@ test('a contact’s page links to their organization and deals', async ({ page }
     .click()
   await expect(page).toHaveURL(/\/organizations\/\d+$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Thrive After Cancer Exercise')
+})
+
+/** What each line of the text says, as it's drawn. */
+const linesOf = (text: Locator) =>
+  text.evaluate((element) => {
+    const range = document.createRange()
+    const lines = new Map<number, string>()
+    const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+    while (texts.nextNode()) {
+      const node = texts.currentNode as Text
+      for (let at = 0; at < node.length; at += 1) {
+        range.setStart(node, at)
+        range.setEnd(node, at + 1)
+        const top = Math.round(range.getBoundingClientRect().top)
+        lines.set(top, (lines.get(top) ?? '') + node.data[at])
+      }
+    }
+    return [...lines.values()]
+  })
+
+test('an email too long for its line goes on after its "@"', async ({ page }) => {
+  await page.goto(`/contacts/${await idOf('/contacts', 'Priya Natarajan')}`)
+  const details = page.getByRole('region', { name: 'Details' })
+  const email = details.getByRole('link', { name: 'priya.natarajan@harborheartlung.example' })
+  await expect.poll(() => linesOf(email)).toEqual(['priya.natarajan@', 'harborheartlung.example'])
 })
 
 test('a deal’s page links to its organization and main contact, and shows where a lost deal was lost', async ({

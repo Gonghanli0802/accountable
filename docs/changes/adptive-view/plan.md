@@ -33,7 +33,7 @@ All paths are under `frontend/src/` unless they start with another folder. Each 
 | `test/layout.ts`, `test/visibleArea.ts`, `test/deals.ts` | Set the window's width, and how much of it the keyboard leaves in view, in a unit test; and make a deal for one |
 | `e2e/touch.ts` | The four test sizes, and a finger: swipe, press and hold, and "is this 44px to tap" |
 | `e2e/small-screens.spec.ts`, `top-bar.spec.ts`, `tables-touch.spec.ts`, `records-touch.spec.ts`, `pipeline-touch.spec.ts`, `dashboard-touch.spec.ts`, `layout-change.spec.ts` | The end-to-end tests at phone and tablet sizes (see "Proof") |
-| `docs/changes/adptive-view/screens/webkit.config.ts` | Playwright's settings for the one run in WebKit, so `playwright.config.ts` and `npm run check` don't change |
+| `e2e/webkit.config.ts` | Playwright's settings for the run in WebKit, so `playwright.config.ts` and `npm run check` don't change. It was in this folder's `screens/` until Deploy, when it moved so that later changes can run it, as `npm run test:webkit` |
 | `docs/changes/adptive-view/screens/compare.mjs` | Takes the computer layout's screenshots from the code before this change and from the branch, and compares every pixel |
 
 ### Changed
@@ -55,7 +55,7 @@ All paths are under `frontend/src/` unless they start with another folder. Each 
 | `crm/dashboard/RevenueChart.tsx`, `WonLostChart.tsx` | A tap shows a month's figure, and a tap elsewhere hides it |
 | `styles/global.css` | The two rules for narrow windows it has today go (1180px and 1279px), replaced by the new layouts. How row lines are drawn changes under 1280px only, in `small-screens.css`, since it would move the computer layout by half a pixel |
 | `styles/sign-in.css` | One column on a phone, and a smaller line on a tablet held upright, so that "follow-up" isn't split |
-| `crm/pages/Contact.tsx` | On small screens, a long email breaks after its "@", not inside a word |
+| `crm/pages/Contact.tsx` | A long email breaks after its "@", not inside a word: first on small screens only, then on a computer too, as the person asked on 26 Dec 2026 |
 | `styles/tokens.css` | Sizes for the bar and the 44px tap area. No color changes |
 | `frontend/vite.config.ts` | One test setting, so a unit test can read the two new stylesheets as text, as one already does for `tokens.css` |
 | `e2e/start.spec.ts` | Its test at 1024px expects the search box in the header, which is now an icon on the bar |
@@ -65,7 +65,7 @@ All paths are under `frontend/src/` unless they start with another folder. Each 
 
 ### Must not change
 
-`backend/`, `shared/`, `render.yaml`, `package.json`, `package-lock.json`, `frontend/package.json`, `frontend/index.html`, `lib/api.ts`, `crm/queries.ts`, and in `auth/`: `session.tsx`, `config.ts`, `me.ts`, `Gate.tsx` and `SignIn.tsx`. The sign-in screen changes in its stylesheet only. The other end-to-end tests stay as they are: they run at 1440px, so if one needs editing, the computer layout has changed and the code is wrong.
+`backend/`, `shared/`, `render.yaml`, `package.json` (apart from its check scripts, changed at Deploy), `package-lock.json`, `frontend/package.json`, `frontend/index.html`, `lib/api.ts`, `crm/queries.ts`, and in `auth/`: `session.tsx`, `config.ts`, `me.ts`, `Gate.tsx` and `SignIn.tsx`. The sign-in screen changes in its stylesheet only. The other end-to-end tests stay as they are: they run at 1440px, so if one needs editing, the computer layout has changed and the code is wrong. `record-pages.spec.ts` gains one test, for a contact's long email.
 
 ## Order of work
 
@@ -211,7 +211,7 @@ By a different agent from the one that built it, in a fresh session.
 **Success criteria**
 
 - No Important finding is left.
-- `npm run check` passes and `compare.mjs` finds no difference, on the code with the fixes.
+- `npm run check` passes and `compare.mjs` finds no difference, on the code with the fixes (since 26 Dec 2026, none but a contact's long email).
 
 ## Deploy
 
@@ -296,10 +296,10 @@ Every one of these also fails on any error or warning in the browser's console, 
 
 ### By script
 
-- `compare.mjs`, at the end of every phase, and in Test and Review: the computer layout before and after, with no pixel different.
+- `compare.mjs`, at the end of every phase, and in Test and Review: the computer layout before and after, with no pixel different. Since 26 Dec 2026, "a contact" with the sample data is meant to differ, by its email alone.
 - `git diff --stat main` for the files under "Must not change": empty.
 - `ui-check` at three sizes, in both modes, in the Test stage. It's evidence for the person, not their verdict.
-- The phone and tablet tests once in WebKit, in the Test stage, apart from swiping and holding, with the result in `docs/STATUS.md`. It isn't part of `npm run check`.
+- The phone and tablet tests once in WebKit, in the Test stage, apart from swiping and holding, with the result in `docs/STATUS.md`. It isn't part of `npm run check`. Since Deploy it's `npm run test:webkit`.
 
 ### By hand
 
@@ -308,9 +308,10 @@ The person, in the Test stage in Chrome at phone and tablet sizes, then in Deplo
 - Sign in, open every section, and search for a record.
 - Add a record, checking that Save stays above the keyboard and that nothing zooms in, then edit it.
 - Turn the device with a form half filled in.
+- With the phone on its side, check that nothing is under the notch and that you can still scroll to everything. Pinch to zoom in and out. No test covers these.
 - Swipe the Deals table all the way across.
 - On the pipeline: swipe starting on a card, move a deal with Move, then with press and hold, and refresh.
-- Tap a funnel bar and a chart.
+- Tap a funnel bar and a chart. With VoiceOver on, opening a funnel bar should lead to the Pipeline.
 - Delete the record, and sign out.
 
 ### The overall success criteria
@@ -323,7 +324,7 @@ The person, in the Test stage in Chrome at phone and tablet sizes, then in Deplo
 | 4. The pipeline by touch | Phase 4 | `pipeline-touch.spec.ts` |
 | 5. 44px to tap, and no zooming in | Phases 2 to 5 | `small-screens.spec.ts`, and by hand on the iPhone |
 | 6. Turning the device loses nothing | Phases 2 to 4 | `layout-change.spec.ts`, `Shell.test.tsx`, and by hand |
-| 7. The computer layout is the same | Every phase | `compare.mjs`, and today's tests unedited |
+| 7. The computer layout is the same, but for a contact's long email | Every phase | `compare.mjs`, today's tests unedited, and `record-pages.spec.ts` for the email |
 | 8. No change to the backend or to signing in | Every phase | The `git diff` above |
 | 9. `npm run check` passes, with a clean console | Every phase | `npm run check` |
 | 10. The person's verdict on real devices | Deploy | Their words in `docs/STATUS.md` |
